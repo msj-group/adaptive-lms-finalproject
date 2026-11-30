@@ -22,6 +22,7 @@ from flask_login import current_user
 from app.blueprints.notifications import notifications_bp
 from app.extensions import db
 from app.models import UserRole
+from app.security.account_preview import is_preview_request
 from app.security.decorators import roles_required
 from app.services.notification_queries import (
     PAGE_SIZE,
@@ -121,6 +122,18 @@ def _preview_response():
         unread_total=unread_count(current_user.id),
         tz_name=tz_name,
     )
+
+
+@notifications_bp.get("/<public_id>/preview-target")
+@roles_required(*_RECIPIENT_ROLES)
+def preview_target(public_id):
+    if not is_preview_request():
+        abort(404)
+    row = _own_notification_or_404(public_id)
+    target = validate_notification_target(current_user.role, row.target_path)
+    if target is None:
+        abort(404)
+    return redirect(target)
 
 
 @notifications_bp.post("/<public_id>/open")

@@ -136,6 +136,8 @@ def begin():
     return _enter(user)
 
 def register(app):
+    from app.security.account_preview import is_preview_request
+
     settings=app.config.get('STUDY_ENTRY_SETTINGS')
     if settings is None:
         path=Path('/etc/aelms-study-entry/settings.json')
@@ -149,7 +151,7 @@ def register(app):
     app.register_blueprint(bp)
     @app.context_processor
     def experience_feedback():
-        if current_user.is_authenticated and is_showcase_student(current_user, cached=True):
+        if not is_preview_request() and current_user.is_authenticated and is_showcase_student(current_user, cached=True):
             from app.models.research_feedback_prompt import RATING_ANCHORS, CAUSE_COLUMNS
             return {'experience_survey': {'anchors': RATING_ANCHORS, 'causes': CAUSE_COLUMNS}}
         return {'experience_survey': None}

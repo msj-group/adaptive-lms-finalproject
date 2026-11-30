@@ -12,6 +12,7 @@ from app.models import (
 )
 from app.models.curriculum_release import LessonRelease, MaterialRelease, WorkbookLessonRelease
 from app.models.group_curriculum import GroupCurriculum
+from app.security.account_preview import is_preview_request
 from app.services.curriculum_visibility import lesson_is_released, material_is_released
 from app.services.notification_delivery import _deliver, _entry
 from app.services.notification_targets import _build_path, student_lesson_target, student_material_target
@@ -64,6 +65,8 @@ def _due_releases(recipient_id, model):
 
 def sync_curriculum_notices(user, *, background=False):
     """Deliver due releases once, from a visit or the opted-in device worker."""
+    if is_preview_request():
+        return
     if not user.is_authenticated or user.role != "student" or (not background and g.get("curriculum_notices_synced")):
         return
     if not background:

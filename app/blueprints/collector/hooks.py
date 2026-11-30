@@ -115,6 +115,10 @@ def _prepare_collection_presence(context):
 
 def collector_view(progress_position=None, progress_total=None):
     """Template values for the collector on this page, or ``None``."""
+    from app.security.account_preview import is_preview_request
+
+    if is_preview_request():
+        return None
     try:
         user = g.get("_login_user")
         if not isinstance(user, User) or user.role != _STUDENT:
@@ -186,6 +190,10 @@ def note_outcome(event_type, detail, count=None, position=None, *, unit_completi
 
 def flush_outcomes(response):
     """``after_request``: record noted outcomes. Never raises."""
+    from app.security.account_preview import is_preview_request
+
+    if is_preview_request():
+        return response
     outcomes = request.environ.pop("research.outcomes", None)
     if not outcomes:
         return response

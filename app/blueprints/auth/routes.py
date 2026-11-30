@@ -5,6 +5,7 @@ from app.blueprints.auth.forms import LoginForm
 from app.blueprints.collector.hooks import authenticated_user_id, end_session_on_logout
 from app.extensions import limiter
 from app.models.user import User, UserRole
+from app.security.account_preview import PREVIEW_LOGIN_BINDING
 from app.security.passwords import verify_password
 from app.security.redirects import get_safe_redirect_target
 from app.services.staff_activity import track
@@ -56,6 +57,7 @@ def login():
             and verify_password(user.password_hash, form.password.data)
         ):
             login_user(user, remember=bool(form.remember_device.data))
+            session.pop(PREVIEW_LOGIN_BINDING, None)
             from app.services.device_push import detach_other_account
             detach_other_account(user.id)
             track(user, "login")
@@ -108,6 +110,7 @@ def logout():
     track(current_user, "logout")
     session.pop("workspace_opening_target", None)
     # Device opt-in persists independently of this login session.
+    session.pop(PREVIEW_LOGIN_BINDING, None)
     logout_user()
     response = redirect(url_for("auth.login"))
     return response

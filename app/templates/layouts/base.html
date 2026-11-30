@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  {% if not g.preview_exit_url %}
   <meta name="aelms-device-account" content="{{ current_user.public_id ~ ':' ~ current_user.auth_version if current_user.is_authenticated else '' }}" data-remembered="{{ 'true' if request.cookies.get(config.get('REMEMBER_COOKIE_NAME', 'remember_token')) else 'false' }}">
   <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
   <meta name="theme-color" content="#eaf0fa">
@@ -19,12 +20,16 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/required_device_setup.css', v='1') }}">
   <script src="{{ url_for('static', filename='js/required_device_setup.js', v='1') }}" data-app-runtime defer></script>
   {% endif %}
+  {% else %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/account_preview.css') }}">
+  <script src="{{ url_for('static', filename='js/account_preview.js') }}" defer></script>
+  {% endif %}
   <title>{% block title %}Youth Learn{% endblock %}</title>
   <meta name="aelms-workspace-scope" content="{{ workspace_navigation().scope if current_user.is_authenticated else '' }}">
   <script src="{{ url_for('static', filename='js/page_scope.js', v='app-1') }}" data-app-runtime></script>
   <script src="{{ url_for('static', filename='js/workspace_navigation.js', v='book-reference-1') }}" data-app-runtime></script>
   <script src="{{ url_for('static', filename='js/ui_boot.js', v='sidebar-1') }}"></script>
-  {% if config.get('ENGAGEMENT_REMINDERS_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') and request.blueprint != 'exit_feedback' %}
+  {% if not g.preview_exit_url and config.get('ENGAGEMENT_REMINDERS_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') and request.blueprint != 'exit_feedback' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/engagement_reminders.css', v='1') }}">
   <script src="{{ url_for('static', filename='js/engagement_reminders.js', v='device-setup-1') }}" data-presence-url="{{ url_for('engagement.presence') }}" data-logout-path="{{ url_for('auth.logout') }}" data-role="{{ current_user.role }}" data-app-runtime defer></script>
   {% endif %}
@@ -56,15 +61,25 @@
   {% endif %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
+  {% if g.preview_target %}
+  <aside class="account-preview" aria-label="{{ _('Account preview') }}">
+    <div><strong>{{ _('Read-only preview') }}</strong><br>
+      {{ g.preview_target.full_name }} · {{ _(g.preview_target.role|capitalize) }}</div>
+    <form method="post" action="{{ url_for('account_preview.end') }}" data-preview-exit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn--secondary" type="submit">{{ _('End preview') }}</button>
+    </form>
+  </aside>
+  {% endif %}
   <main>
     {% block content %}{% endblock %}
   </main>
   {% include 'appearance/_panels.html' %}
-  {% include 'pwa/_install.html' %}
+  {% if not g.preview_exit_url %}{% include 'pwa/_install.html' %}{% endif %}
   {% if require_device_setup %}{% include 'pwa/_required_setup.html' %}{% endif %}
   <script src="{{ url_for('static', filename='js/course_media.js', v='circle-media-5') }}" defer></script>
   {% block body_scripts %}{% endblock %}
-  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/communication_live.js', v='3') }}" defer></script>{% endif %}
+  {% if current_user.is_authenticated and not g.preview_exit_url %}<script src="{{ url_for('static', filename='js/communication_live.js', v='3') }}" defer></script>{% endif %}
   {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/workspace_header.js', v='centre-header-5') }}" defer></script>{% endif %}
 </body>
 </html>

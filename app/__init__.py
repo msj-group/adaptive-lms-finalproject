@@ -106,6 +106,8 @@ def create_app(config_name=None, **config_overrides):
             protect_test_connections(db.engine, test_database_guard)
     migrate.init_app(app, db)
     login_manager.init_app(app)
+    from app.security.account_preview import init_account_preview
+    init_account_preview(app)
     from app.blueprints.account import account_bp, enforce_account_body_limits
     from app.blueprints.device_push import device_push_bp, enforce_push_body_limits
     from app.blueprints.engagement import engagement_bp, enforce_engagement_body_limits

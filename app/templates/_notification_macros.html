@@ -8,11 +8,15 @@
     <p class="notif-item__message">{{ _(item.message) }}</p>
     <div class="notif-item__foot"><time class="notif-item__time" datetime="{{ item.created_local.isoformat() }}">{{ item.created_local.strftime('%d %b %Y · %H:%M') }}</time>
       <div class="notif-item__actions">
+        {% if g.preview_target %}
+        <a class="btn notif-open" href="{{ url_for('notifications.preview_target', public_id=item.public_id) }}">{{ item.action_label }} {{ ui.icon('arrow', 15) }}</a>
+        {% else %}
         <form method="post" action="{{ url_for('notifications.open_notification', public_id=item.public_id) }}" data-research-form="notification_open">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="filter" value="{{ filter_name }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="kind" value="{{ kind }}">
           <button type="submit" class="btn notif-open" data-research-id="notification_open" aria-label="{{ item.action_label }}: {{ item.title }}">{{ item.action_label }} {{ ui.icon('arrow', 15) }}</button>
         </form>
         {% if item.is_unread and not compact %}<form method="post" action="{{ url_for('notifications.read_notification', public_id=item.public_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="filter" value="{{ filter_name }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="kind" value="{{ kind }}"><button type="submit" class="btn btn--ghost">{{ ui.icon('check', 15) }} Mark read</button></form>{% endif %}
+        {% endif %}
       </div>
     </div>
   </div>

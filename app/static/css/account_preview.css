@@ -1,0 +1,21 @@
+.account-preview {
+  position: fixed;
+  z-index: 2000;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(31rem, calc(100% - 2rem));
+  padding: .75rem 1rem;
+  border: 1px solid #93c5fd;
+  border-radius: .75rem;
+  background: #eff6ff;
+  color: #172554;
+  box-shadow: 0 6px 20px #0f172a33;
+}
+
+[dir="rtl"] .account-preview { transform: translateX(50%); }
+.account-preview > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.account-preview button { white-space: nowrap; }

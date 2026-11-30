@@ -80,6 +80,10 @@ def track(user, kind, details=None):
 
 
 def record_staff_response(response):
+    from app.security.account_preview import is_preview_request
+
+    if is_preview_request():
+        return response
     if (not current_app.config["STAFF_ACTIVITY_ENABLED"] or request.blueprint not in AREAS
             or request.endpoint in BACKGROUND or request.headers.get("X-AELMS-Communication")
             or response.status_code in {401, 403, 404, 405}):
