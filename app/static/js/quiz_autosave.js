@@ -7,7 +7,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
 (function () {
   "use strict";
   var root = document.querySelector("[data-quiz-workspace],[data-listening-workspace]");
-  if (!root || !window.fetch || !window.FormData) return;
+  if (!root || !window.fetch || !window.FormData || document.documentElement.hasAttribute("data-account-preview")) return;
   var t = window.aelmsUI.t;
   var form = root.querySelector("[data-quiz-autosave]");
   var output = form.querySelector("[data-quiz-save-status]");

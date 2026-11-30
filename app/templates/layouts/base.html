@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ ui_language() }}" dir="{{ 'rtl' if ui_language() == 'ar' else 'ltr' }}" data-theme="{{ ui_theme() }}">
+<html lang="{{ ui_language() }}" dir="{{ 'rtl' if ui_language() == 'ar' else 'ltr' }}" data-theme="{{ ui_theme() }}"{% if g.preview_exit_url %} data-account-preview{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,10 +22,10 @@
   {% endif %}
   {% else %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/account_preview.css') }}">
-  <script src="{{ url_for('static', filename='js/account_preview.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/account_preview.js') }}" data-app-runtime defer></script>
   {% endif %}
   <title>{% block title %}Youth Learn{% endblock %}</title>
-  <meta name="aelms-workspace-scope" content="{{ workspace_navigation().scope if current_user.is_authenticated else '' }}">
+  <meta name="aelms-workspace-scope" content="{{ request.script_root ~ '|' if g.preview_exit_url else '' }}{{ workspace_navigation().scope if current_user.is_authenticated else '' }}">
   <script src="{{ url_for('static', filename='js/page_scope.js', v='app-1') }}" data-app-runtime></script>
   <script src="{{ url_for('static', filename='js/workspace_navigation.js', v='book-reference-1') }}" data-app-runtime></script>
   <script src="{{ url_for('static', filename='js/ui_boot.js', v='sidebar-1') }}"></script>

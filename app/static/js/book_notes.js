@@ -3,6 +3,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   'use strict';
   const toolbar = document.querySelector('[data-book-notes]');
   if (!toolbar) return;
+  const readOnly = document.documentElement.hasAttribute('data-account-preview');
   const reader = toolbar.closest('.sf-reader,.cb-reader');
   const toggle = reader.querySelector('[data-book-notes-toggle]');
   const hub = toolbar.querySelector('[data-note-hub]');
@@ -24,7 +25,9 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   const past = [], future = [], pointers = new Set();
   const preferenceKey = `aelms-floating-pen:${owner}`;
   let preference = {visible:true,x:1,y:.52};
-  try { preference = {...preference,...JSON.parse(localStorage.getItem(preferenceKey))}; } catch (_) {}
+  if (!readOnly) {
+    try { preference = {...preference,...JSON.parse(localStorage.getItem(preferenceKey))}; } catch (_) {}
+  }
   let mode = null, active = null, edit = null, orbitOpen = false, drag = null, suppressTap = false;
   let idleTimer = 0;
   const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
@@ -152,6 +155,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   }
   function historyButtons() { undo.disabled = !past.length; redo.disabled = !future.length; }
   function change(state, add, remove, remember=true) {
+    if (readOnly) return;
     state.generation=(state.generation || 0)+1;
     const removed = state.marks.filter(mark => remove.includes(mark.id));
     if (remember) { past.push({state,add,removed}); if (past.length > 100) past.shift(); future.length=0; }
@@ -203,7 +207,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
       if (state.ready && generation!==(state.generation || 0)) return;
       // Queue keys include the exact PDF hash so a replacement book never inherits old ink.
       const key = `aelms-book-notes:${owner}:${data.book}:${state.sheet.dataset.sheet}`;
-      if (!state.ready) {
+      if (!readOnly && !state.ready) {
         state.key=key;
         try { const queue = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(queue)) state.pending=new Map(queue); } catch (_) {}
       }
@@ -258,8 +262,11 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   scope.listen(dialog.querySelector('[data-note-remove]'),'click',() => {
     if (edit?.previous) change(edit.state,[],[edit.previous.id]); dialog.close();
   });
-  toggle.hidden=false;
-  setFloating(preference.visible!==false); inkColor();
+  if (!readOnly) {
+    toggle.hidden=false;
+    setFloating(preference.visible!==false);
+    inkColor();
+  }
   scope.listen(toggle,'click',() => { preference.visible=toolbar.hidden; setFloating(preference.visible); savePreference(); });
   scope.listen(hub,'click',event => {
     if (suppressTap && event.detail !== 0) { suppressTap=false; return; }
@@ -344,6 +351,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     const resize=() => render(state);
     scope.listen(image,'load',resize);
     if (window.ResizeObserver) scope.createObserver(ResizeObserver,resize).observe(sheet);
+    if (readOnly) continue;
     scope.listen(layer,'pointerdown',event => {
       if (toolbar.hidden || event.button || pointers.size>1) return;
       if (!state.ready) { load(state); status.textContent=toolbar.dataset.loading; return; }

@@ -54,6 +54,7 @@ from app.models import (
     Quiz,
     QuizQuestion,
 )
+from app.security.account_preview import is_preview_request
 from app.services.academic_hierarchy_transactions import lock_academic_hierarchy
 from app.services.group_transactions import lock_group_in_open_transaction
 from app.services.quiz_attempts import expire_if_due
@@ -243,8 +244,12 @@ def settle_due_attempts(group_public_id, quiz_id, reference_utc, attempt_ids=Non
     it read beforehand as expired and re-read anything it still needs.
     Callers pass plain scalars in for exactly that reason.
 
-    Returns the number of attempts this call finalized.
+    Returns the number of attempts this call finalized. Operator previews
+    display the stored attempt without triggering settlement.
     """
+    if is_preview_request():
+        return 0
+
     due = QuizAttempt.query.filter(
         QuizAttempt.quiz_id == quiz_id,
         QuizAttempt.status == QuizAttemptStatus.IN_PROGRESS.value,

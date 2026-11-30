@@ -27,6 +27,7 @@ _DURATION_SECONDS = 15 * 60
 _ROLES = (UserRole.STUDENT.value, UserRole.TEACHER.value, UserRole.ADMINISTRATOR.value)
 _READ_BLUEPRINTS = {"account", "admin", "appearance", "messages", "notifications",
                     "student", "teacher", "workspace"}
+_READ_ENDPOINTS = {"index", "engagement.open_reminder", "exit_feedback.show"}
 
 
 def is_preview_request():
@@ -105,7 +106,7 @@ def _guard_preview_request():
         abort(405)
     if request.endpoint == "static":
         return
-    if not ending and request.blueprint not in _READ_BLUEPRINTS and request.endpoint != "index":
+    if not ending and request.blueprint not in _READ_BLUEPRINTS and request.endpoint not in _READ_ENDPOINTS:
         abort(404)
     if ending:
         request.max_content_length = 4096
@@ -123,9 +124,7 @@ def _guard_preview_request():
             or operator.get_id() != grant["operator"]):
         abort(403)
 
-    if ending:
-        g.preview_operator = operator
-
+    g.preview_operator = operator
     target = db.session.scalar(_active_accounts().where(User.public_id == grant["target"]))
     if not ending and (target is None or target.get_id() != grant["target_version"]):
         abort(403)

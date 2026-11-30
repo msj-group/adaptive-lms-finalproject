@@ -65,7 +65,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       /* The server has the last word: the next request finalizes and
          grades this attempt on whatever was already saved. */
       disableControls();
-      if (!root.querySelector("[data-expiry-help]")) {
+      if (!document.documentElement.hasAttribute("data-account-preview") && !root.querySelector("[data-expiry-help]")) {
         var help = document.createElement("p"); help.dataset.expiryHelp = "true"; help.className = "alert alert--warning"; help.setAttribute("role", "status");
         help.textContent = t("Only answers already saved will be used. The server confirms the final attempt status on your next request. ");
         var link = document.createElement("a"); link.href = location.href; link.textContent = t("View saved attempt status"); help.appendChild(link); root.appendChild(help);

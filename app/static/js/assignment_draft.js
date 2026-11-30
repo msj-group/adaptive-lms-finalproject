@@ -4,7 +4,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
 (function () {
   "use strict";
   var scope = document.querySelector("[data-assignment-draft-scope]");
-  if (!scope) return;
+  if (!scope || document.documentElement.hasAttribute("data-account-preview")) return;
   var t = window.aelmsUI.t;
   var key = "aelms.assignment-draft.v1:" + [scope.dataset.draftStudent, scope.dataset.draftGroup, scope.dataset.draftAssignment].join(":");
   if (scope.dataset.draftSubmitted === "true") {

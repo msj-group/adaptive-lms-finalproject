@@ -1,5 +1,5 @@
 """Owned, resumable research follow-up. This page emits no predictor observations."""
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -40,9 +40,16 @@ def _owned(public_id, user_id):
         ResearchSession.provenance == "study")
 
 
+def _feedback_rate_limit_key():
+    operator = g.get("preview_operator")
+    if operator is not None:
+        return f"preview:{operator.get_id()}"
+    return current_user.get_id() or "anonymous"
+
+
 @exit_feedback_bp.route("/<public_id>", methods=["GET", "POST"])
 @roles_required("student")
-@limiter.limit("30 per minute", key_func=lambda: current_user.get_id() or "anonymous")
+@limiter.limit("30 per minute", key_func=_feedback_rate_limit_key)
 def show(public_id):
     user_id, auth_version = current_user.id, current_user.auth_version
     row = db.session.scalar(_owned(public_id, user_id))

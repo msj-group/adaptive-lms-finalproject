@@ -13,6 +13,7 @@ from flask import abort, request, send_file
 
 from app.extensions import db
 from app.models import FileAccessAction, FileAccessLog
+from app.security.account_preview import is_preview_request
 from app.services.file_storage import open_stored_file
 from app.services.material_config import current_material_config
 
@@ -24,8 +25,8 @@ INLINE_SAFE_CATEGORIES = {"image", "audio", "video"}
 
 def serve_uploaded_file(uploaded_file, actor_id, force_attachment, *, course_captions=False):
     """Authorize-then-serve an already-authorized `uploaded_file`'s
-    bytes, persisting the access-log entry in the same request before
-    any bytes are sent.
+    bytes, persisting the normal access-log entry before sending any bytes.
+    Authorized previews are recorded separately as operator access.
 
     Fails closed: a missing physical file 404s (never leaking the
     resolved path), and if the audit log cannot be committed the file is
@@ -45,16 +46,16 @@ def serve_uploaded_file(uploaded_file, actor_id, force_attachment, *, course_cap
         abort(404)
 
     as_attachment = force_attachment or uploaded_file.category not in INLINE_SAFE_CATEGORIES
-    action = FileAccessAction.DOWNLOAD.value if as_attachment else FileAccessAction.INLINE.value
-
-    db.session.add(
-        FileAccessLog(uploaded_file_id=uploaded_file.id, actor_id=actor_id, action=action)
-    )
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        abort(500)
+    if not is_preview_request():
+        action = FileAccessAction.DOWNLOAD.value if as_attachment else FileAccessAction.INLINE.value
+        db.session.add(
+            FileAccessLog(uploaded_file_id=uploaded_file.id, actor_id=actor_id, action=action)
+        )
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            abort(500)
 
     response = send_file(
         path,
