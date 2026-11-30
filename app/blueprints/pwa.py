@@ -1,5 +1,5 @@
 """Public install metadata; private application content is never offline-cached."""
-from flask import Blueprint, jsonify, send_from_directory, current_app, url_for
+from flask import Blueprint, jsonify, send_from_directory, current_app, request, url_for
 
 pwa_bp = Blueprint("pwa", __name__)
 
@@ -13,6 +13,8 @@ def manifest():
         "display": "fullscreen", "display_override": ["fullscreen", "standalone"],
         "orientation": "any", "theme_color": "#eaf0fa", "background_color": "#eaf0fa",
         "categories": ["education"],
+        "related_applications": [{"platform":"webapp", "id":request.url_root,
+                                  "url":url_for("pwa.manifest", _external=True)}],
         "icons": [{"src": url_for("static", filename=f"pwa/icon-clear-{size}.png"),
                    "sizes": f"{size}x{size}", "type": "image/png", "purpose": "any"}
                   for size in (192, 512)],

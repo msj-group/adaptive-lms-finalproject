@@ -1,0 +1,3 @@
+.post-session-survey{max-width:48rem;margin:1rem auto;padding:clamp(1rem,4vw,2rem);border:1px solid var(--ui-line);border-radius:1rem;background:var(--ui-surface);color:var(--ui-text)}
+.post-session-survey fieldset{margin:1.4rem 0;padding:1rem;border:1px solid var(--ui-line);border-radius:.75rem;min-width:0}
+.post-session-survey legend{font-weight:600;padding:0 .4rem;max-width:100%}.post-session-survey small{font-weight:400}.post-survey-choice{display:flex;align-items:center;gap:.75rem;padding:.65rem .3rem;cursor:pointer}.post-survey-choice input{width:1.2rem;height:1.2rem;flex-shrink:0}.post-survey-actions{display:flex;flex-wrap:wrap;gap:.7rem;margin:1rem 0 1.5rem}.post-session-survey time{white-space:nowrap}.post-session-survey .form-error{color:var(--ui-danger)}

@@ -2,6 +2,7 @@
 import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
+from hmac import compare_digest
 import json
 from pathlib import Path
 import re
@@ -16,6 +17,7 @@ from app.models import Notification, NotificationKind, User
 from app.models.device_push import DevicePushSubscription as Device
 
 COOKIE = "aelms_push_device"
+DEVICE_BINDING_AGE = 365 * 86400
 ROLES = ("student", "teacher", "administrator", "researcher")
 MESSAGE_FOREGROUND_GRACE = timedelta(seconds=4)
 
@@ -78,18 +80,19 @@ def device_launch_ref(token, user):
     return None
 
 
-def current_device(user_id=None):
+def current_device(user_id=None, *, lock=False):
     raw = request.cookies.get(COOKIE)
     if not raw:
         return None
     try:
-        public_id, owner, version = _serializer().loads(raw, max_age=90 * 86400)
+        public_id, owner, version = _serializer().loads(raw, max_age=DEVICE_BINDING_AGE)
         if user_id is not None and owner != user_id:
             return None
     except (BadSignature, ValueError, TypeError):
         return None
-    return db.session.scalar(select(Device).where(Device.public_id == public_id,
-        Device.user_id == owner, Device.auth_version == version))
+    statement = select(Device).where(Device.public_id == public_id,
+        Device.user_id == owner, Device.auth_version == version)
+    return db.session.scalar(statement.with_for_update() if lock else statement)
 
 
 def validate_subscription(body):
@@ -143,7 +146,7 @@ def validate_subscription(body):
     return endpoint, public, auth, expires
 
 
-def save_subscription(actor, body):
+def save_subscription(actor, body, *, renewal=False):
     endpoint, public, auth, expires = validate_subscription(body)
     identity = actor.id, actor.auth_version
     cookie_id = current_device(actor.id)
@@ -152,6 +155,10 @@ def save_subscription(actor, body):
     user = db.session.get(User, identity[0], populate_existing=True, with_for_update=True)
     if not user or not user.is_active_account() or user.auth_version != identity[1] or user.role not in ROLES:
         raise ValueError("Your account changed. Sign in again.")
+    previous = db.session.get(Device, owned_id, populate_existing=True, with_for_update=True) if owned_id else None
+    if renewal and (previous is None or not previous.enabled or previous.user_id != user.id
+                    or previous.auth_version != user.auth_version):
+        raise ValueError("Enable notifications on this device first.")
     digest = hashlib.sha256(endpoint.encode()).hexdigest()
     device = db.session.scalar(select(Device).where(Device.endpoint_hash == digest).with_for_update())
     if device and device.user_id != user.id:
@@ -175,12 +182,30 @@ def save_subscription(actor, body):
     device.p256dh, device.auth_key, device.expires_at = public, auth, expires
     device.enabled, device.failures, device.retry_at = True, 0, None
     device.last_seen_at = now()
-    if not active:
+    if renewal and not active:
+        device.last_notification_id = previous.last_notification_id
+    elif not active:
         device.last_notification_id = db.session.scalar(select(func.max(Notification.id)).where(
             Notification.recipient_id == user.id)) or 0
     device.version = (device.version or 0) + 1
+    if previous is not None and previous is not device and previous.enabled:
+        # Stop the replaced endpoint while preserving the account's choice.
+        previous.expires_at = now()
+        previous.version += 1
     db.session.commit()
     return device
+
+
+def existing_subscription(actor, body):
+    """Recover a missing cookie only with proof of the original opted-in device."""
+    endpoint, public, auth, _ = validate_subscription(body)
+    device = db.session.scalar(select(Device).where(
+        Device.endpoint_hash == hashlib.sha256(endpoint.encode()).hexdigest(),
+        Device.user_id == actor.id, Device.auth_version == actor.auth_version,
+        Device.enabled.is_(True)))
+    if device and compare_digest(device.p256dh, public) and compare_digest(device.auth_key, auth):
+        return device
+    return None
 
 
 def update_language(language, user_id=None):
@@ -201,9 +226,10 @@ def update_language(language, user_id=None):
 def detach_other_account(user_id):
     """A shared browser must stop the previous account's private notifications."""
     try:
-        device = current_device()
+        device = current_device(lock=True)
         if device and device.user_id != user_id and device.enabled:
-            device.enabled = False
+            # Suspend transport on shared sign-in; keep the owner's opt-in.
+            device.expires_at = now()
             device.version += 1
             db.session.commit()
     except Exception as error:
@@ -219,7 +245,7 @@ def _advance(identity, **values):
 
 
 def deliver_device(device_id):
-    """Deliver the recipient's latest unread notification title and message."""
+    """Deliver the next unread notice, retaining later notices for the next cycle."""
     from pywebpush import webpush, WebPushException
     import requests
     device = db.session.get(Device, device_id)
@@ -228,11 +254,13 @@ def deliver_device(device_id):
     identity = device.id, device.version
     user = db.session.get(User, device.user_id)
     if not user or not user.is_active_account() or user.auth_version != device.auth_version \
-            or user.role not in ROLES or device.expires_at <= now():
+            or user.role not in ROLES:
         _advance(identity, enabled=False)
         return
-    notices = db.session.execute(select(Notification.id, Notification.read_at,
-        Notification.title, Notification.message, Notification.kind, Notification.created_at).where(
+    if device.expires_at <= now():
+        return
+    notices = db.session.execute(select(Notification.id, Notification.public_id, Notification.read_at,
+        Notification.title, Notification.message, Notification.kind, Notification.created_at, Notification.target_path).where(
         Notification.recipient_id == user.id, Notification.id > device.last_notification_id)
         .order_by(Notification.id).limit(50)).all()
     # A foreground chat can acknowledge a newly displayed reply before
@@ -254,12 +282,18 @@ def deliver_device(device_id):
         return
     subscription = {"endpoint":device.endpoint, "keys":{"p256dh":device.p256dh,"auth":device.auth_key}}
     failures = device.failures
-    latest = unread[-1]
+    latest = unread[0]
+    last_id = latest.id
     from app.services.notification_previews import preview
+    from app.i18n import gettext_in_language
     from uuid import uuid4
     launch = URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='push-launch').dumps([device.public_id, str(uuid4())])
+    launch_url = ('/engagement/open/' + latest.public_id if latest.kind == 'engagement_reminder'
+                  else '/notifications?device_launch=' + launch)
     payload = json.dumps(dict(preview(latest.title, latest.message, device.language),
-                             url='/notifications?device_launch=' + launch, tag='youth-centre-updates'), ensure_ascii=False)
+                             url=launch_url, tag='youth-notice-' + latest.public_id,
+                             survey=latest.kind == 'engagement_reminder' and (latest.target_path or '').startswith('/student/feedback/'),
+                             survey_action=gettext_in_language('Answer survey', device.language)), ensure_ascii=False)
     db.session.rollback()  # No database or domain lock across network I/O.
     enabled, _, private, subject = settings()
     if not enabled:
@@ -277,7 +311,7 @@ def deliver_device(device_id):
     except WebPushException as error:
         status = error.response.status_code if error.response is not None else None
         if status in (404, 410):
-            _advance(identity, enabled=False)
+            _advance(identity, expires_at=now(), version=identity[1] + 1)
         else:
             # Keep the cursor for retry. Never log endpoints, keys or payloads.
             delay = min(3600, 15 * 2 ** min(failures, 8))

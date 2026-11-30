@@ -20,6 +20,8 @@ from app.models.research_observations import (
 from app.services.research_dictionary import EVENT_SCHEMA_VERSION, EXPORT_FORMAT, PROTOCOL_VERSION, FEATURE_VERSION
 from app.services.research_features import build_features, RENDER_TIMING_SEMANTICS
 from app.services.research_context_features import build_context_features, CONTEXT_FEATURE_VERSION
+from app.models.research_post_session_feedback import ResearchPostSessionFeedback as PostFeedback
+from app.models.research_post_session_window import ResearchPostSessionWindow as PostWindow
 
 
 def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, group_public_ids=None):
@@ -54,12 +56,17 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
     opp_map = {o.id: o for o in opportunities}
     prompts = db.session.query(Prompt).filter(Prompt.opportunity_id.in_(list(opp_map))).order_by(Prompt.id).limit(5001).all() if opp_map else []
     receipts = db.session.query(Receipt).filter(Receipt.session_id.in_(ids)).order_by(Receipt.id).limit(100001).all() if ids else []
-    if len(events) > 100000 or len(opportunities) > 100000 or len(prompts) > 5000 or len(receipts) > 100000:
+    post_feedback = db.session.query(PostFeedback).filter(PostFeedback.session_id.in_(ids)).order_by(PostFeedback.id).limit(5001).all() if ids else []
+    post_windows = db.session.query(PostWindow).filter(PostWindow.feedback_id.in_([f.id for f in post_feedback])).all() if post_feedback else []
+    post_window_map = {w.feedback_id:w for w in post_windows}
+    if len(events) > 100000 or len(opportunities) > 100000 or len(prompts) > 5000 or len(receipts) > 100000 or len(post_feedback) > 5000:
         raise ExportTooLarge()
     server_times = [s.last_seen_at_ms for s, *_ in sessions]
     server_times += [e.received_at_ms for e in events]
     server_times += [o.decided_at_ms for o in opportunities]
     server_times += [r.received_at_ms for r in receipts]
+    server_times += [stamp for f in post_feedback for stamp in (f.created_at_ms, f.responded_at_ms) if stamp is not None]
+    server_times += [w.frozen_at_ms for w in post_windows]
     for p in prompts:
         server_times += [x for x in (p.granted_at_ms, p.render_received_at_ms, p.response_received_at_ms, p.terminal_at_ms) if x is not None]
     if max(server_times, default=0) > cutoff_ms:
@@ -78,7 +85,7 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
     def add(name, header, rows):
         files[name] = _csv(header, rows)
         dictionary.extend((name, key, "Optional questionnaire outcome; never a detector predictor or proof of help effectiveness. Missing is not no; unselected causes do not prove absence."
-            if name == "assistance_preferences.csv" else "Server source metadata; never a predictor." if key in {
+            if name in {"assistance_preferences.csv", "post_session_feedback.csv"} else "Server source metadata; never a predictor." if key in {
             "rating", "cause_mask", "help_requested", "quality_code", "answer_timely", "derived_status",
             "rendered_at_ms", "response_received_at_ms"} else "See the versioned data contract and feature missing/support metadata.") for key in header)
 
@@ -127,15 +134,61 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
     add("context_features.csv", ["prompt_ref", "subject_code", "analysis_partition", "release_ref", "cutoff_ms", "feature_payload_json"], context_rows)
     add("assistance_preferences.csv", ["prompt_ref", "analysis_partition", "primary_label_eligible", "help_question_shown",
         "help_requested", "cause_interface", "cause_technical", "cause_content", "cause_other", "cause_unsure"], assistance_rows)
+    post_labels, post_features, post_membership = [], [], []
+    events_by_uid = {event.event_uid:event for event in events}
+    for feedback in post_feedback:
+        window = post_window_map.get(feedback.id)
+        valid = window is not None and window.valid_for(feedback)
+        eligible = valid and feedback.status == "answered"
+        post_labels.append((feedback.public_id, *session_map[feedback.session_id], feedback.assessment_type,
+            feedback.instrument_version, feedback.feedback_release_ref, feedback.visit_started_at_ms,
+            feedback.reference_start_ms, feedback.reference_end_ms, feedback.created_at_ms, feedback.status,
+            feedback.responded_at_ms, feedback.responded_at_ms-feedback.reference_end_ms if feedback.responded_at_ms is not None else None,
+            feedback.rating, feedback.cause_mask, feedback.help_requested, feedback.display_locale, False,
+            bool(eligible), int(feedback.rating >= 3) if eligible else None,
+            window.observed_ms if window else None, "post_session_reported_frustration.v1"))
+        if valid:
+            if not isinstance(window.member_event_uids,list) or len(window.member_event_uids)>10000:
+                raise ValueError("Invalid frozen post-session membership.")
+            for uid in window.member_event_uids:
+                event = events_by_uid.get(uid)
+                if (event is None or event.session_id != feedback.session_id or event.occurred_at_ms >= window.cutoff_ms
+                        or event.received_at_ms >= window.cutoff_ms):
+                    raise ValueError("Incomplete frozen post-session membership.")
+                post_membership.append((feedback.public_id,uid))
+            if len(post_membership)>500000:
+                raise ExportTooLarge()
+            post_features.append((feedback.public_id, session_map[feedback.session_id][1],
+                session_map[feedback.session_id][3], feedback.feedback_release_ref, window.cutoff_ms,
+                window.frozen_at_ms, window.feature_version,
+                json.dumps(window.feature_payload,sort_keys=True,separators=(",", ":"))))
+    add("post_session_feedback.csv", ["feedback_ref", "session_ref", "subject_code", "session_release_ref", "analysis_partition",
+        "assessment_type", "instrument_version", "feedback_release_ref", "visit_started_at_ms", "reference_start_ms", "reference_end_ms",
+        "created_at_ms", "status", "response_received_at_ms", "response_delay_ms", "rating", "cause_mask", "help_requested", "display_locale", "primary_label_eligible",
+        "post_session_training_label_eligible", "post_session_moderate_or_higher_label", "observed_ms", "training_target_version"], post_labels)
+    add("post_session_features.csv", ["feedback_ref", "subject_code", "analysis_partition", "release_ref", "cutoff_ms", "frozen_at_ms", "feature_version", "feature_payload_json"],post_features)
+    add("post_session_membership.csv", ["feedback_ref", "event_uid"],post_membership)
     files["data_dictionary.csv"] = _csv(["file", "column", "description"], dictionary)
     expiry = min((s.last_seen_at_ms + configuration.retention_days * 86400000 for s, *_ in sessions), default=cutoff_ms + configuration.retention_days * 86400000)
     counts = {"subjects": len({code for _, code, *_ in sessions}), "sessions": len(sessions), "events": len(events),
-              "prompts": len(prompts), "oldest_last_seen_ms": min((s.last_seen_at_ms for s, *_ in sessions), default=None),
+              "prompts": len(prompts), "post_session_feedback": len(post_feedback),
+              "post_session_training_labels": sum(bool(row[20]) for row in post_labels),
+              "oldest_last_seen_ms": min((s.last_seen_at_ms for s, *_ in sessions), default=None),
               "_session_refs": [s.public_id for s, *_ in sessions], "_subject_ids": sorted({s.subject_id for s, *_ in sessions}),
               "_expiry_at_ms": expiry}
     manifest = {"format": EXPORT_FORMAT, "event_schema_version": EVENT_SCHEMA_VERSION,
         "protocol_version": PROTOCOL_VERSION, "feature_version": FEATURE_VERSION,
         "context_feature_version": CONTEXT_FEATURE_VERSION,
+        "post_session_feedback_contract": {
+            "file": "post_session_feedback.csv", "instrument_version": "post-session.v1",
+            "kind": "Retrospective training self-report delivered after a visit with sufficient recorded activity.",
+            "reference": "The 120-second window before the last server presence heartbeat, requiring at least max(90 seconds, configured minimum) of valid visible coverage and known/acceptable event clocks. Insufficient visits receive learning reminders instead.",
+            "question": "During the final two minutes of that visit, how frustrated did you feel on this platform?",
+            "timing": "created_at_ms and response_received_at_ms are server times; response_delay_ms measures delay from reference_end_ms.",
+            "analysis": "Answered valid frozen windows supply post_session_training_label_eligible=true for target post_session_reported_frustration.v1. Raw 3–5 maps to 1 and 1–2 to 0. primary_label_eligible remains the distinct momentary-target flag; never silently mix target types or treat missing/skipped answers as negatives.",
+            "predictors": "post_session_features.csv stores frozen pre-departure predictors; post_session_membership.csv proves event membership. No event occurring or received at/after cutoff enters the snapshot. Questionnaire answers, response delay and invitation metadata are not predictors.",
+            "recall": "Response delay is retained. Retrospective labels can be used to train the explicitly retrospective target and compared by delay strata; a dataset's coverage gate alone does not establish accuracy or suitability for a momentary detector.",
+            "scope": "Same session, subject, cohort, partition quarantine and retention rules as this export."},
         "collection_instrumentation_revision": "reader-workbook-context.20261108",
         "cross_device_contract": {
             "activation": "Native semantic click/change/submit events cover touch, mouse and keyboard activation. No key identities or typed text are collected.",
@@ -168,7 +221,7 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
             "recorded_eligibility": "Stored quality and primary eligibility record the decision made at collection. Export does not reclassify them.",
             "answer_deadline": "Unchanged: stored rendered_at_ms plus the recorded response window."},
         "predictor_allowlist": "Only feature_payload_json.values with its missing/support/denominator metadata. Never label fields, identities, subject/session IDs, render/response timing, causes, help preference, partition, sampling decisions or quality metadata.",
-        "missing_label_rule": "Only primary_label_eligible=true may supply a training target. Skip, nonresponse, unprompted, late and poor-quality windows are not negatives. Raw 1–5 answers remain unchanged.",
+        "missing_label_rule": "Only primary_label_eligible=true supplies the momentary target; only post_session_training_label_eligible=true supplies the separately versioned retrospective target. Skip, nonresponse, unprompted and poor-quality windows are not negatives. Raw 1–5 answers remain unchanged.",
         "primary_label_mapping": "Predeclared study moderate-or-higher reported frustration: raw 3–5 -> 1; raw 1–2 -> 0, only for eligible windows. This is an operational self-report target, not a diagnosis or proof of helpful intervention.",
         "evaluation": "Split by participant before model fitting/tuning. Model-training and prospective-monitor groups remain separate. Final-test release requires a separate frozen-model approval.",
         "question": "In the two minutes before this question was sent, how frustrated did you feel on this platform?",

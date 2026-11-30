@@ -1,0 +1,12 @@
+{% extends 'layouts/research_base.html' %}
+{% block title %}{{ _('Post-session feedback') }}{% endblock %}
+{% block research_content %}
+<section class="st-panel">
+  <h1>{{ _('Post-session feedback') }}</h1>
+  <p>{{ _('Valid answers are training labels for the previous visit, linked to frozen activity with at least 90 seconds of valid observation. Response delay is recorded.') }}</p>
+  <p>{{ _('Included in research exports as post_session_feedback.csv.') }} <a href="{{ url_for('research.exports') }}">{{ _('Exports') }}</a></p>
+  <div class="table-responsive"><table class="table"><thead><tr><th>{{ _('Participant') }}</th><th>{{ _('Visit time') }}</th><th>{{ _('Status') }}</th><th>{{ _('Your rating') }}</th><th>{{ _('Response time') }}</th><th>{{ _('Observed seconds') }}</th><th>{{ _('Post-session training') }}</th></tr></thead>
+  <tbody>{% for feedback,code,partition,window in rows %}<tr><td>{{ code }}</td><td>{{ to_local(feedback.reference_end_ms).strftime('%d/%m/%Y %H:%M') }}</td><td>{{ _({'pending':'Awaiting response','answered':'Answered','skipped':'Skipped'}[feedback.status]) }}</td><td>{{ feedback.rating if feedback.rating is not none else '—' }}</td><td>{{ to_local(feedback.responded_at_ms).strftime('%d/%m/%Y %H:%M') if feedback.responded_at_ms is not none else '—' }}</td><td>{{ (window.observed_ms / 1000)|round(1) if window else '—' }}</td><td>{{ _('Eligible training label') if window and window.valid_for(feedback) and feedback.status == 'answered' else _('Not yet eligible') }}</td></tr>{% else %}<tr><td colspan="7">{{ _('No post-session feedback is available in the permitted research groups yet.') }}</td></tr>{% endfor %}</tbody></table></div>
+  <nav aria-label="{{ _('Pagination') }}">{% if page > 1 %}<a class="btn btn--secondary" href="{{ url_for('research.post_session_feedback', page=page-1) }}">{{ _('Previous') }}</a>{% endif %}{% if has_next %}<a class="btn btn--secondary" href="{{ url_for('research.post_session_feedback', page=page+1) }}">{{ _('Next') }}</a>{% endif %}</nav>
+</section>
+{% endblock %}

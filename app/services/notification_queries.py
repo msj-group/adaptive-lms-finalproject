@@ -42,6 +42,7 @@ KIND_FILTERS = {
     "announcement": ("Announcement", ("announcement_published",)),
     "message": ("Message", ("message_received",)),
     "discussion": ("Discussion", ("discussion_topic_created",)),
+    "reminder": ("Reminders", ("engagement_reminder",)),
 }
 KIND_ACTIONS = {
     "enrollment_activated": ("users", "View enrollment"),
@@ -54,6 +55,7 @@ KIND_ACTIONS = {
     "announcement_published": ("megaphone", "Read announcement"),
     "message_received": ("message", "Open conversation"),
     "discussion_topic_created": ("users", "View discussion"),
+    "engagement_reminder": ("bell", "Open"),
 }
 
 #: Short, recipient-facing label per kind. Kept here (not in the
@@ -70,6 +72,7 @@ KIND_LABELS = {
     NotificationKind.ANNOUNCEMENT_PUBLISHED.value: "Announcement",
     NotificationKind.MESSAGE_RECEIVED.value: "Message",
     NotificationKind.DISCUSSION_TOPIC_CREATED.value: "Discussion",
+    NotificationKind.ENGAGEMENT_REMINDER.value: "Reminder",
 }
 
 #: Attribute name used to memoise the badge on the current request

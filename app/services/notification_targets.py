@@ -170,6 +170,9 @@ def validate_notification_target(role, candidate):
     if namespace is None:
         return None
     if DISCUSSION_MARKER in candidate:
+        if role == UserRole.TEACHER.value and re.fullmatch(
+                r"/teacher/groups/" + _UUID + r"/discussions/new", candidate):
+            return candidate
         # Phase 4 / M12: the one exact-shape discussion target -- see the
         # module docstring. Never falls through to the namespace rule.
         return validate_discussion_topic_target(role, candidate)

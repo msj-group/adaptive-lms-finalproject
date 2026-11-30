@@ -693,6 +693,8 @@ def assignment_toggle_publication(group_public_id, assignment_public_id):
         )
         return _redirect_assignments(group_public_id)
 
+    from app.services.engagement_reminders import published
+    published(current_user.id, "assignment")
     flash(f"Assignment '{assignment.title}' published.", "success")
     return _redirect_assignments(group_public_id)
 

@@ -334,6 +334,8 @@ def discussions_create(group_public_id):
 
     outcome = tx.create_topic(actor_id, group["public_id"], title, body, payload["nonce"])
     if outcome.status == tx.CREATED:
+        from app.services.engagement_reminders import published
+        published(actor_id, "discussion")
         flash("Topic created.", "success")
         response = redirect(_topic_url(group["public_id"], outcome.public_id))
         notify_discussion_topic_created(outcome.object_id)

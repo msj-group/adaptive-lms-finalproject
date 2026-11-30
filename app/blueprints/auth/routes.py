@@ -100,6 +100,8 @@ def opening():
 @auth_bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
+    from app.services.engagement_reminders import on_logout
+    on_logout(current_user.id, current_user.auth_version, request.form.get('engagement_confirmed') == '1')
     # Phase 6: close this browser's research session, if any. Best-effort:
     # it never raises, so research can never prevent a logout.
     end_session_on_logout(authenticated_user_id())

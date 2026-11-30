@@ -89,6 +89,7 @@ class NotificationKind(str, enum.Enum):
     ANNOUNCEMENT_PUBLISHED = "announcement_published"
     MESSAGE_RECEIVED = "message_received"
     DISCUSSION_TOPIC_CREATED = "discussion_topic_created"
+    ENGAGEMENT_REMINDER = "engagement_reminder"
 
 
 class AssignmentStatus(str, enum.Enum):

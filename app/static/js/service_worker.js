@@ -5,6 +5,12 @@ const CACHE = CACHE_PREFIX + 'v6';
 const OFFLINE = '/static/pwa/offline.html';
 const CORE = [OFFLINE, '/static/pwa/icon-clear-192.png', '/static/pwa/icon-clear-512.png'];
 const MAX_ASSETS = 80;
+function safePushTarget(value) {
+  if (typeof value !== 'string') return '/notifications';
+  return /^\/notifications\?device_launch=[A-Za-z0-9_.-]{1,250}$/.test(value) ||
+    /^\/engagement\/open\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)
+    ? value : '/notifications';
+}
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
@@ -26,11 +32,14 @@ self.addEventListener('push', event => {
   try { notice = event.data?.json() || {}; } catch (_) { /* Keep an actionable fallback. */ }
   const title = typeof notice.title === 'string' && notice.title.trim() ? notice.title.slice(0,150) : 'Youth Learn';
   const body = typeof notice.body === 'string' ? notice.body.slice(0,160) : '';
-  const url = typeof notice.url === 'string' && /^\/notifications\?device_launch=[A-Za-z0-9_.-]{1,250}$/.test(notice.url)
-    ? notice.url : '/notifications';
+  const url = safePushTarget(notice.url);
+  // Distinct notices coexist; retrying the same notice replaces only its card.
+  const tag = typeof notice.tag === 'string' && /^youth-(?:notice|preview)-[A-Za-z0-9-]{1,80}$/.test(notice.tag)
+    ? notice.tag : undefined;
   event.waitUntil(self.registration.showNotification(title, {
     body, lang:notice.lang === 'ar' ? 'ar' : 'en', dir:notice.lang === 'ar' ? 'rtl' : 'ltr', icon:'/static/pwa/icon-clear-192.png',
-    badge:'/static/pwa/icon-clear-192.png', tag:'youth-centre-updates',
+    badge:'/static/pwa/icon-clear-192.png', tag,
+    actions:notice.survey === true ? [{action:'answer-survey', title:typeof notice.survey_action === 'string' ? notice.survey_action.slice(0,40) : 'Answer survey'}] : [],
     data:{url}, renotify:false
   }));
 });
@@ -39,8 +48,7 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
     const destination = event.notification.data?.url;
-    const target = typeof destination === 'string' && /^\/notifications\?device_launch=[A-Za-z0-9_.-]{1,250}$/.test(destination)
-      ? destination : '/notifications';
+    const target = safePushTarget(destination);
     const windows = await self.clients.matchAll({type:'window',includeUncontrolled:true});
     const existing = windows.find(client => {
       const url = new URL(client.url);
@@ -60,13 +68,13 @@ self.addEventListener('pushsubscriptionchange', event => {
     const response = await fetch('/device-notifications', {credentials:'same-origin',cache:'no-store'});
     if (!response.ok) return;
     const config = await response.json();
-    if (!config.enabled || Notification.permission !== 'granted') return;
+    if (!config.enabled || !config.optedIn || Notification.permission !== 'granted') return;
     const key = config.publicKey.replace(/-/g,'+').replace(/_/g,'/');
     const bytes = Uint8Array.from(atob(key + '='.repeat((4-key.length%4)%4)), c => c.charCodeAt(0));
     const subscription = event.newSubscription || await self.registration.pushManager.subscribe({
       userVisibleOnly:true, applicationServerKey:bytes
     });
-    await fetch('/device-notifications', {method:'POST',credentials:'same-origin',cache:'no-store',
+    await fetch('/device-notifications/renew', {method:'POST',credentials:'same-origin',cache:'no-store',
       headers:{'Content-Type':'application/json','X-CSRFToken':config.csrfToken},
       body:JSON.stringify(subscription.toJSON())});
   })().catch(() => {}));

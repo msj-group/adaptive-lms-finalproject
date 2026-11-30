@@ -1,0 +1,8 @@
+.engagement-confirmation { width:min(430px,calc(100% - 32px)); padding:26px; border:1px solid var(--ui-line); border-radius:20px; color:var(--ui-text); background:var(--ui-surface); box-shadow:var(--ui-shadow-md); }
+.engagement-confirmation::backdrop { background:rgb(16 30 51 / .45); }
+.engagement-confirmation h2 { margin:0 0 16px; font-size:20px; line-height:1.6; }
+.engagement-confirmation p { margin:0 0 18px; font-size:14px; line-height:1.9; }
+.engagement-confirmation .engagement-confirmation__note { color:var(--ui-muted); font-size:12px; }
+.engagement-confirmation form { display:flex; flex-wrap:wrap; gap:10px; }
+.engagement-confirmation .btn { min-height:44px; flex:1; white-space:normal; }
+@media(max-width:400px) { .engagement-confirmation { padding:20px; } .engagement-confirmation form { flex-direction:column; } }

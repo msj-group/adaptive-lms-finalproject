@@ -457,6 +457,9 @@ def prompt_action(user_id, session_ref, prompt_ref, action, body, proof, provena
         prompt.rating, prompt.cause_mask, prompt.help_requested = rating, mask, help_requested
         prompt.answer_timely, prompt.quality_code = answer_timely, quality_code
     db.session.commit()
+    if not skip:
+        from app.services.engagement_reminders import remember_survey_answer
+        remember_survey_answer(user_id, moment)
     return {"collecting": True, "recorded": True}, ref
 
 

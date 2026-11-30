@@ -1,0 +1,31 @@
+{% extends 'layouts/portal_base.html' %}
+{% block title %}{{ _('Post-session survey') }}{% endblock %}
+{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/post_session_feedback.css') }}">{% endblock %}
+{% block portal_content %}
+<section class="post-session-survey" aria-labelledby="post-survey-title">
+  <h1 id="post-survey-title">{{ _('Post-session survey') }}</h1>
+  <p>{{ _('This survey is about your previous visit, even if you left before the survey appeared.') }}</p>
+  <p><strong>{{ _('Visit time') }}:</strong> <time>{{ visit_time.strftime('%d/%m/%Y %H:%M') }}</time></p>
+  {% if feedback.status != 'pending' %}
+    <p role="status">{{ _('Thank you. Your post-session response has been recorded.') if feedback.status == 'answered' else _('Your choice not to answer has been recorded.') }}</p>
+  {% elif available %}
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <fieldset><legend>{{ _('During the final two minutes of that visit, how frustrated did you feel on this platform?') }}</legend>
+      <p>{{ _('If your visit was shorter than two minutes, think about that shorter visit.') }}</p>
+      {% for value,label in anchors %}<label class="post-survey-choice"><input type="radio" name="rating" value="{{ value }}" required{% if form.rating.data == value %} checked{% endif %}><span>{{ value }} — {{ _(label) }}</span></label>{% endfor %}
+      {% for error in form.rating.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+    </fieldset>
+    <fieldset><legend>{{ _('What contributed to that feeling?') }} <small>{{ _('Optional.') }}</small></legend>
+      {% for code,column,label in causes %}<label class="post-survey-choice"><input type="checkbox" name="causes" value="{{ code }}"{% if code in (form.causes.data or []) %} checked{% endif %}><span>{{ _(label) }}</span></label>{% endfor %}
+      {% for error in form.causes.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+    </fieldset>
+    <fieldset><legend>{{ _('Would you have wanted help at that moment?') }} <small>{{ _('Optional.') }}</small></legend>
+      {% for value,label in [('','No answer'),('yes','Yes'),('no','No')] %}<label class="post-survey-choice"><input type="radio" name="help_requested" value="{{ value }}"{% if (form.help_requested.data or '') == value %} checked{% endif %}><span>{{ _(label) }}</span></label>{% endfor %}
+    </fieldset>
+    <div class="post-survey-actions"><button class="btn btn--primary" type="submit" name="action" value="answer">{{ _('Submit') }}</button><button class="btn btn--secondary" type="submit" name="action" value="skip" formnovalidate>{{ _('I prefer not to answer') }}</button></div>
+  </form>
+  {% else %}<p role="status">{{ _('This survey is no longer available.') }}</p>{% endif %}
+  <a class="btn btn--secondary" href="{{ url_for('student.dashboard') }}">{{ _('Continue learning') }}</a>
+</section>
+{% endblock %}

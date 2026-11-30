@@ -1,11 +1,13 @@
-"""Authenticated, CSRF-protected device opt-in and opt-out."""
+"""Authenticated, CSRF-protected device activation and renewal."""
+from datetime import timedelta
 from flask import Blueprint, current_app, jsonify, request
 from flask_login import current_user, login_required
 from flask_wtf.csrf import generate_csrf
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db, limiter
-from app.services.device_push import COOKIE, SubscriptionConflict, current_device, device_cookie, save_subscription, settings, update_language, now
+from app.services.device_push import (COOKIE, DEVICE_BINDING_AGE, SubscriptionConflict, current_device, device_cookie,
+                                      existing_subscription, save_subscription, settings, update_language, now)
 
 device_push_bp = Blueprint("device_push", __name__, url_prefix="/device-notifications")
 
@@ -24,24 +26,44 @@ def private_response(response):
     return response
 
 
+def _device_status(enabled, public, device):
+    opted_in = bool(device and device.enabled and device.auth_version == current_user.auth_version)
+    subscribed = opted_in and device.expires_at > now()
+    response = jsonify(enabled=enabled, publicKey=public if enabled else "", subscribed=subscribed,
+        optedIn=opted_in,
+        language=device.language if device else None,
+        renew=bool(subscribed and device.expires_at <= now() + timedelta(days=7)), csrfToken=generate_csrf())
+    if opted_in:
+        response.set_cookie(COOKIE, device_cookie(device), max_age=DEVICE_BINDING_AGE, httponly=True,
+            secure=current_app.config['SESSION_COOKIE_SECURE'], samesite='Lax', path='/')
+    return response
+
+
 @device_push_bp.get("")
 @login_required
 def status():
     try:
         enabled, public, _, _ = settings()
         device = current_device(current_user.id) if enabled else None
-        subscribed = bool(device and device.enabled and device.auth_version == current_user.auth_version)
-        from datetime import timedelta
-        response = jsonify(enabled=enabled, publicKey=public if enabled else "", subscribed=subscribed,
-            language=device.language if device else None,
-            renew=bool(subscribed and device.expires_at <= now() + timedelta(days=7)), csrfToken=generate_csrf())
-        if subscribed:
-            response.set_cookie(COOKIE, device_cookie(device), max_age=90 * 86400, httponly=True,
-                secure=current_app.config['SESSION_COOKIE_SECURE'], samesite='Lax', path='/')
-        return response
+        return _device_status(enabled, public, device)
     except (ValueError, SQLAlchemyError):
         db.session.rollback()
         return jsonify(enabled=False, subscribed=False), 503
+
+
+@device_push_bp.post('/restore')
+@login_required
+@limiter.limit('20 per minute')
+def restore():
+    try:
+        enabled, public, _, _ = settings()
+        device = existing_subscription(current_user, request.get_json(silent=True)) if enabled else None
+        return _device_status(enabled, public, device)
+    except ValueError:
+        return jsonify(subscribed=False), 400
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(subscribed=False), 503
 
 
 @device_push_bp.post('/language')
@@ -54,17 +76,16 @@ def language():
 
 
 @device_push_bp.post("")
+@device_push_bp.post("/renew", endpoint="renew")
 @login_required
 @limiter.limit("20 per minute")
 def subscribe():
     try:
-        if not settings()[0]:
+        enabled, public, _, _ = settings()
+        if not enabled:
             return jsonify(error="Device notifications are not available yet."), 503
-        device = save_subscription(current_user, request.get_json(silent=True))
-        response = jsonify(subscribed=True)
-        response.set_cookie(COOKIE, device_cookie(device), max_age=90 * 86400, httponly=True,
-                            secure=current_app.config["SESSION_COOKIE_SECURE"], samesite="Lax", path="/")
-        return response
+        device = save_subscription(current_user, request.get_json(silent=True), renewal=request.endpoint == 'device_push.renew')
+        return _device_status(enabled, public, device)
     except SubscriptionConflict as error:
         db.session.rollback()
         return jsonify(error=str(error), code="renew_subscription"), 409
@@ -74,21 +95,3 @@ def subscribe():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify(error="Device notifications could not be saved. Please try again."), 503
-
-
-@device_push_bp.post("/disable")
-@login_required
-@limiter.limit("20 per minute")
-def disable():
-    try:
-        device = current_device(current_user.id) if current_app.config["DEVICE_PUSH_ENABLED"] else None
-        if device:
-            device.enabled = False
-            device.version += 1
-            db.session.commit()
-        response = jsonify(subscribed=False)
-        response.delete_cookie(COOKIE, path="/")
-        return response
-    except SQLAlchemyError:
-        db.session.rollback()
-        return jsonify(error="Device notifications could not be disabled. Please try again."), 503

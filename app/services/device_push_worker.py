@@ -14,7 +14,7 @@ def register_device_push_cli(app):
     @click.option("--inspect", is_flag=True, help="Read configuration/counts only; send and write nothing.")
     def worker(inspect):
         enabled, _, _, _ = settings()
-        if not enabled:
+        if not enabled and not app.config.get("ENGAGEMENT_REMINDERS_ENABLED"):
             raise click.ClickException("Device notifications are disabled in this environment.")
         if inspect:
             db.session.execute(text("SET TRANSACTION READ ONLY"))
@@ -34,9 +34,12 @@ def register_device_push_cli(app):
                     if lease.scalar(text("SELECT IS_USED_LOCK('aelms-device-push-v1') = CONNECTION_ID()")) != 1:
                         raise click.ClickException("Device worker lease was lost.")
                     try:
+                        from app.services.engagement_reminders import sync_due
+                        sync_due()
                         ids = list(db.session.scalars(select(Device.id).where(Device.enabled.is_(True),
-                            Device.id > after, or_(Device.retry_at.is_(None), Device.retry_at <= now()))
-                            .order_by(Device.id).limit(200)))
+                            Device.expires_at > now(), Device.id > after,
+                            or_(Device.retry_at.is_(None), Device.retry_at <= now()))
+                            .order_by(Device.id).limit(200))) if enabled else []
                         users = list(db.session.scalars(select(User).join(Device, Device.user_id == User.id)
                             .where(Device.id.in_(ids), User.role == "student", User.status == "active",
                                    Device.auth_version == User.auth_version).distinct())) if ids else []

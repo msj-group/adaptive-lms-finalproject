@@ -39,6 +39,7 @@ class Config:
     REMEMBER_COOKIE_REFRESH_EACH_REQUEST = False
 
     DEVICE_PUSH_ENABLED = os.environ.get("DEVICE_PUSH_ENABLED", "false").lower() == "true"
+    ENGAGEMENT_REMINDERS_ENABLED = os.environ.get("ENGAGEMENT_REMINDERS_ENABLED", "false").lower() == "true"
     PUSH_VAPID_PUBLIC_KEY = os.environ.get("PUSH_VAPID_PUBLIC_KEY", "")
     PUSH_VAPID_PRIVATE_KEY_FILE = os.environ.get("PUSH_VAPID_PRIVATE_KEY_FILE", "")
     PUSH_VAPID_SUBJECT = os.environ.get("PUSH_VAPID_SUBJECT", "")

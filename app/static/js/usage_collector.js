@@ -1,5 +1,13 @@
 /* Page resource scope. */
 window.aelmsModules.register(document.currentScript, function (pageScope, pageScript) {
+var collectorStarted = false;
+function setupBlocked() {
+  var setup = document.querySelector('[data-required-device-setup]');
+  return setup && window.aelmsDevicePush?.setup && setup.dataset.complete !== 'true';
+}
+function startCollector() {
+  if (collectorStarted || pageScope.signal.aborted) return;
+  collectorStarted = true;
 /* Versioned research observations for desktop, tablet and phone browsers.
  * Native click/change/submit activation covers mouse, touch and keyboard.
  * No business request is intercepted.
@@ -167,7 +175,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     }).catch(function () { clock = null; }).then(function () { clockBusy = false; });
   }
   function record(type, fields) {
-    if (stopped || !ownScope() || TYPES.indexOf(type) < 0) return;
+    if (stopped || setupBlocked() || !ownScope() || TYPES.indexOf(type) < 0) return;
     fields = fields || {};
     var event = {event_uid: UUID.test(fields.event_uid) ? fields.event_uid : uuid(), event_type: type, page_code: page, context_code: context,
       activity_code: activity, context_ref: contextRef, client_at_ms: Date.now(),
@@ -310,6 +318,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     return null;
   }
   function closeVisibleInterval() {
+    if (setupBlocked()) { visibleStart = null; return; }
     if (visibleStart === null) return;
     var now = Date.now(), elapsed = now - visibleStart;
     if (elapsed > 0 && elapsed <= 45000) {
@@ -551,6 +560,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       jsonPost(promptUrl(prompt.id, "render"), renderedBody).then(function (data) {
         if (data.rendered || data.status === "rendered" || data.recorded) {
           renderConfirmed = true; skip.disabled = false; onChangeRating();
+          window.dispatchEvent(new Event('aelms:survey-rendered'));
         } else close();
       }).catch(function () { status.textContent = message("unavailable"); pageScope.setTimeout(close, 3000); });
     }); });
@@ -643,6 +653,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       if (document.visibilityState === "visible") { visibleStart = Date.now(); calibrateClock(); considerPrompt(); }
       else { visibleStart = null; record('observation_gap', {detail_code:'background'}); flush(true); }
     }));
+    pageScope.listen(document, 'aelms:device-setup-state', guard(function () {
+      visibleStart = !setupBlocked() && document.visibilityState === 'visible' ? Date.now() : null;
+      if (!setupBlocked()) declareMeasurementSupport();
+    }));
     var leavePage = guard(function () {
       closeVisibleInterval(); mediaTick(); record("context_leave", {detail_code: "finished"}); visibleStart = null; flush(true);
     });
@@ -668,5 +682,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     pageScope.setTimeout(guard(function () { flush(false); }), 1000);
   } catch (_) { stop(); }
 }());
-
+}
+if (setupBlocked()) {
+  pageScope.listen(document, 'aelms:device-setup-state', function (event) {
+    if (event.detail.complete) startCollector();
+  });
+} else startCollector();
 });

@@ -12,13 +12,22 @@
   <meta name="apple-mobile-web-app-title" content="Youth Learn">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='pwa/icon-clear-180.png') }}">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='pwa/icon-clear-192.png') }}">
-  <script src="{{ url_for('static', filename='js/pwa.js', v='install-guides-3') }}" data-worker-url="{{ url_for('pwa.service_worker') }}" data-app-runtime defer></script>
-  <script src="{{ url_for('static', filename='js/device_push.js', v='device-menu-5') }}" data-status-url="{{ url_for('device_push.status') }}" data-subscribe-url="{{ url_for('device_push.subscribe') }}" data-disable-url="{{ url_for('device_push.disable') }}" data-language-url="{{ url_for('device_push.language') }}" data-remember-url="{{ url_for('auth.remember_device') }}" data-app-runtime defer></script>
+  <script src="{{ url_for('static', filename='js/pwa.js', v='required-setup-1') }}" data-worker-url="{{ url_for('pwa.service_worker') }}" data-app-runtime defer></script>
+  <script src="{{ url_for('static', filename='js/device_push.js', v='required-setup-1') }}" data-status-url="{{ url_for('device_push.status') }}" data-restore-url="{{ url_for('device_push.restore') }}" data-renew-url="{{ url_for('device_push.renew') }}" data-subscribe-url="{{ url_for('device_push.subscribe') }}" data-language-url="{{ url_for('device_push.language') }}" data-remember-url="{{ url_for('auth.remember_device') }}" data-app-runtime defer></script>
+  {% set require_device_setup = config.get('DEVICE_PUSH_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') %}
+  {% if require_device_setup %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/required_device_setup.css', v='1') }}">
+  <script src="{{ url_for('static', filename='js/required_device_setup.js', v='1') }}" data-app-runtime defer></script>
+  {% endif %}
   <title>{% block title %}Youth Learn{% endblock %}</title>
   <meta name="aelms-workspace-scope" content="{{ workspace_navigation().scope if current_user.is_authenticated else '' }}">
   <script src="{{ url_for('static', filename='js/page_scope.js', v='app-1') }}" data-app-runtime></script>
   <script src="{{ url_for('static', filename='js/workspace_navigation.js', v='book-reference-1') }}" data-app-runtime></script>
   <script src="{{ url_for('static', filename='js/ui_boot.js', v='sidebar-1') }}"></script>
+  {% if config.get('ENGAGEMENT_REMINDERS_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') and request.blueprint != 'exit_feedback' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/engagement_reminders.css', v='1') }}">
+  <script src="{{ url_for('static', filename='js/engagement_reminders.js', v='device-setup-1') }}" data-presence-url="{{ url_for('engagement.presence') }}" data-logout-path="{{ url_for('auth.logout') }}" data-role="{{ current_user.role }}" data-app-runtime defer></script>
+  {% endif %}
   {% if ui_language() == 'ar' %}<script src="{{ url_for('appearance.arabic_script', v=ui_catalog_version()) }}" defer></script>{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css', v='pointer-feedback-2') }}">
@@ -52,6 +61,7 @@
   </main>
   {% include 'appearance/_panels.html' %}
   {% include 'pwa/_install.html' %}
+  {% if require_device_setup %}{% include 'pwa/_required_setup.html' %}{% endif %}
   <script src="{{ url_for('static', filename='js/course_media.js', v='circle-media-5') }}" defer></script>
   {% block body_scripts %}{% endblock %}
   {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/communication_live.js', v='3') }}" defer></script>{% endif %}

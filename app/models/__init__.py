@@ -415,6 +415,9 @@ from app.models.research_observations import (
 )
 from app.services import history_write_guards
 from app.models.message_change import MessageChange, MessageThreadClear
+from app.models.engagement import EngagementState
+from app.models.research_post_session_feedback import ResearchPostSessionFeedback
+from app.models.research_post_session_window import ResearchPostSessionWindow
 from app.services import attempt_finalization_guards
 from app.services.academic_episode_binding import register_episode_events
 register_episode_events(

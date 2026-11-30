@@ -10,6 +10,7 @@
   let state;
   let stateActor;
   let refreshId = 0;
+  let lastStatus = {checked:false, message:'Checking this device…', subscribed:false, disabled:true};
   const account = () => document.querySelector('meta[name="aelms-device-account"]');
   const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
   const supported = () => isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -17,7 +18,7 @@
   function csrf() { return document.querySelector('meta[name="csrf-token"]')?.content || ''; }
   async function send(url, body, token = csrf()) {
     const response = await fetch(url, {method:'POST', credentials:'same-origin', cache:'no-store',
-      headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify(body)});
+      headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify(body), signal:AbortSignal.timeout(12000)});
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(result.error || t('Please sign in again and try once more.'));
@@ -34,6 +35,9 @@
     catch (_) { /* Native sign-in remains available if storage is restricted. */ }
   }
   function paint(message, enabled = false, disabled = false) {
+    enabled = enabled && supported() && Notification.permission === 'granted';
+    lastStatus = {checked:stateActor === account()?.content && !!state,
+      message, subscribed:enabled, disabled:disabled || busy};
     document.querySelectorAll('[data-device-menu-label]').forEach(label => {
       label.textContent = t(enabled ? 'Device notifications' : 'Enable notifications');
     });
@@ -43,21 +47,30 @@
     document.querySelectorAll('[data-device-notifications]').forEach(panel => {
       panel.querySelector('[data-device-status]').textContent = t(message);
       const button = panel.querySelector('[data-device-toggle]');
-      button.textContent = t(enabled ? 'Disable on this device' : 'Enable notifications');
+      button.hidden = enabled;
       button.disabled = disabled || busy;
       button.setAttribute('aria-busy', String(busy));
-      panel.dataset.subscribed = String(enabled);
     });
+    document.dispatchEvent(new CustomEvent('aelms:device-status', {detail:status()}));
+  }
+  function status() {
+    const current = stateActor === account()?.content;
+    return {...lastStatus, checked:current && lastStatus.checked,
+      subscribed:current && lastStatus.subscribed && supported() && Notification.permission === 'granted',
+      supported:supported(), available:current && !!state?.enabled,
+      busy, permission:supported() ? Notification.permission : 'unsupported'};
   }
   function paintSubscription(subscribed) {
+    subscribed = subscribed && Notification.permission === 'granted';
     if (Notification.permission === 'denied') {
       paint('Notifications are blocked. Allow them in your browser or device settings.', subscribed, !subscribed);
       return;
     }
     paint(subscribed ? 'Notifications are enabled on this device.' : 'Turn on device notifications to receive your updates.', subscribed);
   }
-  async function refresh() {
+  async function refresh(force = false) {
     if (busy) return;
+    if (force === true) synced.delete(account()?.content);
     const requestId = ++refreshId;
     const checkbox = document.querySelector('[data-remember-device]');
     if (checkbox && installed() && preference()) checkbox.checked = true;
@@ -72,17 +85,50 @@
       return;
     }
     try {
-      const response = await fetch(urls.statusUrl, {credentials:'same-origin', cache:'no-store'});
+      const response = await fetch(urls.statusUrl, {credentials:'same-origin', cache:'no-store', signal:AbortSignal.timeout(8000)});
       const result = await response.json();
       if (!isCurrent()) return;
       if (!response.ok) throw new Error('Device subscription status unavailable');
       state = result; stateActor = actor;
       if (!state.enabled) { paint('Device notifications are not available yet.', false, true); return; }
+      let subscription;
+      if (Notification.permission === 'granted') {
+        const registration = await navigator.serviceWorker.getRegistration('/');
+        subscription = await registration?.pushManager.getSubscription();
+        if (!isCurrent()) return;
+        if (subscription && !state.optedIn) {
+          const restored = await send(urls.restoreUrl, subscription.toJSON());
+          if (!isCurrent()) return;
+          state = restored;
+        }
+        if (state.optedIn && (!subscription || !state.subscribed)) {
+          // A changed or expired endpoint is a transport issue, not a new opt-in.
+          const config = state;
+          busy = true;
+          paint('Preparing device notifications…');
+          try {
+            const worker = await readyWorker();
+            if (!isCurrent() || Notification.permission !== 'granted') return;
+            if (subscription && !config.subscribed) await subscription.unsubscribe();
+            if (!isCurrent()) return;
+            subscription = await worker.pushManager.getSubscription();
+            subscription ||= await worker.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(config.publicKey)});
+            if (!isCurrent()) return;
+            state = await send(urls.renewUrl, subscription.toJSON());
+          } catch (_) {
+            if (isCurrent()) paint('Device notifications could not be saved. Please try again.');
+          } finally {
+            busy = false;
+            if (isCurrent()) paintSubscription(state.subscribed && !!subscription && state !== config);
+            else refresh();
+          }
+          return;
+        }
+      }
+      state.subscribed = state.subscribed && !!subscription;
       if (state.subscribed && state.language !== language) await send(urls.languageUrl, {});
       if (state.subscribed && state.renew && Notification.permission === 'granted') {
-        const registration = await navigator.serviceWorker.getRegistration('/');
-        const subscription = await registration?.pushManager.getSubscription();
-        if (subscription && isCurrent()) await send(urls.subscribeUrl, subscription.toJSON());
+        if (isCurrent()) state = await send(urls.renewUrl, subscription.toJSON());
       }
       if (!isCurrent()) return;
       synced.set(actor, language);
@@ -110,48 +156,42 @@
   }
   document.addEventListener('click', async event => {
     const button = event.target.closest('[data-device-toggle]');
-    if (!button || busy) return;
+    if (!button || button.hidden || busy) return;
     if (!state || stateActor !== account()?.content) { refresh(); return; }
     const actor = account()?.content, token = csrf();
     const checkActor = () => {
       if (actor !== account()?.content) throw new DOMException('Account changed', 'AbortError');
     };
-    const panel = button.closest('[data-device-notifications]');
-    const disabling = panel.dataset.subscribed === 'true';
     refreshId += 1;
     busy = true;
-    paint(disabling ? 'Turning off notifications…' : 'Preparing device notifications…', disabling);
+    paint('Preparing device notifications…');
     try {
-      if (disabling) {
-        await send(urls.disableUrl, {}, token);
+      // Keep the permission request inside the user's click, before async work.
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error(t('Notifications were not enabled. You can choose again in device settings.'));
+      const registration = await readyWorker();
+      checkActor();
+      let subscription = await registration.pushManager.getSubscription();
+      if (subscription && state.optedIn && !state.subscribed) {
+        await subscription.unsubscribe();
         checkActor();
-        try {
-          const registration = await navigator.serviceWorker.getRegistration('/');
-          const subscription = await registration?.pushManager.getSubscription();
-          checkActor();
-          if (subscription) await subscription.unsubscribe();
-        } catch (_) { /* Delivery is already disabled on the server. */ }
-      } else {
-        // Keep the permission request inside the user's click, before async work.
-        const permission = await Notification.requestPermission();
-        if (permission !== 'granted') throw new Error(t('Notifications were not enabled. You can choose again in device settings.'));
-        const registration = await readyWorker();
+        subscription = null;
+      }
+      subscription ||= await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)});
+      checkActor();
+      const destination = state.optedIn ? urls.renewUrl : urls.subscribeUrl;
+      let result;
+      try { result = await send(destination, subscription.toJSON(), token); }
+      catch (error) {
+        if (error.code !== 'renew_subscription') throw error;
         checkActor();
-        let subscription = await registration.pushManager.getSubscription();
-        subscription ||= await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)});
+        await subscription.unsubscribe();
+        subscription = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)});
         checkActor();
-        try { await send(urls.subscribeUrl, subscription.toJSON(), token); }
-        catch (error) {
-          if (error.code !== 'renew_subscription') throw error;
-          checkActor();
-          await subscription.unsubscribe();
-          subscription = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)});
-          checkActor();
-          await send(urls.subscribeUrl, subscription.toJSON(), token);
-        }
+        result = await send(destination, subscription.toJSON(), token);
       }
       checkActor();
-      state.subscribed = !disabling;
+      state = result;
       busy = false;
       paintSubscription(state.subscribed);
       synced.delete(actor);
@@ -159,7 +199,7 @@
     } catch (error) {
       busy = false;
       if (actor !== account()?.content) { refresh(); return; }
-      paint(error.message || 'Device notifications could not be saved. Please try again.', disabling);
+      paint(error.message || 'Device notifications could not be saved. Please try again.');
     }
   });
   document.addEventListener('change', event => {
@@ -174,7 +214,11 @@
     }
   }, true);
   window.addEventListener('pageshow', refresh);
+  window.addEventListener('focus', () => refresh(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refresh(true);
+  });
   window.addEventListener('appinstalled', remember);
-  window.aelmsDevicePush = {refresh};
+  window.aelmsDevicePush = {refresh, getStatus:status};
   refresh();
 })();

@@ -1,0 +1,36 @@
+{% import '_figma_ui.html' as setup_ui %}
+<dialog id="required-device-setup" class="required-device-setup" data-required-device-setup data-complete="false" lang="ar" dir="rtl" aria-labelledby="device-setup-title" aria-describedby="device-setup-description">
+  <header><span class="device-setup-icon" aria-hidden="true">{{ setup_ui.icon('graduation',28) }}</span><span data-setup-device></span></header>
+  <p class="device-setup-step" data-setup-step></p>
+  <h2 id="device-setup-title" data-setup-title>{{ ui_arabic('Set up this device') }}</h2>
+  <p id="device-setup-description" data-setup-description>{{ ui_arabic('Checking this device…') }}</p>
+  <ol data-setup-guide="ios-safari" hidden><li>{{ ui_arabic('Tap Share in Safari.') }}</li><li>{{ ui_arabic('Choose Add to Home Screen, then Add.') }}</li><li>{{ ui_arabic('Open Youth Learn from its icon.') }}</li></ol>
+  <ol data-setup-guide="ios-other" hidden><li>{{ ui_arabic('Open this link in Safari.') }}</li><li>{{ ui_arabic('Tap Share, then Add to Home Screen.') }}</li><li>{{ ui_arabic('Open Youth Learn from its icon.') }}</li></ol>
+  <ol data-setup-guide="android-chromium" hidden><li>{{ ui_arabic('Open the browser menu ⋮ and choose Install app or Add to Home screen.') }}</li><li>{{ ui_arabic('Confirm installation, then open Youth Learn from its icon.') }}</li></ol>
+  <ol data-setup-guide="android-other" hidden><li>{{ ui_arabic('Open this link in Chrome on your phone.') }}</li><li>{{ ui_arabic('From the ⋮ menu, choose Install app.') }}</li><li>{{ ui_arabic('Open Youth Learn from its icon.') }}</li></ol>
+  <ol data-setup-guide="mac-safari" hidden><li>{{ ui_arabic('From File in Safari, choose Add to Dock.') }}</li><li>{{ ui_arabic('Open Youth Learn from the Dock.') }}</li><li>{{ ui_arabic('If Add to Dock is missing, open this link in Chrome on your Mac.') }}</li></ol>
+  <ol data-setup-guide="desktop-chromium" hidden><li>{{ ui_arabic('Use the install icon in this browser address bar.') }}</li><li>{{ ui_arabic('Confirm installation, then open Youth Learn.') }}</li></ol>
+  <ol data-setup-guide="desktop-other" hidden><li>{{ ui_arabic('Open this link in Chrome or Edge on this computer.') }}</li><li>{{ ui_arabic('Use the install icon in the address bar.') }}</li><li>{{ ui_arabic('Open Youth Learn from its icon.') }}</li></ol>
+  <ol data-setup-guide="ios-blocked" hidden><li>{{ ui_arabic('Open Settings, then Notifications, then Youth Learn.') }}</li><li>{{ ui_arabic('Turn on Allow Notifications, then return here.') }}</li></ol>
+  <ol data-setup-guide="android-blocked" hidden><li>{{ ui_arabic('Open your phone Settings, then Apps, then Youth Learn or this browser.') }}</li><li>{{ ui_arabic('Turn on notifications, then return here.') }}</li><li>{{ ui_arabic('If blocked for this site, open its site settings and allow notifications.') }}</li></ol>
+  <ol data-setup-guide="desktop-blocked" hidden><li>{{ ui_arabic('Open site settings beside this browser address bar.') }}</li><li>{{ ui_arabic('Allow notifications for Youth Learn, then return here.') }}</li></ol>
+  <ol data-setup-guide="mac-blocked" hidden><li>{{ ui_arabic('In Safari, open Settings, then Websites, then Notifications.') }}</li><li>{{ ui_arabic('Allow Youth Learn notifications, then return here.') }}</li></ol>
+  <p class="device-setup-status" data-setup-status role="status" aria-live="polite"></p>
+  <div class="device-setup-actions"><button type="button" class="btn btn--primary" data-setup-primary disabled>{{ ui_arabic('Checking this device…') }}</button><button type="button" class="btn btn--secondary" data-setup-recheck>{{ ui_arabic('Check again') }}</button></div>
+  <form method="post" action="{{ url_for('auth.logout') }}" class="device-setup-signout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn--text">{{ ui_arabic('Sign out') }}</button></form>
+  <template data-setup-copy>{% for key,text in {
+    'install_title':'Install Youth Learn on this device',
+    'install_description':'Complete installation to continue.',
+    'notify_title':'Enable notifications on this device',
+    'notify_description':'Tap Enable, then choose Allow in the device window.',
+    'install':'Install app', 'enable':'Enable notifications', 'check':'Check again',
+    'step_install':'Step 1 of 2', 'step_notify':'Step 2 of 2',
+    'waiting':'Checking this device…', 'blocked':'Notifications are blocked. Follow these steps, then check again.',
+    'error':'Could not complete setup. Check your connection and try again.',
+    'open_app':'If already installed, open Youth Learn from its icon.',
+    'unsupported_title':'Notifications are unavailable on this device',
+    'unsupported_description':'This browser cannot enable notifications. You can use the available version.',
+    'continue':'Use the available version',
+    'iphone':'iPhone', 'ipad':'iPad', 'android':'Android', 'windows':'Windows', 'mac':'Mac', 'linux':'Linux', 'device':'Your device', 'in_app':'In-app browser'
+  }.items() %}<span data-copy="{{ key }}">{{ ui_arabic(text) }}</span>{% endfor %}</template>
+</dialog>

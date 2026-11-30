@@ -2222,6 +2222,9 @@ def _publication_transition(group_public_id, listening_public_id, action):
         )
         return redirect(_detail_url(group_public_id, listening_public_id))
 
+    if action == _PUBLISH_ACTION:
+        from app.services.engagement_reminders import published
+        published(teacher_id, "listening")
     flash(
         "Listening activity published. Enrolled students can open it once its opening time "
         "arrives."
