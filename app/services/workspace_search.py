@@ -140,7 +140,7 @@ def _admin(norm, url):
     for role, label, endpoint in (("student", "Students", "admin.student_detail"),
                                   ("teacher", "Teachers", "admin.teacher_detail")):
         rows = db.session.query(User.public_id, User.full_name, User.status).filter(
-            User.role == role, _match((User.full_name, User.email), norm)).order_by(
+            User.role == role, User.is_managed_account(), _match((User.full_name, User.email), norm)).order_by(
             User.full_name, User.public_id).limit(CAP + 1).all()
         result.append(_section(label, "users", rows, lambda row, target=endpoint: {
             "title": row.full_name, "context": row.status, "context_is_label": True,

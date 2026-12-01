@@ -3,7 +3,7 @@
 {% import '_dashboard_macros.html' as dash %}
 {% import 'student/_learning_cards.html' as learning %}
 {% block title %}{{ _('My learning') }}{% endblock %}
-{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/learning_cards.css', v='learning-cards-1') }}">{% endblock %}
+{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/learning_cards.css', v='learning-cards-2') }}">{% endblock %}
 {% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/student_progress.js', v='learning-cards-1') }}" defer></script>{% endblock %}
 {% block portal_content %}
 <div class="learn-home">

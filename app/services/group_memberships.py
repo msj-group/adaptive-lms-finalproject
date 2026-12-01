@@ -1,5 +1,4 @@
-"""Query-only helpers shared between the Student Enrollment and Group
-Teacher Assignment write paths.
+"""Query-only helpers for Student enrollments and Group teacher assignments.
 
 Deliberately independent of Flask: no `request`, `flash`, `redirect`, or
 template rendering here, and no route decorators -- these are plain
@@ -59,19 +58,40 @@ def eligible_active_teacher_count(group_id, exclude_assignment_id=None):
     still-ACTIVE assignment, or a corrupted assignment referencing a
     non-Teacher, both fail this and so never count.
     """
-    query = (
-        db.session.query(func.count(GroupTeacherAssignment.id))
+    query = _eligible_active_teacher_assignments(func.count(GroupTeacherAssignment.id)).filter(
+        GroupTeacherAssignment.group_id == group_id
+    )
+    if exclude_assignment_id is not None:
+        query = query.filter(GroupTeacherAssignment.id != exclude_assignment_id)
+    return query.scalar()
+
+
+def eligible_teacher_names_by_group(group_ids):
+    """Load display names for groups the caller has already scoped."""
+    names = {}
+    if not group_ids:
+        return names
+    assignments = (
+        _eligible_active_teacher_assignments(GroupTeacherAssignment.group_id, User.full_name)
+        .filter(GroupTeacherAssignment.group_id.in_(group_ids))
+        .order_by(User.full_name, User.id)
+    )
+    for group_id, full_name in assignments:
+        names.setdefault(group_id, []).append(full_name)
+    return names
+
+
+def _eligible_active_teacher_assignments(*columns):
+    return (
+        db.session.query(*columns)
+        .select_from(GroupTeacherAssignment)
         .join(User, GroupTeacherAssignment.teacher_id == User.id)
         .filter(
-            GroupTeacherAssignment.group_id == group_id,
             GroupTeacherAssignment.status == GroupTeacherAssignmentStatus.ACTIVE.value,
             User.role == UserRole.TEACHER.value,
             User.status == UserStatus.ACTIVE.value,
         )
     )
-    if exclude_assignment_id is not None:
-        query = query.filter(GroupTeacherAssignment.id != exclude_assignment_id)
-    return query.scalar()
 
 
 def group_has_membership_history(group_id):

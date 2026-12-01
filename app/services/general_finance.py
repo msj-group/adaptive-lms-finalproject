@@ -40,7 +40,8 @@ def account_totals(student_id):
 
 def lock_financial_student(public_id):
     db.session.rollback()
-    student = User.query.filter_by(public_id=public_id, role="student").populate_existing().with_for_update().first()
+    student = User.query.filter_by(public_id=public_id, role="student").filter(
+        User.is_managed_account()).populate_existing().with_for_update().first()
     if student is None:
         raise FinanceConflict("This student account is unavailable.")
     return student

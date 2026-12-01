@@ -64,8 +64,9 @@ def enrollment_start():
     group_id = request.args.get("group", "").strip()[:36]
     student_search = request.args.get("student_search", "").strip()[:100]
     group_search = request.args.get("group_search", "").strip()[:100]
-    student = User.query.filter_by(public_id=student_id, role="student", status="active").first() if student_id else None
-    query = User.query.filter_by(role="student", status="active")
+    student = User.query.filter_by(public_id=student_id, role="student", status="active").filter(
+        User.is_managed_account()).first() if student_id else None
+    query = User.query.filter_by(role="student", status="active").filter(User.is_managed_account())
     if student_search:
         term = "%" + escape_like(student_search) + "%"
         query = query.filter(or_(User.full_name.ilike(term, escape="\\"), User.email.ilike(term, escape="\\")))
@@ -154,7 +155,8 @@ def enrollment_impact_preview(group_public_id, action):
     if action not in {"enroll", "withdraw", "transfer", "correct_course"}:
         abort(404)
     source = Group.query.filter_by(public_id=group_public_id).first_or_404()
-    student = User.query.filter_by(public_id=request.form.get("student_public_id", "")[:36], role="student").first_or_404()
+    student = User.query.filter_by(public_id=request.form.get("student_public_id", "")[:36], role="student").filter(
+        User.is_managed_account()).first_or_404()
     episode, invoice = None, None
     if action != "enroll":
         episode = Enrollment.query.filter_by(public_id=request.form.get("episode_public_id", "")[:36],
@@ -212,7 +214,8 @@ def enrollment_operation(group_public_id, action):
                 abort(404)
     student_public_id = episode.student.public_id if episode else (
         form.student_public_id.data if request.method == "POST" else request.args.get("student", ""))
-    student = User.query.filter_by(public_id=student_public_id, role="student").first() if student_public_id else None
+    student = User.query.filter_by(public_id=student_public_id, role="student").filter(
+        User.is_managed_account()).first() if student_public_id else None
     if student_public_id and student is None:
         abort(404)
     target_public_id = source.public_id if action == "enroll" else (
@@ -257,7 +260,7 @@ def enrollment_operation(group_public_id, action):
             )
         return redirect(url_for("admin.group_members", group_public_id=episode.group.public_id))
     search = request.args.get("q", "").strip()[:100]
-    student_query = User.query.filter_by(role="student", status="active")
+    student_query = User.query.filter_by(role="student", status="active").filter(User.is_managed_account())
     if search:
         student_query = student_query.filter(or_(User.full_name.ilike(f"%{search}%"), User.email.ilike(f"%{search}%")))
     targets = Group.query.filter(Group.status == "active", Group.id != source.id)
@@ -279,7 +282,7 @@ def enrollment_operation(group_public_id, action):
 @_financial_response
 @roles_required("administrator")
 def student_enrollment_history(student_public_id):
-    student = User.query.filter_by(public_id=student_public_id, role="student").first_or_404()
+    student = User.query.filter_by(public_id=student_public_id, role="student").filter(User.is_managed_account()).first_or_404()
     events = db.session.query(EnrollmentEvent, User.full_name).join(Enrollment, Enrollment.id == EnrollmentEvent.enrollment_id).join(
         User, User.id == EnrollmentEvent.actor_id).filter(Enrollment.student_id == student.id).order_by(EnrollmentEvent.id.desc()).paginate(
         page=max(1, request.args.get("page", 1, type=int)), per_page=50, error_out=False)

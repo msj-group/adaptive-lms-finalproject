@@ -17,7 +17,7 @@
       {% include 'research/_collection_control.html' %}
       {% include 'research/_management_tabs.html' %}
       {{ portal_blocks.research_content() }}
-      <footer class="rs-footer"><span>Subject codes only · No student content</span></footer>
+      {% if endpoint != 'account_preview.index' %}<footer class="rs-footer"><span>Subject codes only · No student content</span></footer>{% endif %}
     </div>
   </div>
 </div>

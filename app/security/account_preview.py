@@ -8,15 +8,15 @@ from flask import (
     render_template, request, session, url_for,
 )
 from flask.sessions import SecureCookieSessionInterface
-from flask_login import current_user, login_fresh
+from flask_login import current_user, login_fresh, login_required
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import event, or_, select
 
 from app.extensions import db
 from app.models.user import User, UserRole, UserStatus
-from app.security.decorators import roles_required
 
-preview_bp = Blueprint("account_preview", __name__, url_prefix="/admin/account-preview")
+_DIRECTORY_PATH = "/research/account-preview"
+preview_bp = Blueprint("account_preview", __name__, url_prefix=_DIRECTORY_PATH)
 
 _COOKIE = "aelms_account_preview"
 PREVIEW_LOGIN_BINDING = "account_preview_login"
@@ -28,6 +28,18 @@ _ROLES = (UserRole.STUDENT.value, UserRole.TEACHER.value, UserRole.ADMINISTRATOR
 _READ_BLUEPRINTS = {"account", "admin", "appearance", "messages", "notifications",
                     "student", "teacher", "workspace"}
 _READ_ENDPOINTS = {"index", "engagement.open_reminder", "exit_feedback.show"}
+
+
+def can_preview_accounts(user):
+    return (user.is_authenticated and user.role == UserRole.RESEARCHER.value
+            and user.email.lower() in current_app.config["RESEARCHER_EMAIL_ALLOWLIST"])
+
+
+@preview_bp.before_request
+@login_required
+def _require_preview_operator():
+    if not can_preview_accounts(current_user):
+        abort(403)
 
 
 def is_preview_request():
@@ -78,7 +90,7 @@ def _cookie_path():
 
 
 def _grant_serializer():
-    return URLSafeTimedSerializer(current_app.secret_key, salt="aelms.account-preview.v1")
+    return URLSafeTimedSerializer(current_app.secret_key, salt="aelms.account-preview.v2")
 
 
 def _active_accounts():
@@ -100,7 +112,7 @@ def _guard_preview_request():
             request.max_content_length = 4096
         return
 
-    g.preview_exit_url = _app_root() + "/admin/account-preview"
+    g.preview_exit_url = _app_root() + _DIRECTORY_PATH
     ending = request.endpoint == "account_preview.end" and request.method == "POST"
     if not ending and request.method not in {"GET", "HEAD"}:
         abort(405)
@@ -120,8 +132,7 @@ def _guard_preview_request():
             or not compare_digest(grant["login_binding"], login_binding)):
         abort(403)
     operator = current_user._get_current_object()
-    if (not operator.is_authenticated or not login_fresh() or operator.role != UserRole.ADMINISTRATOR.value
-            or operator.get_id() != grant["operator"]):
+    if not can_preview_accounts(operator) or not login_fresh() or operator.get_id() != grant["operator"]:
         abort(403)
 
     g.preview_operator = operator
@@ -160,6 +171,7 @@ def _protect_preview_response(response):
 def init_account_preview(app):
     app.wsgi_app = PreviewMount(app.wsgi_app)
     app.session_interface = PreviewSessionInterface()
+    app.jinja_env.globals["can_preview_accounts"] = can_preview_accounts
     app.before_request(_guard_preview_request)
     app.after_request(_protect_preview_response)
     app.register_blueprint(preview_bp)
@@ -169,10 +181,7 @@ def init_account_preview(app):
 
 
 @preview_bp.get("")
-@roles_required(UserRole.ADMINISTRATOR.value)
 def index():
-    from app.blueprints.admin.navigation import ADMIN_NAV_SECTIONS
-
     query = _active_accounts()
     search = request.args.get("q", "").strip()[:100]
     if search:
@@ -180,15 +189,13 @@ def index():
                                 User.full_name.icontains(search, autoescape=True)))
     accounts = db.paginate(query.order_by(User.full_name, User.public_id), per_page=25, max_per_page=25)
     response = current_app.make_response(render_template(
-        "admin/account_preview.html", accounts=accounts, search=search,
-        admin_nav_sections=ADMIN_NAV_SECTIONS, can_start=login_fresh(),
+        "research/account_preview.html", accounts=accounts, search=search, can_start=login_fresh(),
     ))
     response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
 @preview_bp.post("/start/<uuid:public_id>")
-@roles_required(UserRole.ADMINISTRATOR.value)
 def start(public_id):
     from app.blueprints.auth.routes import home_endpoint_for
 
@@ -219,7 +226,6 @@ def start(public_id):
 
 
 @preview_bp.post("/end")
-@roles_required(UserRole.ADMINISTRATOR.value)
 def end():
     if not is_preview_request():
         abort(404)

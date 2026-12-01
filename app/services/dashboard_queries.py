@@ -43,6 +43,7 @@ from app.models import (
 )
 from app.models.course_document import CourseDocument
 from app.models.group_curriculum import GroupCurriculum
+from app.services.group_memberships import eligible_teacher_names_by_group
 from app.services.schedule_occurrences import (
     current_or_next_occurrence,
     earliest_occurrence,
@@ -366,13 +367,16 @@ def student_dashboard(student_id, now):
     )
     group_ids = [e.group_id for e in enrollments]
     schedules_by_group = _active_schedules_by_group(group_ids)
+    teacher_names = eligible_teacher_names_by_group(
+        [e.group_id for e in enrollments if _group_is_operational(e.group)]
+    )
 
     cards, operational_specs = _build_membership_cards(
         enrollments,
         group_of=lambda e: e.group,
         now=now,
         schedules_by_group=schedules_by_group,
-        extra=lambda e: {},
+        extra=lambda e: {"teacher_names": teacher_names.get(e.group_id, ())},
     )
     # The same own-enrollment cards feed Home and Courses. Resolve book
     # availability once, with no per-card lookup or change to file access.

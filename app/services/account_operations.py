@@ -24,7 +24,7 @@ def _teacher_group_ids(user_id):
 
 def _lock_account(public_id, role):
     """Group-before-User matches membership writers; rediscover added assignments."""
-    preview = User.query.filter_by(public_id=public_id, role=role).first()
+    preview = User.query.filter_by(public_id=public_id, role=role).filter(User.is_managed_account()).first()
     if preview is None:
         raise AccountConflict("This account is no longer available.")
     user_id = preview.id
@@ -32,7 +32,8 @@ def _lock_account(public_id, role):
     for _attempt in range(3):
         db.session.rollback()
         groups = Group.query.filter(Group.id.in_(sorted(group_ids))).order_by(Group.id).with_for_update().all() if group_ids else []
-        account = User.query.filter_by(id=user_id, role=role).populate_existing().with_for_update().first()
+        account = User.query.filter_by(id=user_id, role=role).filter(
+            User.is_managed_account()).populate_existing().with_for_update().first()
         if account is None:
             raise AccountConflict("This account is no longer available.")
         # No ordinary SELECT has established a consistent snapshot before User locks.

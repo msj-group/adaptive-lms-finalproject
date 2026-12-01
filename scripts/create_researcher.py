@@ -19,16 +19,15 @@ this script takes no arguments at all and refuses to run non-interactively.
 **Only approved addresses.** The email must appear in
 ``RESEARCHER_EMAIL_ALLOWLIST`` (comma-separated, from the environment); the
 script refuses any other address and refuses to run when the allowlist is
-empty. No address is written into this source file. The allowlist is only a
-provisioning guard: the role comes from the account row this script creates,
-and no login ever grants a role because of an email address or its domain.
+empty. No address is written into this source file. The allowlist governs
+provisioning and account preview. The role comes from the account row this
+script creates, and login never grants a role from an email address or domain.
 
-**A Researcher works inside the separate research workspace and nowhere
-else.** The account signs in at the shared ``/auth/login`` page. Its database
-role sends it to the research workspace without a Researcher choice or link
-in the shared form. It manages collection configurations, reads pseudonymous
-sessions and creates exports. It cannot open any Administrator, Teacher or
-Student page, and it never sees a Student's name, email address or account.
+**A Researcher uses the separate research workspace.** The shared
+``/auth/login`` page directs the Researcher there based on the stored role.
+The workspace manages collection, reads pseudonymous sessions and creates
+exports. Approved Researchers can also open a read-only account preview.
+Preview activity is recorded in the application log separately from Study data.
 
 ``scripts/create_admin.py`` provisions its separate role using the same shared
 password service and length limits. Researcher allowlisting remains specific

@@ -9,9 +9,9 @@ application rather than run with a guessed setting.
   whole number of days (1-3650), or unset. **There is no default**: while it
   is unset no configuration can be activated, so collection cannot start with
   an undocumented indefinite retention.
-- ``RESEARCHER_EMAIL_ALLOWLIST`` -- comma-separated addresses the
-  provisioning script may create Researcher accounts for. It is consulted
-  only by ``scripts/create_researcher.py``; it never grants a role at login.
+- ``RESEARCHER_EMAIL_ALLOWLIST`` -- approved Researcher addresses for
+  provisioning and read-only account preview. Preview also requires an
+  authenticated, active Researcher account. The allowlist never grants a role at login.
 """
 
 from app.services.research_scope import DEPLOYMENT_PROVENANCES

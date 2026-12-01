@@ -68,6 +68,11 @@ class User(UserMixin, db.Model):
             raise ValueError(f"Invalid status: {value}")
         return value
 
+    @classmethod
+    def is_managed_account(cls):
+        # Reserved addresses keep deleted test identities available to message history only.
+        return ~cls.email.regexp_match(r"^removed-test-[0-9a-f]{32}@example[.]invalid$", flags="i")
+
     def is_active_account(self) -> bool:
         return self.status == UserStatus.ACTIVE.value
 

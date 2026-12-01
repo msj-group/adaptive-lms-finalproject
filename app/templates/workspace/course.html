@@ -1,6 +1,7 @@
 {% extends 'layouts/student_atlas_base.html' %}
+{% from 'student/_learning_cards.html' import teacher_label %}
 {% block title %}{{ group.course.title }}{% endblock %}
 {% block portal_content %}
-<div class="atlas-library"><header class="atlas-heading"><div><h1 data-workspace-page-heading dir="auto">{{ group.course.title }}</h1><p dir="auto">{{ group.name }}</p></div></header>
+<div class="atlas-library"><header class="atlas-heading"><div><h1 data-workspace-page-heading dir="auto">{{ group.course.title }}</h1><p dir="auto">{{ group.name }}</p>{% if teacher_names %}<p>{{ teacher_label(teacher_names) }}</p>{% endif %}</div></header>
 <section class="atlas-empty"><h2>{{ _('No published lessons are available yet.') }}</h2><a class="btn btn--secondary" href="{{ url_for('workspace.student_courses') }}">{{ _('My courses') }}</a></section></div>
 {% endblock %}

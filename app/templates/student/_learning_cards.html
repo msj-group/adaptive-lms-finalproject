@@ -17,10 +17,21 @@
 {% endif %}
 {%- endmacro %}
 
+{% macro teacher_label(names) -%}
+{{ _('Teacher') if names|length == 1 else _('Teachers') }}:
+{% for name in names %}<bdi>{{ name }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}
+{%- endmacro %}
+
 {% macro course_card(card, progress=none, continue_lesson=none) -%}
 <article class="learn-course-card">
   <div class="learn-course-top"><span class="learn-course-symbol" aria-hidden="true">{{ ui.icon('book',23) }}</span><span class="learn-course-group">{{ _('Group') }} <strong dir="auto">{{ card.group_name }}</strong></span></div>
-  <div class="learn-course-title"><h2 dir="auto">{{ card.course_title }}</h2><span aria-hidden="true"></span></div>
+  <div class="learn-course-title">
+    <div>
+      <h2 dir="auto">{{ card.course_title }}</h2>
+      {% if card.teacher_names %}<p>{{ teacher_label(card.teacher_names) }}</p>{% endif %}
+    </div>
+    <span aria-hidden="true"></span>
+  </div>
   {{ progress_bar(progress, card.group_name) }}
   <div class="learn-course-actions">
     {% if continue_lesson %}

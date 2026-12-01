@@ -6,9 +6,6 @@
   <header class="ad-page-head pf-heading workspace-page-tools workspace-section-toolbar">
     <h1 class="sr-only" data-workspace-page-heading>People</h1>
     {% include "admin/people/_tabs.html" %}
-    {% if not g.preview_target %}
-      <a class="btn btn--secondary" href="{{ url_for('account_preview.index') }}">{{ _("Account preview") }}</a>
-    {% endif %}
     <div class="pf-heading-actions"><a class="btn btn--primary" href="{{ url_for('admin.' ~ people_kind ~ '_create') }}" data-people-create-open aria-haspopup="dialog" aria-controls="people-create-dialog" aria-label="{{ _('New Student') if people_kind == 'student' else _('New Teacher') }}">{{ ui.icon('users', 16) }}<span class="workspace-action-label">{{ _('New Student') if people_kind == 'student' else _('New Teacher') }}</span></a></div>
   </header>
   {{ macros.flash_messages() }}

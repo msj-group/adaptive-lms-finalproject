@@ -6,12 +6,13 @@ login handler, including its shared rate limit and credential checks. No
 separate research login form remains. The stored role authorizes access.
 """
 
-from flask import abort, redirect, request, url_for
+from flask import abort, redirect, request, session, url_for
 from flask_login import current_user, logout_user
 
 from app.blueprints.auth.routes import login as shared_login
 from app.blueprints.research import research_bp
 from app.models import UserRole
+from app.security.account_preview import PREVIEW_LOGIN_BINDING
 from app.security.redirects import get_safe_redirect_target
 
 _RESEARCHER = UserRole.RESEARCHER.value
@@ -31,5 +32,6 @@ def logout():
         return redirect(url_for("auth.login"))
     if current_user.role != _RESEARCHER:
         abort(403)
+    session.pop(PREVIEW_LOGIN_BINDING, None)
     logout_user()
     return redirect(url_for("auth.login"))

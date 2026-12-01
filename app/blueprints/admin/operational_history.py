@@ -16,7 +16,7 @@ def operational_history(kind, public_id):
         "day_of_week":"Weekday (Monday = 0)","start_time":"Start time","end_time":"End time",
         "effective_start_date":"Effective from","effective_end_date":"Effective through","location":"Location"}
     if kind in {"student","teacher"}:
-        target = User.query.filter_by(public_id=public_id,role=kind).first_or_404()
+        target = User.query.filter_by(public_id=public_id, role=kind).filter(User.is_managed_account()).first_or_404()
         query = db.session.query(AccountRevision,User.full_name).join(User,User.id==AccountRevision.actor_id).filter(AccountRevision.user_id==target.id)
         title, column = target.full_name + " — Account changes", AccountRevision.id
     elif kind in {"room","schedule"}:

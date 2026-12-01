@@ -59,7 +59,7 @@ def build_general_report(key, args, *, export=False):
     if key == "accounts":
         if args.get("start") or args.get("end"):
             raise ValueError("Current accounts show today's corrected state. Use history for dates.")
-        query = User.query.filter_by(role="student")
+        query = User.query.filter_by(role="student").filter(User.is_managed_account())
         search = args.get("q", "").strip()[:100]
         if search:
             query = query.filter(User.full_name.ilike(f"%{search}%"))
@@ -97,7 +97,7 @@ def build_general_report(key, args, *, export=False):
             query = query.filter(FinancialRevision.created_at >= lower, FinancialRevision.created_at < upper)
         student = args.get("student", "")
         if student:
-            owner = User.query.filter_by(public_id=student, role="student").first()
+            owner = User.query.filter_by(public_id=student, role="student").filter(User.is_managed_account()).first()
             if owner is None:
                 raise ValueError("Select an existing Student account.")
             query = query.filter(FinancialRevision.student_id == owner.id)

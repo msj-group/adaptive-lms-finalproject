@@ -10,7 +10,7 @@ from app.services.account_tokens import account_token, read_account_token
 
 
 def _get(public_id, role):
-    return User.query.filter_by(public_id=public_id, role=role).first_or_404()
+    return User.query.filter_by(public_id=public_id, role=role).filter(User.is_managed_account()).first_or_404()
 
 
 def _destination(role, public_id, action="detail"):

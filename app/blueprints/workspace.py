@@ -68,6 +68,7 @@ def student_courses():
 @workspace_bp.get("/student/courses/<group_public_id>")
 @roles_required("student")
 def student_course(group_public_id):
+    from app.services.group_memberships import eligible_teacher_names_by_group
     from app.services.student_lessons import student_outline_group, outline_units
     from app.services.lesson_progress_queries import recently_opened
     group = student_outline_group(current_user.id, group_public_id)
@@ -83,8 +84,9 @@ def student_course(group_public_id):
                 unit_public_id=destination[0], lesson_public_id=destination[1]))
             response.headers['Cache-Control'] = 'private, no-store'
             return response
+    teacher_names = eligible_teacher_names_by_group([group.id]).get(group.id, ())
     return private_page("workspace/course.html", group=group,
-                        units=units, active_nav="courses")
+                        units=units, teacher_names=teacher_names, active_nav="courses")
 
 
 @workspace_bp.get("/teacher/groups")
@@ -174,7 +176,7 @@ def material_preview():
 @workspace_bp.get("/admin/students/<student_public_id>/enrollments")
 @roles_required("administrator")
 def student_enrollments(student_public_id):
-    student = User.query.filter_by(public_id=student_public_id, role="student").first_or_404()
+    student = User.query.filter_by(public_id=student_public_id, role="student").filter(User.is_managed_account()).first_or_404()
     page = _page()
     rows = Enrollment.query.options(joinedload(Enrollment.group).joinedload(Group.course),
         joinedload(Enrollment.group).joinedload(Group.academic_term)).filter_by(
@@ -471,6 +473,7 @@ def workspace_is_section_root():
         "teacher.calendar", "teacher.announcements_feed", "teacher.discussions_overview",
         "research.dashboard", "research.sessions", "research.exports", "research.configurations",
         "research.exclusions", "research.storage", "research.activity_log", "research.collection_quality", "research.manage",
+        "account_preview.index",
         "admin.dashboard", "messages.inbox", "notifications.inbox", "account.settings", "workspace.search",
     }
     if role == "administrator":
@@ -666,7 +669,7 @@ def navigation_context():
     elif current_user.is_authenticated and current_user.role == "administrator":
         student_id = args.get("student_public_id") or (args.get("public_id") if endpoint.startswith("admin.student_") else None)
         if student_id:
-            student = User.query.filter_by(public_id=student_id, role="student").first()
+            student = User.query.filter_by(public_id=student_id, role="student").filter(User.is_managed_account()).first()
             if student:
                 tabs = [("Overview", "admin.student_detail", {"public_id": student_id}),
                     ("Enrollments", "workspace.student_enrollments", {"student_public_id": student_id}),

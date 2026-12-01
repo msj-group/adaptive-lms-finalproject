@@ -1,5 +1,6 @@
 {% extends 'layouts/portal_base.html' %}
 {% import '_figma_ui.html' as ui %}
+{% from 'student/_learning_cards.html' import teacher_label %}
 {% import 'curriculum/_pages.html' as reader with context %}
 {% import 'curriculum/_media.html' as custom_media %}
 {% import 'curriculum/_book_notes.html' as notes with context %}
@@ -7,12 +8,13 @@
 {% set reader_lesson_endpoint = reader_lesson_endpoint|default('student.lesson_detail') %}
 {% block title %}{{ unit_title }} — {{ course_title }}{% endblock %}
 {% block body_class %}{{ super() }} sf-focused{% endblock %}
-{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/curriculum_editor.css', v='focus-reader-1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/student_focus.css', v='reader-header-12') }}">{% if course_document %}<link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='circle-notes-2') }}">{% endif %}{% endblock %}
+{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/curriculum_editor.css', v='focus-reader-1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/student_focus.css', v='reader-header-13') }}">{% if course_document %}<link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='circle-notes-2') }}">{% endif %}{% endblock %}
 {% block body_scripts %}{{ super() }}{{ custom_media.assets() }}<script src="{{ url_for('static', filename='js/curriculum_editor.js', v='book-reference-return-1') }}" defer></script><script src="{{ url_for('static', filename='js/student_reader.js', v='book-links-1') }}" defer></script>{% if course_document %}<script src="{{ url_for('static', filename='js/book_notes.js', v='circle-notes-2') }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <a class="figma-skip-link" href="#workspace-content">{{ _('Skip to content') }}</a>
 <div class="sf-reader" data-student-reader data-reader-group="{{ group_public_id }}" data-reader-entry-page="{{ reader_entry_page if reader_entry_page is not none else '' }}" data-reader-entry-material="{{ reader_entry_material or '' }}" data-workspace-history='{{ workspace_navigation()|tojson }}'>
-  {% call reader_header.bar(url_for('student.dashboard'),url_for('workspace.student_courses'),_('My courses'),unit_title,course_document,workspace_heading=true) %}
+  {% set course_context %}<bdi>{{ course_title }}</bdi>{% if teacher_names %} · {{ teacher_label(teacher_names) }}{% endif %}{% endset %}
+  {% call reader_header.bar(url_for('student.dashboard'),url_for('workspace.student_courses'),_('My courses'),unit_title,course_document,subtitle=course_context,workspace_heading=true) %}
     <details class="sf-outline" data-focus-outline><summary aria-label="{{ _('Course contents') }}">{{ ui.icon('book',18) }}<span class="sf-header-label">{{ _('Course contents') }}</span></summary>
         <aside class="sf-outline-panel"><header><h2>{{ _('Course contents') }}</h2><button type="button" data-close-outline aria-label="{{ _('Close') }}">{{ ui.icon('close',18) }}</button></header><div class="sf-unit-list">
           {% for unit in lesson_units %}

@@ -67,12 +67,12 @@ def _record_url(student):
 
 
 def _student(public_id):
-    return User.query.filter_by(public_id=public_id, role="student").first_or_404()
+    return User.query.filter_by(public_id=public_id, role="student").filter(User.is_managed_account()).first_or_404()
 
 
 def accounts_page():
     search = request.args.get("q", "").strip()[:100]
-    query = User.query.filter_by(role="student")
+    query = User.query.filter_by(role="student").filter(User.is_managed_account())
     if search:
         query = query.filter(or_(User.full_name.ilike(f"%{escape_like(search)}%", escape="\\"), User.email.ilike(f"%{escape_like(search)}%", escape="\\")))
     page = query.order_by(User.full_name, User.id).paginate(page=max(1, request.args.get("page", 1, type=int)), per_page=50, error_out=False)

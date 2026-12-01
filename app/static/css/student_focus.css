@@ -96,6 +96,7 @@ html:is(:fullscreen,[data-reader-expanded]) .sf-reader .sf-scroll { padding-bloc
 .sf-reader .sf-reader-title { padding-inline-start:12px; border-inline-start:1px solid var(--ui-line); }
 .sf-reader .sf-reader-title h1 { max-width:none; font-size:clamp(13px,2.6vw,16px); line-height:1.25; }
 .sf-reader .sf-reader-title p { max-width:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sf-reader[data-student-reader] .sf-reader-title p { white-space:normal; overflow-wrap:anywhere; }
 .sf-reader .sf-actions {
   gap:2px;
   padding:3px;

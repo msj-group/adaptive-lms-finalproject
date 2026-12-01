@@ -15,7 +15,8 @@ from app.security.passwords import hash_password
 
 
 def _get_student_or_404(public_id):
-    return User.query.filter_by(public_id=public_id, role=UserRole.STUDENT.value).first_or_404()
+    return User.query.filter_by(public_id=public_id, role=UserRole.STUDENT.value).filter(
+        User.is_managed_account()).first_or_404()
 
 
 def _escape_like(value):
@@ -57,7 +58,7 @@ def students_list():
     raw_status = request.args.get("status", "").strip()
     status = raw_status if raw_status in {s.value for s in UserStatus} else ""
 
-    query = User.query.filter(User.role == UserRole.STUDENT.value)
+    query = User.query.filter(User.role == UserRole.STUDENT.value, User.is_managed_account())
     if search:
         # Prefix match only: the beginning of the full name, the beginning
         # of any individual word within it, or the beginning of the email.
