@@ -42,7 +42,6 @@ KIND_FILTERS = {
     "announcement": ("Announcement", ("announcement_published",)),
     "message": ("Message", ("message_received",)),
     "discussion": ("Discussion", ("discussion_topic_created",)),
-    "reminder": ("Reminders", ("engagement_reminder",)),
 }
 KIND_ACTIONS = {
     "enrollment_activated": ("users", "View enrollment"),
@@ -55,7 +54,6 @@ KIND_ACTIONS = {
     "announcement_published": ("megaphone", "Read announcement"),
     "message_received": ("message", "Open conversation"),
     "discussion_topic_created": ("users", "View discussion"),
-    "engagement_reminder": ("bell", "Open"),
 }
 
 #: Short, recipient-facing label per kind. Kept here (not in the
@@ -72,7 +70,6 @@ KIND_LABELS = {
     NotificationKind.ANNOUNCEMENT_PUBLISHED.value: "Announcement",
     NotificationKind.MESSAGE_RECEIVED.value: "Message",
     NotificationKind.DISCUSSION_TOPIC_CREATED.value: "Discussion",
-    NotificationKind.ENGAGEMENT_REMINDER.value: "Reminder",
 }
 
 #: Attribute name used to memoise the badge on the current request
@@ -108,6 +105,13 @@ def normalize_page(value):
     return page
 
 
+def _inbox_notices(recipient_id):
+    return Notification.query.filter(
+        Notification.recipient_id == recipient_id,
+        Notification.kind != NotificationKind.ENGAGEMENT_REMINDER.value,
+    )
+
+
 def inbox_page(recipient_id, filter_name, page, kind=""):
     """One bounded page of `recipient_id`'s own notifications.
 
@@ -118,7 +122,7 @@ def inbox_page(recipient_id, filter_name, page, kind=""):
     ``PAGE_SIZE + 1`` rows and drops the extra, so "is there a next page"
     costs no second query and reveals no total count.
     """
-    query = Notification.query.filter(Notification.recipient_id == recipient_id)
+    query = _inbox_notices(recipient_id)
     if filter_name == "unread":
         query = query.filter(Notification.read_at.is_(None))
     if kind in KIND_FILTERS:
@@ -135,9 +139,7 @@ def inbox_page(recipient_id, filter_name, page, kind=""):
 
 def preview_rows(recipient_id):
     """The five newest unread rows for the current recipient."""
-    return Notification.query.filter(
-        Notification.recipient_id == recipient_id, Notification.read_at.is_(None),
-    ).order_by(
+    return _inbox_notices(recipient_id).filter(Notification.read_at.is_(None)).order_by(
         Notification.created_at.desc(), Notification.id.desc()).limit(PREVIEW_SIZE).all()
 
 
@@ -176,10 +178,7 @@ def own_notification(recipient_id, public_id):
     """
     if not public_id:
         return None
-    return Notification.query.filter(
-        Notification.public_id == public_id,
-        Notification.recipient_id == recipient_id,
-    ).first()
+    return _inbox_notices(recipient_id).filter(Notification.public_id == public_id).first()
 
 
 def mark_read(notification):
@@ -194,16 +193,13 @@ def mark_read(notification):
 
 
 def mark_all_read(recipient_id):
-    """Mark every *unread* notification of `recipient_id` read in one
+    """Mark every *unread* inbox notification of `recipient_id` read in one
     bounded UPDATE. Returns the number of rows changed; running it twice
     changes nothing the second time.
     """
     return (
-        db.session.query(Notification)
-        .filter(
-            Notification.recipient_id == recipient_id,
-            Notification.read_at.is_(None),
-        )
+        _inbox_notices(recipient_id)
+        .filter(Notification.read_at.is_(None))
         .update(
             {Notification.read_at: datetime.now(timezone.utc)},
             synchronize_session=False,
@@ -271,7 +267,11 @@ def _unread_count_isolated(recipient_id):
     statement = (
         sa.select(sa.func.count())
         .select_from(table)
-        .where(table.c.recipient_id == recipient_id, table.c.read_at.is_(None))
+        .where(
+            table.c.recipient_id == recipient_id,
+            table.c.read_at.is_(None),
+            table.c.kind != NotificationKind.ENGAGEMENT_REMINDER.value,
+        )
     )
     with db.engine.connect() as connection:
         return int(connection.execute(statement).scalar() or 0)
