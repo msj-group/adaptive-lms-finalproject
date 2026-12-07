@@ -58,20 +58,24 @@
   .workspace-mobile-nav:not([data-mobile-measured]) [aria-current='page'] .workspace-mobile-mark > svg,
   .workspace-mobile-nav [data-mobile-selected] .workspace-mobile-mark > svg { transform:translateY(-1px) scale(1.12); }
   .workspace-mobile-activity:not([hidden]) {
-    position:fixed; inset:50% auto auto 50%; z-index:84; width:64px; height:64px; margin:-32px;
-    display:grid; place-items:center; pointer-events:none; isolation:isolate;
+    position:fixed; inset:0; z-index:84; display:grid; place-items:center; pointer-events:none;
+    background:color-mix(in srgb,var(--st-glass,var(--ui-page,#f5f8fb)) 22%,transparent);
+    -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+  }
+  .workspace-mobile-emblem {
+    width:64px; height:64px; display:grid; place-items:center; isolation:isolate;
     animation:yc-mobile-logo-in 420ms cubic-bezier(.16,.8,.24,1) both;
   }
-  .workspace-mobile-activity img,.workspace-mobile-activity::before,.workspace-mobile-activity::after {
+  .workspace-mobile-emblem img,.workspace-mobile-emblem::before,.workspace-mobile-emblem::after {
     width:56px; height:56px; grid-area:1/1;
   }
-  .workspace-mobile-activity img { display:block; object-fit:contain; }
-  .workspace-mobile-activity::before,.workspace-mobile-activity::after {
+  .workspace-mobile-emblem img { display:block; object-fit:contain; }
+  .workspace-mobile-emblem::before,.workspace-mobile-emblem::after {
     content:""; z-index:-1; mask:url('../../pwa/icon-clear-180.png') center/contain no-repeat;
     background:#31c9e6; animation:yc-mobile-logo-ink 820ms ease-in-out infinite;
     --ink-x:-5px; --ink-y:2px;
   }
-  .workspace-mobile-activity::after { background:#ef547e; --ink-x:5px; --ink-y:-2px; animation-delay:65ms; }
+  .workspace-mobile-emblem::after { background:#ef547e; --ink-x:5px; --ink-y:-2px; animation-delay:65ms; }
   .figma-workspace .workspace-mobile-nav a[aria-current]::after { display:none; }
   :is(.workspace-mobile-nav,.workspace-more-grid) svg { width:var(--mobile-icon-size); height:var(--mobile-icon-size); }
   .workspace-more-backdrop:not([hidden]) { display:block; position:fixed; z-index:70; inset:0; width:100%; height:100%; border:0; background:#0e254d33; cursor:default; }
@@ -113,13 +117,16 @@
   15%,48% { opacity:.8; transform:translate(var(--ink-x),var(--ink-y)); }
 }
 @media(prefers-reduced-motion:reduce) {
-  .workspace-more-panel,.workspace-more-grid *,.workspace-mobile-nav *,.workspace-mobile-activity,
-  .workspace-mobile-activity::before,.workspace-mobile-activity::after { animation:none!important; transition:none!important; }
-  .workspace-mobile-activity::before,.workspace-mobile-activity::after { opacity:0; }
+  .workspace-more-panel,.workspace-more-grid *,.workspace-mobile-nav *,.workspace-mobile-emblem,
+  .workspace-mobile-emblem::before,.workspace-mobile-emblem::after { animation:none!important; transition:none!important; }
+  .workspace-mobile-emblem::before,.workspace-mobile-emblem::after { opacity:0; }
 }
 @media(prefers-reduced-motion:reduce) { .yc-workspace .st-header { transition:none!important; } }
 @supports not (backdrop-filter:blur(1px)) { .workspace-more-panel:not([hidden]),.figma-workspace .workspace-mobile-nav { background:var(--mobile-solid); } }
 @media(prefers-reduced-transparency:reduce) { .workspace-more-panel:not([hidden]),.figma-workspace .workspace-mobile-nav { background:var(--mobile-solid); backdrop-filter:none; } }
+@media(prefers-reduced-transparency:reduce) {
+  .workspace-mobile-activity:not([hidden]) { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
 @media(forced-colors:active) { .workspace-more-panel,.workspace-more-grid .st-nav-link,.workspace-mobile-nav { border:1px solid CanvasText; } }
 @media print { .workspace-more-panel,.workspace-more-backdrop,.workspace-mobile-nav,.workspace-mobile-activity { display:none!important; } }
 
