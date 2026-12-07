@@ -12,12 +12,75 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   var bottomNav = document.querySelector('.workspace-mobile-nav');
   var compact = window.matchMedia('(max-width:1023px)');
   if (!panel || !toggle || !backdrop) return;
+  var more = bottomNav?.querySelector('[data-more-toggle]');
   if (bottomNav && !bottomNav.querySelector('a[aria-current="page"]') && panel.querySelector('a[aria-current="page"]')) {
-    bottomNav.querySelector('[data-more-toggle]').setAttribute('aria-current', 'page');
+    more?.setAttribute('aria-current', 'page');
   }
+  var indicator = bottomNav?.querySelector('[data-mobile-indicator]');
+  var loader = document.querySelector('[data-mobile-activity]');
+  var status = bottomNav?.querySelector('[data-mobile-status]');
+  var pendingTab = null;
+  var fallbackTimer;
+  function positionIndicator() {
+    if (!indicator || !compact.matches) return;
+    var selected = pendingTab || (!panel.hidden ? more : bottomNav.querySelector('[aria-current="page"]'));
+    bottomNav.querySelector('[data-mobile-selected]')?.removeAttribute('data-mobile-selected');
+    if (!selected) {
+      indicator.hidden = true;
+      return;
+    }
+    var tab = selected.getBoundingClientRect();
+    var bar = bottomNav.getBoundingClientRect();
+    indicator.style.setProperty('--indicator-x', (tab.left - bar.left - bottomNav.clientLeft) + 'px');
+    indicator.style.setProperty('--indicator-y', (tab.top - bar.top - bottomNav.clientTop) + 'px');
+    indicator.style.width = tab.width + 'px';
+    indicator.style.height = tab.height + 'px';
+    selected.setAttribute('data-mobile-selected', '');
+    indicator.hidden = false;
+    if (!bottomNav.hasAttribute('data-mobile-measured')) {
+      pageScope.requestAnimationFrame(function () { bottomNav.setAttribute('data-mobile-measured', ''); });
+    }
+  }
+  function tabFor(source, href) {
+    if (!bottomNav || !href) return null;
+    var link = source?.closest?.('a[href]');
+    if (link && bottomNav.contains(link)) return link;
+    if (link && panel.contains(link)) return more;
+    var route = new URL(href, location.href);
+    return Array.from(bottomNav.querySelectorAll('a[href]')).find(function (item) {
+      var target = new URL(item.href);
+      return target.origin === route.origin && target.pathname === route.pathname && target.search === route.search;
+    }) || null;
+  }
+  function setPending(tab) {
+    if (!loader || pendingTab === tab) return;
+    if (fallbackTimer) pageScope.clearTimeout(fallbackTimer);
+    pendingTab?.removeAttribute('aria-busy');
+    pendingTab = tab;
+    loader.hidden = !tab;
+    tab?.setAttribute('aria-busy', 'true');
+    status.textContent = tab ? bottomNav.dataset.loadingLabel : '';
+    positionIndicator();
+  }
+  pageScope.listen(document, 'aelms:navigation-start', function (event) {
+    if (compact.matches) setPending(tabFor(event.detail.source, event.detail.url));
+  });
+  pageScope.listen(document, 'aelms:navigation-end', function () { setPending(null); });
+  pageScope.listen(window, 'click', function (event) {
+    if (window.navigation && window.NavigationPrecommitController) return;
+    if (!compact.matches || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey) return;
+    var link = event.target.closest('a[href]');
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self') ||
+        link.origin !== location.origin || (!bottomNav?.contains(link) && !panel.contains(link))) return;
+    setPending(tabFor(link, link.href));
+    // A native visit can fail while the browser keeps this document alive.
+    fallbackTimer = pageScope.setTimeout(function () { setPending(null); }, 20000);
+  });
   var previousFocus = null;
   function measureNavigation() {
     if (bottomNav) document.body.style.setProperty('--mobile-nav-height', bottomNav.getBoundingClientRect().height + 'px');
+    positionIndicator();
   }
   function setOpen(open, restoreFocus) {
     open = Boolean(open && compact.matches);
@@ -26,6 +89,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     backdrop.hidden = !open;
     toggles.forEach(function (button) { button.setAttribute('aria-expanded', String(open)); });
     document.body.dataset.moreOpen = String(open);
+    positionIndicator();
     if (open) (Array.from(panel.querySelectorAll('a[href],button:not([disabled])')).find(function (control) { return control.getClientRects().length; }) || panel).focus({preventScroll:true});
     else if (restoreFocus && previousFocus && previousFocus.isConnected) previousFocus.focus({preventScroll:true});
   }
@@ -56,7 +120,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   pageScope.listen(compact, 'change', syncLayout);
   if (window.ResizeObserver && bottomNav) pageScope.createObserver(ResizeObserver, measureNavigation).observe(bottomNav);
   pageScope.listen(window, 'pagehide', function () { setOpen(false, false); });
-  pageScope.listen(window, 'pageshow', syncLayout);
+  pageScope.listen(window, 'pageshow', function () {
+    if (!document.documentElement.hasAttribute('data-app-navigating')) setPending(null);
+    syncLayout();
+  });
   pageScope.listen(document, 'aelms:page-ready', syncLayout);
   syncLayout();
 })();

@@ -59,6 +59,12 @@ def _exists(statement):
     return bool(db.session.scalar(select(exists(statement))))
 
 
+def student_has_operational_group(student_id):
+    from app.services.discussion_queries import member_groups
+    groups, _ = member_groups(student_id, "student", limit=1)
+    return bool(groups)
+
+
 def task_completed(user_id, since):
     # Only committed business outcomes count; opening a page never completes a task.
     return any(_exists(select(model.id).where(owner == user_id, stamp >= since, *extra))
@@ -83,7 +89,7 @@ def pulse(user_id, auth_version, body, research_session_ref=None):
     moment = now()
     user, state = _lock(user_id, create=True, moment=moment, auth_version=auth_version,
                         baseline_only=not body["visible"])
-    if state is None:
+    if state is None or (user.role == "student" and not student_has_operational_group(user.id)):
         db.session.rollback()
         return {"enabled": False}
     if body["visible"]:
@@ -176,7 +182,7 @@ def on_logout(user_id, auth_version, confirmed):
         return
     try:
         user, state = _lock(user_id, auth_version=auth_version)
-        if state is not None:
+        if state is not None and (user.role != "student" or student_has_operational_group(user.id)):
             if confirmed:
                 state.confirmation_shown_at = now()
             _close_visit(user, state, now())
@@ -258,6 +264,11 @@ def sync_user(user_id):
         db.session.rollback()
         return
     state.last_checked_at = moment
+    if user.role == "student" and not student_has_operational_group(user.id):
+        if state.visit_closed_at is None:
+            state.visit_closed_at = moment
+        db.session.commit()
+        return
     if state.last_seen_at <= moment - DEPARTURE_GRACE:
         _close_visit(user, state, moment)
     _survey_notice(user, state)

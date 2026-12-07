@@ -277,6 +277,10 @@ def deliver_device(device_id):
         return
     last_id = notices[-1].id
     unread = [row for row in notices if row.read_at is None]
+    if user.role == "student" and any(row.kind == "engagement_reminder" for row in unread):
+        from app.services.engagement_reminders import student_has_operational_group
+        if not student_has_operational_group(user.id):
+            unread = [row for row in unread if row.kind != "engagement_reminder"]
     if not unread:
         _advance(identity, last_notification_id=last_id, failures=0, retry_at=None)
         return

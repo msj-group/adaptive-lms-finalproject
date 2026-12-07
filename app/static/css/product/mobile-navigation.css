@@ -1,5 +1,6 @@
 /* Navigation-only ownership, shared across authenticated product pages. */
-.workspace-mobile-nav,.workspace-more-panel,.workspace-more-backdrop { display:none; }
+.workspace-mobile-nav,.workspace-more-panel,.workspace-more-backdrop,.workspace-mobile-activity { display:none; }
+.workspace-mobile-nav [hidden] { display:none!important; }
 .workspace-more-destinations { display:contents; }
 @media screen and (max-width:1023px) {
   /* Reserve one stable header slot; direction changes only transform the overlay. */
@@ -31,12 +32,46 @@
   }
   .figma-workspace .workspace-mobile-nav :is(a,button) {
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
-    min-width:0; min-height:46px; padding:4px 2px; border:0; border-radius:18px;
+    position:relative; z-index:1; min-width:0; min-height:46px; padding:4px 2px; border:0; border-radius:18px;
     background:transparent; color:var(--mobile-muted); text-decoration:none; overflow-wrap:anywhere;
     font:500 10px/1.3 var(--st-body,var(--font-family-base)); cursor:pointer;
     transition:background-color 120ms ease,color 120ms ease;
   }
   .figma-workspace .workspace-mobile-nav :is([aria-current='page'],[aria-expanded='true']) { color:var(--mobile-blue); background:var(--mobile-wash); }
+  .figma-workspace .workspace-mobile-nav[data-mobile-measured] :is(a,button) { color:var(--mobile-muted); background:transparent; }
+  .figma-workspace .workspace-mobile-nav[data-mobile-measured] [data-mobile-selected] { color:var(--mobile-blue); }
+  .workspace-mobile-indicator {
+    position:absolute; top:0; left:0; pointer-events:none; border-radius:18px;
+    background:var(--mobile-wash); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mobile-blue) 20%,transparent);
+    transform:translate3d(var(--indicator-x,0),var(--indicator-y,0),0);
+  }
+  .workspace-mobile-nav[data-mobile-measured] .workspace-mobile-indicator {
+    transition:transform 240ms cubic-bezier(.18,.82,.2,1),width 240ms ease,height 240ms ease;
+  }
+  .workspace-mobile-indicator::after {
+    content:""; position:absolute; inset:auto 0 2px; margin-inline:auto;
+    width:14px; height:2px; border-radius:2px; background:var(--mobile-blue); opacity:.7;
+  }
+  .workspace-mobile-status { position:absolute; }
+  .workspace-mobile-mark { position:relative; display:grid; place-items:center; width:25px; min-height:22px; }
+  .workspace-mobile-mark > svg { transition:transform 180ms cubic-bezier(.2,.8,.24,1); }
+  .workspace-mobile-nav:not([data-mobile-measured]) [aria-current='page'] .workspace-mobile-mark > svg,
+  .workspace-mobile-nav [data-mobile-selected] .workspace-mobile-mark > svg { transform:translateY(-1px) scale(1.12); }
+  .workspace-mobile-activity:not([hidden]) {
+    position:fixed; inset:50% auto auto 50%; z-index:84; width:64px; height:64px; margin:-32px;
+    display:grid; place-items:center; pointer-events:none; isolation:isolate;
+    animation:yc-mobile-logo-in 420ms cubic-bezier(.16,.8,.24,1) both;
+  }
+  .workspace-mobile-activity img,.workspace-mobile-activity::before,.workspace-mobile-activity::after {
+    width:56px; height:56px; grid-area:1/1;
+  }
+  .workspace-mobile-activity img { display:block; object-fit:contain; }
+  .workspace-mobile-activity::before,.workspace-mobile-activity::after {
+    content:""; z-index:-1; mask:url('../../pwa/icon-clear-180.png') center/contain no-repeat;
+    background:#31c9e6; animation:yc-mobile-logo-ink 820ms ease-in-out infinite;
+    --ink-x:-5px; --ink-y:2px;
+  }
+  .workspace-mobile-activity::after { background:#ef547e; --ink-x:5px; --ink-y:-2px; animation-delay:65ms; }
   .figma-workspace .workspace-mobile-nav a[aria-current]::after { display:none; }
   :is(.workspace-mobile-nav,.workspace-more-grid) svg { width:var(--mobile-icon-size); height:var(--mobile-icon-size); }
   .workspace-more-backdrop:not([hidden]) { display:block; position:fixed; z-index:70; inset:0; width:100%; height:100%; border:0; background:#0e254d33; cursor:default; }
@@ -68,12 +103,25 @@
 @media screen and (max-width:359px) { .workspace-more-panel:not([hidden]) { inset-inline:8px; } .workspace-more-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(prefers-color-scheme:dark) { html[data-theme='system'] :is(.workspace-mobile-nav,.workspace-more-panel) { --mobile-border:var(--st-border,#a5c1eb33); --mobile-glass:var(--st-glass,#152b43e8); } }
 @keyframes yc-more-arrive { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
-@media(prefers-reduced-motion:reduce) { .workspace-more-panel,.workspace-more-grid *,.workspace-mobile-nav * { animation:none!important; transition:none!important; } }
+@keyframes yc-mobile-logo-in {
+  0% { opacity:0; transform:translateY(5px) scale(.28) rotate(-8deg); }
+  62% { opacity:1; transform:translateY(-1px) scale(1.1) rotate(3deg); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes yc-mobile-logo-ink {
+  0%,28%,100% { opacity:0; transform:none; }
+  15%,48% { opacity:.8; transform:translate(var(--ink-x),var(--ink-y)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workspace-more-panel,.workspace-more-grid *,.workspace-mobile-nav *,.workspace-mobile-activity,
+  .workspace-mobile-activity::before,.workspace-mobile-activity::after { animation:none!important; transition:none!important; }
+  .workspace-mobile-activity::before,.workspace-mobile-activity::after { opacity:0; }
+}
 @media(prefers-reduced-motion:reduce) { .yc-workspace .st-header { transition:none!important; } }
 @supports not (backdrop-filter:blur(1px)) { .workspace-more-panel:not([hidden]),.figma-workspace .workspace-mobile-nav { background:var(--mobile-solid); } }
 @media(prefers-reduced-transparency:reduce) { .workspace-more-panel:not([hidden]),.figma-workspace .workspace-mobile-nav { background:var(--mobile-solid); backdrop-filter:none; } }
 @media(forced-colors:active) { .workspace-more-panel,.workspace-more-grid .st-nav-link,.workspace-mobile-nav { border:1px solid CanvasText; } }
-@media print { .workspace-more-panel,.workspace-more-backdrop,.workspace-mobile-nav { display:none!important; } }
+@media print { .workspace-more-panel,.workspace-more-backdrop,.workspace-mobile-nav,.workspace-mobile-activity { display:none!important; } }
 
 @media(max-width:1023px) { .yc-messages .workspace-mobile-nav { min-height:66px; --mobile-icon-size:21px; } .yc-messages .workspace-mobile-nav :is(a,button) { min-height:52px; } }
 @media(max-width:1023px) { .yc-messages .workspace-more-panel { --mobile-icon-size:21px; } }

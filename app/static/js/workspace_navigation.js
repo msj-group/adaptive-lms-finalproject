@@ -9,8 +9,20 @@
   let ready = false;
   let activeNavigation;
 
+  function startProgress(event) {
+    activeNavigation = event;
+    document.documentElement.dataset.appNavigating = "true";
+    document.dispatchEvent(new CustomEvent("aelms:navigation-start", {
+      detail: {source: event.sourceElement, url: event.destination.url},
+    }));
+    event.signal.addEventListener("abort", () => stopProgress(event), {once: true});
+  }
+
   function stopProgress(event) {
-    if (activeNavigation === event) delete document.documentElement.dataset.appNavigating;
+    if (activeNavigation !== event) return;
+    activeNavigation = null;
+    delete document.documentElement.dataset.appNavigating;
+    document.dispatchEvent(new Event("aelms:navigation-end"));
   }
 
   function hardVisit(url) {
@@ -244,8 +256,8 @@
     if (destination.origin !== location.origin) return;
     const controller = new AbortController();
     const event = {signal:controller.signal, destination:{url:destination.href}, formData, researchForm};
-    readerRequest = controller; activeNavigation = event;
-    document.documentElement.dataset.appNavigating = 'true';
+    readerRequest = controller;
+    startProgress(event);
     try {
       const prepared = await prepare(event, location.href);
       event.signal.throwIfAborted();
@@ -296,8 +308,7 @@
             "You have unsaved work. Leave this page and discard it?", window.aelmsUI?.t("Leave this page"));
           if (!accepted) throw new DOMException("Navigation canceled", "AbortError");
         }
-        activeNavigation = event;
-        document.documentElement.dataset.appNavigating = "true";
+        startProgress(event);
         try {
           prepared = await prepare(event, from);
           if (prepared.destination.href !== event.destination.url) controller.redirect(prepared.destination.href);

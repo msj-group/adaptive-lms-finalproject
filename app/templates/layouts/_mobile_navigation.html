@@ -1,8 +1,9 @@
 {% import '_figma_ui.html' as ui %}
 {% set endpoint = request.endpoint or '' %}
-{% set role = current_user.role %}
 {% set shortcuts = workspace_mobile_shortcuts() %}
-{% set primary_targets = shortcuts|map(attribute=1)|list %}
+{% macro nav_mark(symbol) -%}
+  <span class="workspace-mobile-mark" aria-hidden="true">{{ ui.icon(symbol) }}</span>
+{%- endmacro %}
 <button class="workspace-more-backdrop" type="button" tabindex="-1" data-more-dismiss aria-label="Close navigation" hidden></button>
 <section class="workspace-more-panel" id="workspace-more-panel" role="dialog" aria-label="Additional destinations" tabindex="-1" data-more-panel hidden>
   <nav class="workspace-more-grid" aria-label="Additional destinations">
@@ -10,7 +11,12 @@
     <button class="st-nav-link" type="button" popovertarget="workspace-language-panel" data-research-id="nav_display" aria-haspopup="dialog">{{ ui.icon('globe') }}<span>Language</span></button>
   </nav>
 </section>
-<nav class="workspace-mobile-nav" aria-label="Mobile workspace">
-  {% for label, target, symbol, research_id, selected in shortcuts %}<a href="{{ url_for(target) }}"{% if label == 'Config' %} aria-label="Configurations"{% endif %}{% if research_id %} data-research-id="{{ research_id }}"{% endif %}{% if selected %} aria-current="page"{% endif %}>{{ ui.icon(symbol) }}<span>{{ label }}</span></a>{% endfor %}
-  <button type="button" aria-label="More navigation" aria-controls="workspace-more-panel" aria-expanded="false" aria-haspopup="dialog" data-more-toggle data-research-id="nav_more">{{ ui.icon('menu') }}<span>More</span></button>
+<span class="workspace-mobile-activity" data-mobile-activity aria-hidden="true" hidden>
+  <img src="{{ url_for('static', filename='pwa/icon-clear-180.png') }}" alt="" width="56" height="56">
+</span>
+<nav class="workspace-mobile-nav" aria-label="Mobile workspace" data-loading-label="{{ _('Loading…') }}">
+  <span class="workspace-mobile-indicator" data-mobile-indicator aria-hidden="true" hidden></span>
+  <span class="sr-only workspace-mobile-status" data-mobile-status role="status"></span>
+  {% for label, target, symbol, research_id, selected in shortcuts %}<a href="{{ url_for(target) }}"{% if label == 'Config' %} aria-label="Configurations"{% endif %}{% if research_id %} data-research-id="{{ research_id }}"{% endif %}{% if selected %} aria-current="page"{% endif %}>{{ nav_mark(symbol) }}<span>{{ label }}</span></a>{% endfor %}
+  <button type="button" aria-label="More navigation" aria-controls="workspace-more-panel" aria-expanded="false" aria-haspopup="dialog" data-more-toggle data-research-id="nav_more">{{ nav_mark('menu') }}<span>More</span></button>
 </nav>

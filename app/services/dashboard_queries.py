@@ -376,7 +376,7 @@ def student_dashboard(student_id, now):
         group_of=lambda e: e.group,
         now=now,
         schedules_by_group=schedules_by_group,
-        extra=lambda e: {"teacher_names": teacher_names.get(e.group_id, ())},
+        extra=lambda e: {"teacher_names": teacher_names.get(e.group_id, ()), "enrollment_public_id": e.public_id},
     )
     # The same own-enrollment cards feed Home and Courses. Resolve book
     # availability once, with no per-card lookup or change to file access.
