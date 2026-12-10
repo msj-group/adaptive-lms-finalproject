@@ -46,7 +46,7 @@
 </svg>
 {%- endmacro %}
 {% macro brand(home_endpoint, role) -%}
-<a class="figma-brand workspace-brand" href="{{ url_for(home_endpoint) }}" aria-label="Youth Centre {{ role }} dashboard"><img src="{{ url_for('static', filename='images/figma_logo.png') }}" alt="" width="48" height="60"><span class="workspace-brand-copy">Youth Centre<span class="workspace-role-badge">{{ role|capitalize }} workspace</span></span></a>
+<a class="figma-brand workspace-brand" href="{{ url_for(home_endpoint) }}" aria-label="Youth Centre {{ role }} dashboard"><img src="{{ url_for('static', filename='images/figma-logo.webp') }}" alt="" width="48" height="60"><span class="workspace-brand-copy">Youth Centre<span class="workspace-role-badge">{{ role|capitalize }} workspace</span></span></a>
 {%- endmacro %}
 {% macro nav_link(label, endpoint, symbol='file', selected=false, research_id=none, badge=none, badge_description=none, link_class='portal-nav__link') -%}
 <a class="{{ link_class }} workspace-nav-link{{ ' ' ~ link_class ~ '--active' if selected else '' }}" href="{{ url_for(endpoint) }}"{% if selected %} aria-current="page"{% endif %}{% if research_id %} data-research-id="{{ research_id }}"{% endif %}{% if badge_description %} aria-label="{{ label }}, {{ badge_description }}"{% endif %}><span class="workspace-nav-icon">{{ icon(symbol, 20) }}</span><span class="workspace-nav-label">{{ label }}</span>{% if badge %}<span class="notif-badge" aria-hidden="true">{{ badge }}</span>{% endif %}<span class="workspace-nav-chevron">{{ icon('chevron', 14) }}</span></a>
@@ -58,7 +58,7 @@
 {% set parts = name.split() %}<span class="figma-avatar" aria-hidden="true">{% if photo_url %}<img src="{{ photo_url }}" alt="" width="39" height="39">{% else %}{{ parts[0][:1]|upper if parts else '?' }}{{ parts[-1][:1]|upper if parts|length > 1 else '' }}{% endif %}</span>
 {%- endmacro %}
 {% macro brand_logo(alt='', width=52, height=60) -%}
-<span class="workspace-theme-logo"><img class="workspace-logo--light" src="{{ url_for('static', filename='images/figma_logo.png') }}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"><img class="workspace-logo--dark" src="{{ url_for('static', filename='images/figma_logo_dark.png') }}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"></span>
+<span class="workspace-theme-logo"><img loading="lazy" class="workspace-logo--light" src="{{ url_for('static', filename='images/figma-logo.webp') }}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"><img loading="lazy" class="workspace-logo--dark" src="{{ url_for('static', filename='images/figma-logo-dark.webp') }}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"></span>
 {%- endmacro %}
 {% macro page_heading(title) -%}
 <h1 class="figma-page-label">{{ title|striptags }}</h1>

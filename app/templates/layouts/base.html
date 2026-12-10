@@ -35,7 +35,7 @@
   {% endif %}
   {% if ui_language() == 'ar' %}<script src="{{ url_for('appearance.arabic_script', v=ui_catalog_version()) }}" defer></script>{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css', v='pointer-feedback-2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css', v='compressed-brand-1') }}">
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/appearance.css', v='account-arrows-2') }}">
   {% block product_styles %}{% endblock %}

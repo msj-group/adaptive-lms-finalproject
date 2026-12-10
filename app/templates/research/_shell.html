@@ -5,7 +5,7 @@
 <a class="st-skip-link" href="#workspace-content">Skip to content</a>
 <div class="st-shell rs-shell" data-workspace-history='{{ workspace_navigation()|tojson }}'>
   <aside class="st-sidebar rs-sidebar" id="workspace-navigation" aria-label="Researcher navigation">
-    <a class="rs-brand" href="{{ url_for('research.dashboard') }}"><img src="{{ url_for('static',filename='images/figma_logo.png') }}" width="42" height="54" alt="Youth Centre"><span><strong>Youth Learn</strong><small>RESEARCHER</small></span></a>
+    <a class="rs-brand" href="{{ url_for('research.dashboard') }}"><img src="{{ url_for('static',filename='images/figma-logo.webp') }}" width="42" height="54" alt="Youth Centre"><span><strong>Youth Learn</strong><small>RESEARCHER</small></span></a>
     <nav class="rs-navigation" aria-label="Research workspace">{% include 'research/_navigation.html' %}</nav>
     <div class="rs-sidebar-foot">{{ ui.icon('lock',16) }}<span>Pseudonymous records<br><a href="{{ url_for('research.manage') }}">Management</a></span></div>
   </aside>

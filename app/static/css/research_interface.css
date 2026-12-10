@@ -1,8 +1,8 @@
 /* Approved Figma researcher workspace. Deliberately light in every account theme.
    All rules are scoped to this role; business forms retain their native actions. */
-@font-face{font-family:ResearchManrope;src:url('../fonts/Manrope-variable.ttf') format('truetype');font-weight:200 800;font-display:swap}
-@font-face{font-family:Outfit;src:url('../fonts/Outfit-variable.ttf') format('truetype');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Noto Sans Arabic';src:url('../fonts/NotoSansArabic-variable.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:ResearchManrope;src:url('../fonts/manrope-variable.woff2') format('woff2'), url('../fonts/Manrope-variable.ttf') format('truetype');font-weight:200 800;font-display:swap}
+@font-face{font-family:Outfit;src:url('../fonts/outfit-variable.woff2') format('woff2'), url('../fonts/Outfit-variable.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Noto Sans Arabic';src:url('../fonts/notosansarabic-variable.woff2') format('woff2'), url('../fonts/NotoSansArabic-variable.ttf') format('truetype');font-weight:100 900;font-display:swap}
 html[data-theme]:has(body.rs-suite){color-scheme:light;background:#eaf0fa}
 html .yc-workspace.rs-suite{--st-ink:#243d76;--st-muted:#52688e;--st-blue:#144baa;--st-accent:#bb293b;--st-glass:rgba(255,254,250,.82);--st-control:rgba(255,254,250,.85);--st-solid:#fffefa;--st-border:#c1cfe3;--st-divider:#d6e0ef;--st-wash:#dce7f8;--st-shadow:0 8px 24px rgba(23,58,101,.075)}
 body.rs-suite{color-scheme:light;--ui-page:#eaf0fa;--ui-surface:#fffefa;--ui-raised:#eff4fc;--ui-soft:#dce7f8;--ui-line:#c1cfe3;--ui-control-line:#758eaf;--ui-ink:#243d76;--ui-text:#344d6b;--ui-muted:#52688e;--ui-primary:#144baa;--st-ink:#243d76;--st-muted:#52688e;--st-surface:#fffefa;--st-line:#c1cfe3;--surface:#fffefa;--surface-2:#eff4fc;--text:#243d76;--text-muted:#52688e;--border:#c1cfe3;--rs-glass:rgba(255,254,250,.82);--rs-shadow:0 8px 24px rgba(23,58,101,.075);background:#eaf0fa;color:#243d76;font:13px/1.65 ResearchManrope,Inter,'Noto Sans Arabic',sans-serif;overflow-x:clip}

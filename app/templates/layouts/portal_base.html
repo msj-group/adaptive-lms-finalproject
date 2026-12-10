@@ -12,7 +12,7 @@
 {% block product_styles %}
   {% if not template_student and not template_messages %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product/community.css') }}">{% endif %}
   {% block feature_styles %}{% endblock %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/product/foundation.css', v='search-focus-20261030') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/product/foundation.css', v='compressed-brand-1') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product/shell.css', v='sidebar-layout-1') }}">
   {% if template_messages %}<link rel="stylesheet" href="{{ url_for('static', filename='css/messages.css', v='communication-live-4') }}">
   {% elif template_student %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/features.css', v='student-listening-20261013') }}">
