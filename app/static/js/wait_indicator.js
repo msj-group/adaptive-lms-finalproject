@@ -11,7 +11,7 @@
     CSS.supports('selector(:popover-open)') && ':popover-open',
   ].filter(Boolean).join(',');
   let overlay, frame, delay, nativeTimer, destination, navigating;
-  let nativeSource;
+  let nativeSource, hasBusyControls;
 
   function visible(node) {
     if (!node?.isConnected || node.closest('[hidden]')) return false;
@@ -24,7 +24,9 @@
     frame = 0;
     const template = document.querySelector('[data-app-wait-template]');
     if (!template) return;
-    const busy = Array.from(document.querySelectorAll(busySelector)).filter(node =>
+    const controls = document.querySelectorAll(busySelector);
+    hasBusyControls = controls.length > 0;
+    const busy = Array.from(controls).filter(node =>
       node !== nativeSource && !node.querySelector('.workspace-submitting') && visible(node));
     const files = Array.from(pendingFiles).filter(visible);
     const inTopLayer = topLayer && [...busy, ...files].find(node => node.closest(topLayer));
@@ -167,8 +169,11 @@
     subtree: true, childList: true, attributes: true,
     attributeFilter: ['aria-busy', 'data-recorder-state', 'hidden', 'open', 'src'],
   });
-  window.addEventListener('resize', schedule);
-  window.addEventListener('scroll', schedule, {capture:true, passive:true});
+  function layoutChanged() {
+    if (hasBusyControls || pendingFiles.size || navigating || nativeTimer) schedule();
+  }
+  window.addEventListener('resize', layoutChanged);
+  window.addEventListener('scroll', layoutChanged, {capture:true, passive:true});
   observeImages(document);
   schedule();
 })();

@@ -209,28 +209,46 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     }
     if (target && reader.contains(target)) target.scrollIntoView({block:'start', behavior:'instant'});
   });
-  const deferredPages = [...reader.querySelectorAll('[data-pdf-viewer] img[data-pdf-src]')];
-  if (deferredPages.length) {
+  const deferredPages = new Set(reader.querySelectorAll('[data-pdf-viewer] img[data-pdf-src]'));
+  if (deferredPages.size) {
     let frame = 0;
+    function showImage(image) {
+      deferredPages.delete(image);
+      image.src = image.dataset.pdfSrc;
+    }
     function loadReadingImages(firstOnly = false) {
       frame = 0;
       const view = scroller.getBoundingClientRect();
       for (const image of deferredPages) {
         const box = image.getBoundingClientRect();
         if (box.bottom <= view.top || box.top >= view.bottom) continue;
-        if (!image.hasAttribute('src')) image.src = image.dataset.pdfSrc;
+        showImage(image);
         if (firstOnly) break;
       }
     }
     const loadVisible = () => {
-      if (!frame) frame = scope.requestAnimationFrame(() => loadReadingImages());
+      if (!frame && deferredPages.size) frame = scope.requestAnimationFrame(() => loadReadingImages());
     };
     // Wait for deep links and saved reading positions to settle before fetching.
     scope.listen(document, 'DOMContentLoaded', () => {
       scope.requestAnimationFrame(() => scope.requestAnimationFrame(() => {
         loadReadingImages(true);
-        scope.listen(scroller, 'scroll', loadVisible, {passive:true});
-        scope.listen(window, 'resize', loadVisible, {passive:true});
+        if (!window.IntersectionObserver) {
+          scope.listen(scroller, 'scroll', loadVisible, {passive:true});
+          scope.listen(window, 'resize', loadVisible, {passive:true});
+          return;
+        }
+        const lazy = scope.createObserver(IntersectionObserver, entries => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            showImage(entry.target);
+            lazy.unobserve(entry.target);
+          }
+        }, {root:scroller});
+        // Keep initial loading to one page; scroll and page jumps reveal the rest.
+        scope.listen(scroller, 'scroll', () => {
+          deferredPages.forEach(image => lazy.observe(image));
+        }, {once:true, passive:true});
       }));
     }, {once:true});
   }

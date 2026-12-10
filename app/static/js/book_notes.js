@@ -22,7 +22,10 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   const headers = {'X-Book-Notes-Owner':owner};
   const ns = 'http://www.w3.org/2000/svg';
   const states = [];
-  const mounted = new WeakSet();
+  const bySheet = new WeakMap();
+  const resizeNotes = window.ResizeObserver && scope.createObserver(ResizeObserver, entries => {
+    for (const entry of entries) render(bySheet.get(entry.target));
+  });
   const past = [], future = [], pointers = new Set();
   const preferenceKey = `aelms-floating-pen:${owner}`;
   let preference = {visible:true,x:1,y:.52};
@@ -342,24 +345,24 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   scope.listen(reader,'pointerdown',event => { pointers.add(event.pointerId); if (pointers.size>1) cancelStroke(); },{capture:true});
   for (const name of ['pointerup','pointercancel']) scope.listen(window,name,event => pointers.delete(event.pointerId));
   function mountSheet(sheet, observer) {
-    if (mounted.has(sheet)) return;
+    if (bySheet.has(sheet)) return;
     const image=sheet.querySelector('img'), source=image?.dataset.pdfSrc || image?.getAttribute('src');
     if (!source) return;
     const url=new URL(source,location.href);
     if (url.origin!==location.origin) return;
     url.searchParams.set('notes','1');
-    mounted.add(sheet);
     const layer=document.createElement('div'); layer.className='book-note-layer'; layer.setAttribute('aria-hidden','true');
     const svg=document.createElementNS(ns,'svg'), texts=document.createElement('div'); layer.append(svg,texts); sheet.append(layer);
     const state={sheet,image,layer,svg,texts,url:url.href,marks:[],pending:new Map(),ready:false,loading:false,saving:false,visible:false,delay:2000};
+    bySheet.set(sheet,state);
     states.push(state);
     const resize=() => render(state);
     const openNotes=() => {
       if (state.visible && !state.ready && image.complete && image.naturalWidth) load(state);
     };
     scope.listen(image,'load',openNotes);
-    scope.listen(image,'load',resize);
-    if (window.ResizeObserver) scope.createObserver(ResizeObserver,resize).observe(sheet);
+    if (resizeNotes) resizeNotes.observe(sheet);
+    else scope.listen(image,'load',resize);
     if (observer) observer.observe(sheet);
     else { state.visible=true; openNotes(); }
     if (readOnly) return;
@@ -405,7 +408,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     if (!window.IntersectionObserver) return null;
     return scope.createObserver(IntersectionObserver,entries => {
       for (const entry of entries) {
-        const state=states.find(state=>state.sheet===entry.target);
+        const state=bySheet.get(entry.target);
         state.visible=entry.isIntersecting;
         if (state.visible && !state.ready && state.image.complete && state.image.naturalWidth) load(state);
       }
