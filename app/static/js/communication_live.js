@@ -78,11 +78,12 @@ window.aelmsModules.register(document.currentScript, function (pageScope) {
   async function pull(url, parts) {
     let source = sources.get(url);
     if (!source || source.parts.length !== parts.length || parts.some((part, index) => source.parts[index] !== part)) {
-      source = {parts, signatures:new WeakMap(), etag:null, failures:0, retryAt:0};
+      source = {parts, signatures:new WeakMap(), etag:null, failures:0, unchanged:0, retryAt:0};
       sources.set(url, source);
     }
     if (source.stopped || source.retryAt > Date.now()) return;
     const cadence = Math.min(...parts.map(part => Number(part.dataset.liveInterval) || 1500));
+    const readingConversation = parts.some(part => ['message-timeline','discussion-replies'].includes(part.dataset.livePart));
     const headers = {'X-AELMS-Communication':'1'};
     if (parts.some(part => part.dataset.liveTail === 'true')) headers['X-AELMS-Communication-Tail'] = '1';
     if (source.etag) headers['If-None-Match'] = source.etag;
@@ -96,7 +97,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope) {
         return;
       }
       if (response.status === 304) {
-        source.retryAt = Date.now() + Math.max(0, cadence - 1500);
+        source.failures = 0;
+        source.unchanged = Math.min(4, source.unchanged + 1);
+        const ceiling = Math.max(cadence, readingConversation ? 6000 : 15000);
+        source.retryAt = Date.now() + Math.min(ceiling, cadence * 2 ** source.unchanged);
         return;
       }
       if (!response.ok || response.headers.get('X-AELMS-Communication') !== '1') throw new Error('Communication refresh unavailable');
@@ -119,7 +123,8 @@ window.aelmsModules.register(document.currentScript, function (pageScope) {
       }
       source.etag = applied ? response.headers.get('ETag') : null;
       source.failures = 0;
-      source.retryAt = Date.now() + Math.max(0, cadence - 1500);
+      source.unchanged = 0;
+      source.retryAt = Date.now() + cadence;
     } catch (_) {
       source.failures += 1;
       source.retryAt = Date.now() + Math.min(30000, 2000 * 2 ** source.failures);
@@ -146,12 +151,15 @@ window.aelmsModules.register(document.currentScript, function (pageScope) {
       await Promise.all(Array.from(groups, ([url, parts]) => pull(url, parts)));
     } finally {
       pending = false;
-      if (!document.hidden) timer = pageScope.setTimeout(poll, 1500);
+      const next = Math.min(...Array.from(sources.values()).filter(source => !source.stopped).map(source => source.retryAt));
+      if (!document.hidden && Number.isFinite(next)) timer = pageScope.setTimeout(poll, Math.max(100, next - Date.now()));
     }
   }
 
   function wake() {
-    if (pending || document.hidden) return;
+    if (document.hidden) return;
+    for (const source of sources.values()) source.retryAt = 0;
+    if (pending) return;
     pageScope.clearTimeout(timer);
     timer = pageScope.setTimeout(poll, 100);
   }

@@ -89,7 +89,7 @@
   {% if require_device_setup %}{% include 'pwa/_required_setup.html' %}{% endif %}
   <script src="{{ url_for('static', filename='js/course_media.js', v='circle-media-5') }}" defer></script>
   {% block body_scripts %}{% endblock %}
-  {% if current_user.is_authenticated and not g.preview_exit_url %}<script src="{{ url_for('static', filename='js/communication_live.js', v='3') }}" defer></script>{% endif %}
+  {% if current_user.is_authenticated and not g.preview_exit_url %}<script src="{{ url_for('static', filename='js/communication_live.js', v='poll-backoff-1') }}" defer></script>{% endif %}
   {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/workspace_header.js', v='centre-header-5') }}" defer></script>{% endif %}
 </body>
 </html>

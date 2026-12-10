@@ -141,6 +141,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     state.ratio = state.sheet.clientHeight / Math.max(1,state.sheet.clientWidth);
     state.svg.setAttribute('viewBox',`0 0 10000 ${10000*state.ratio}`);
     state.svg.replaceChildren(); state.texts.replaceChildren();
+    const textNotes = [];
     for (const mark of state.marks) {
       if (active?.state === state && active.erased?.has(mark.id)) continue;
       if (mark.kind !== 'text') state.svg.append(path(state,mark));
@@ -150,9 +151,17 @@ window.aelmsModules.register(document.currentScript, function(scope) {
         Object.assign(node.style,{left:`${mark.x/100}%`,top:`${mark.y/100}%`,
           color:mark.color,fontSize:`${mark.size/100}cqw`});
         state.texts.append(node);
-        const box=state.sheet.getBoundingClientRect(), bounds=node.getBoundingClientRect();
-        node.style.left=`${Math.max(0,Math.min(mark.x/100,100-bounds.width/box.width*100))}%`;
-        node.style.top=`${Math.max(0,Math.min(mark.y/100,100-bounds.height/box.height*100))}%`;
+        textNotes.push({node,mark});
+      }
+    }
+    if (textNotes.length) {
+      const box = state.sheet.getBoundingClientRect();
+      if (box.width && box.height) {
+        const bounds = textNotes.map(({node}) => node.getBoundingClientRect());
+        textNotes.forEach(({node,mark}, index) => {
+          node.style.left = `${Math.max(0,Math.min(mark.x/100,100-bounds[index].width/box.width*100))}%`;
+          node.style.top = `${Math.max(0,Math.min(mark.y/100,100-bounds[index].height/box.height*100))}%`;
+        });
       }
     }
     if (active?.state === state && active.mark) state.svg.append(path(state,active.mark));
@@ -186,6 +195,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
       if (!Array.isArray(data.marks) || data.book !== state.book) throw new Error('response');
       for (const [id,mark] of batch) if (state.pending.get(id) === mark) state.pending.delete(id);
       state.marks = overlayPending(state,data.marks); state.error=null; state.delay=2000;
+      state.syncedAt=Date.now();
       persist(state); render(state);
     } catch (_) { if (!state.error) state.error='retry'; }
     finally {
@@ -198,6 +208,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   }
   async function load(state) {
     if (state.loading || state.saving || state.stopped || scope.signal.aborted) return;
+    scope.clearTimeout(state.loadRetry);
     state.loading=true;
     const generation=state.generation || 0;
     try {
@@ -216,8 +227,16 @@ window.aelmsModules.register(document.currentScript, function(scope) {
         try { const queue = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(queue)) state.pending=new Map(queue); } catch (_) {}
       }
       state.book=data.book; state.marks=overlayPending(state,data.marks); state.ready=true;
+      state.syncedAt=Date.now();
       state.error=null; render(state); if (state.pending.size) save(state);
-    } catch (_) { if (!scope.signal.aborted) state.error='retry'; }
+    } catch (_) {
+      if (!scope.signal.aborted) {
+        state.error='retry';
+        if (!state.ready && !state.stopped) state.loadRetry=scope.setTimeout(() => {
+          if (!document.hidden && state.visible && !state.ready) load(state);
+        },15000);
+      }
+    }
     finally { state.loading=false; message(); }
   }
   function point(state,event) {
@@ -410,7 +429,8 @@ window.aelmsModules.register(document.currentScript, function(scope) {
       for (const entry of entries) {
         const state=bySheet.get(entry.target);
         state.visible=entry.isIntersecting;
-        if (state.visible && !state.ready && state.image.complete && state.image.naturalWidth) load(state);
+        if (state.visible && state.image.complete && state.image.naturalWidth &&
+            !state.pending.size && (!state.ready || Date.now()-state.syncedAt>=15000)) load(state);
       }
     },{root:container});
   }
@@ -439,11 +459,16 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     if (restoreHiddenPen) setFloating(preference.visible!==false);
     restoreHiddenPen=false;
   });
-  scope.setInterval(() => {
+  function refreshVisible() {
     if (document.hidden || active || dialog.open) return;
-    states.filter(state=>state.visible).forEach(state=>state.pending.size ? save(state) : load(state));
-  },15000);
-  scope.listen(window,'online',() => states.filter(state=>state.pending.size).forEach(state=>{state.stopped=false;save(state);}));
+    for (const state of states) {
+      if (!state.visible || !state.image.complete || !state.image.naturalWidth) continue;
+      if (state.pending.size) save(state);
+      else if (!state.ready || Date.now()-state.syncedAt>=15000) load(state);
+    }
+  }
+  scope.listen(window,'focus',refreshVisible);
+  scope.listen(window,'online',refreshVisible);
   scope.listen(window,'storage',event => {
     if (states.some(state=>state.key===event.key) && !active) states.filter(state=>state.visible && !state.pending.size).forEach(load);
   });
@@ -456,7 +481,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
       if (new Blob([body]).size<60000) fetch(state.url,{method:'POST',headers:{...headers,'Content-Type':'application/json','X-CSRFToken':csrf},body,credentials:'same-origin',keepalive:true}).catch(()=>{});
     }
   }
-  scope.listen(document,'visibilitychange',() => { if (document.hidden) flush(); });
+  scope.listen(document,'visibilitychange',() => { if (document.hidden) flush(); else refreshVisible(); });
   scope.listen(window,'pagehide',flush);
   scope.signal.addEventListener('abort',flush,{once:true});
 });
