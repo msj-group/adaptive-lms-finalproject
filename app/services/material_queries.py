@@ -184,6 +184,7 @@ def student_visible_materials(lesson_id, group_id=None):
                     "content_type": uploaded.content_type,
                     "original_filename": uploaded.original_filename,
                     "byte_size": uploaded.byte_size,
+                    "file_sha256": uploaded.sha256,
                 }
             )
         out.append(item)

@@ -31,13 +31,22 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         /^\/(?!\/)[^#]*#book-reference-\d+-\d+$/.test(last.source);
       returnLink.hidden = !active;
       returnLink.href = active ? last.source : "#";
-      const anchor = /^#book-reference-(\d+)-\d+$/.exec(location.hash);
-      if (!anchor) return;
-      const reference = document.getElementById(anchor[0].slice(1));
-      const page = document.getElementById("pdf-page-" + anchor[1]) ||
-        document.getElementById("teacher-book-page-" + anchor[1]);
-      (reference || page)?.scrollIntoView({block:reference ? "center" : "start",behavior:"instant"});
-      reference?.focus({preventScroll:true});
+      const anchor = location.hash.slice(1);
+      const reference = document.getElementById(anchor);
+      const sourcePage = /^book-reference-(\d+)-\d+$/.exec(anchor);
+      const page = sourcePage && (document.getElementById("pdf-page-" + sourcePage[1]) ||
+        document.getElementById("teacher-book-page-" + sourcePage[1]));
+      if (!sourcePage && !reference?.matches(".ce-page-reference-target")) return;
+      if (!reference && !page) return;
+      (reference || page).scrollIntoView({block:reference ? "center" : "start",behavior:"instant"});
+      if (reference?.matches(".ce-page-reference-target")) {
+        reference.classList.remove("is-reference-arrival");
+        void reference.offsetWidth;
+        reference.classList.add("is-reference-arrival");
+        window.setTimeout(() => reference.classList.remove("is-reference-arrival"), 2400);
+      } else if (reference instanceof HTMLAnchorElement) {
+        reference.focus({preventScroll:true});
+      }
     }
     const reader = returnLink.closest(".sf-reader,.cb-reader");
     pageScope.listen(reader, "click", event => {
@@ -681,6 +690,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     const error = dialog.querySelector("[data-player-error]");
     const dragHandle = dialog.querySelector('[data-player-drag]');
     const resizeHandle = dialog.querySelector('[data-player-resize]');
+    const worksheet = dialog.querySelector('[data-player-worksheet]');
+    let worksheetRequest = null;
+    let currentWorksheet = null;
+    const cachedWorksheets = new Map();
     let drag = null;
     let resize = null;
     let playing = null;
@@ -695,6 +708,12 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     }
     function restoreDialog() {
       if (!dialog.open || dialog.contains(document.fullscreenElement)) return;
+      if (dialog.hasAttribute("data-with-worksheet")) {
+        dialog.classList.remove("cm-moved", "cm-user-resized");
+        dialog.style.removeProperty("left");
+        dialog.style.removeProperty("top");
+        return;
+      }
       const size=limit(Number(playerPreference.size)||100,50,250);
       const standard=innerWidth<=720 ? innerWidth-20 : 580;
       dialog.style.setProperty('--cm-player-width',`${limit(standard*size/100,Math.min(275,innerWidth-20),innerWidth-20)}px`);
@@ -772,7 +791,89 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       pageScope.listen(document,'fullscreenchange',restoreDialog);
       if (window.ResizeObserver) pageScope.createObserver(ResizeObserver,restoreDialog).observe(dialog);
     }
+    function resetWorksheet() {
+      if (!worksheet) return;
+      worksheetRequest?.abort();
+      worksheetRequest = null;
+      if (dialog.hasAttribute("data-with-worksheet")) {
+        dialog.dispatchEvent(new CustomEvent("aelms:worksheet-notes-close", {bubbles:true}));
+      }
+      dialog.removeAttribute("data-with-worksheet");
+      if (dragHandle) dragHandle.disabled = false;
+      worksheet.hidden = true;
+    }
+    const worksheetURL = value => {
+      if (!value) return null;
+      const url = new URL(value, location.href);
+      return url.origin === location.origin ? url : null;
+    };
+    async function openWorksheet(pin) {
+      if (!worksheet || !pin.dataset.worksheetManifest) return;
+      const source = worksheetURL(pin.dataset.worksheetManifest);
+      const back = worksheetURL(pin.dataset.worksheetOpen);
+      if (!source || !back) return;
+      const loading = worksheet.querySelector("[data-worksheet-loading]");
+      const fallback = worksheet.querySelector("[data-worksheet-fallback]");
+      const images = worksheet.querySelector("[data-worksheet-images]");
+
+      worksheet.hidden = false;
+      fallback.hidden = true;
+      fallback.href = back.href;
+      dialog.setAttribute("data-with-worksheet", "");
+      if (dragHandle) dragHandle.disabled = true;
+
+      function showPages(pages) {
+        if (currentWorksheet !== source.href) {
+          images.replaceChildren(...pages);
+          currentWorksheet = source.href;
+        }
+        images.scrollTop = 0;
+        dialog.dispatchEvent(new CustomEvent("aelms:worksheet-notes-ready", {bubbles:true, detail:images}));
+      }
+      const cached = cachedWorksheets.get(source.href);
+      if (cached) {
+        showPages(cached);
+        loading.hidden = true;
+        return;
+      }
+      images.replaceChildren();
+      currentWorksheet = null;
+      loading.hidden = false;
+      const controller = new AbortController();
+      worksheetRequest = controller;
+      try {
+        const response = await fetch(source, {signal:controller.signal, credentials:"same-origin"});
+        if (!response.ok) throw new Error("Worksheet not available");
+        const {pages} = await response.json();
+        if (worksheetRequest !== controller) return;
+        if (!Array.isArray(pages) || !pages.length) throw new Error("Missing worksheet pages");
+        const sheets = pages.map((page,index) => {
+          const url = worksheetURL(page.url);
+          if (!url || !Number.isInteger(page.width) || !Number.isInteger(page.height) ||
+              page.width < 1 || page.height < 1) throw new Error("Invalid worksheet page");
+          const image = new Image(page.width,page.height);
+          image.alt = page.alt;
+          image.loading = index === 0 ? "eager" : "lazy";
+          image.decoding = "async";
+          image.draggable = false;
+          image.src = url.href;
+          const sheet = document.createElement("figure");
+          sheet.className = "ce-sheet";
+          sheet.dataset.sheet = String(index+1);
+          sheet.dataset.worksheetSheet = "";
+          sheet.append(image);
+          return sheet;
+        });
+        cachedWorksheets.set(source.href,sheets);
+        showPages(sheets);
+      } catch {
+        if (worksheetRequest === controller) fallback.hidden = false;
+      } finally {
+        if (worksheetRequest === controller) loading.hidden = true;
+      }
+    }
     function stopPlayback() {
+      resetWorksheet();
       if (!playing) return;
       const media = playing;
       playing = null;
@@ -781,9 +882,35 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       media.load();
       media.hidden = true;
     }
+    function revealMediaChoice() {
+      const target = document.getElementById(location.hash.slice(1));
+      const choice = target?.closest("[data-media-choice]");
+      if (choice && viewer.contains(choice)) {
+        choice.open = true;
+        choice.querySelector("summary").scrollIntoView({block:"center"});
+      }
+    }
+    pageScope.listen(window, "hashchange", revealMediaChoice);
+    pageScope.requestAnimationFrame(revealMediaChoice);
+    pageScope.listen(document, "click", (event) => {
+      const choice = viewer.querySelector("[data-media-choice][open]");
+      if (choice && !choice.contains(event.target)) choice.open = false;
+    });
+    pageScope.listen(viewer, "keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const choice = event.target.closest("[data-media-choice][open]");
+      if (!choice) return;
+      choice.open = false;
+      choice.querySelector("summary").focus({preventScroll:true});
+    });
     pageScope.listen(viewer, "click", (event) => {
       const pin = event.target.closest("[data-play-pin]");
       if (!pin) return;
+      const choice = pin.closest("[data-media-choice]");
+      if (choice) {
+        choice.open = false;
+        choice.querySelector("summary").focus({preventScroll:true});
+      }
       stopPlayback();
       const media = pin.dataset.category === "video" ? video : audio;
       playing = media;
@@ -791,6 +918,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       error.hidden = true;
       dialog.querySelector("[data-player-title]").textContent = pin.dataset.mediaTitle;
       media.src = pin.dataset.mediaSrc;
+      if (pin.dataset.category === "video") openWorksheet(pin);
       if (!dialog.open) dialog.show();
       restoreDialog();
       media.play().catch((failure) => {

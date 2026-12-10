@@ -22,6 +22,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   const headers = {'X-Book-Notes-Owner':owner};
   const ns = 'http://www.w3.org/2000/svg';
   const states = [];
+  const mounted = new WeakSet();
   const past = [], future = [], pointers = new Set();
   const preferenceKey = `aelms-floating-pen:${owner}`;
   let preference = {visible:true,x:1,y:.52};
@@ -309,7 +310,7 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   const header=reader.querySelector('.sf-header');
   if (header && window.ResizeObserver) scope.createObserver(ResizeObserver,position).observe(header);
   scope.listen(document,'keydown',event => {
-    if (event.key!=='Escape' || dialog.open || (!orbitOpen && !mode)) return;
+    if (event.key!=='Escape' || dialog.open || (!orbitOpen && !mode && options.hidden)) return;
     event.stopPropagation(); event.preventDefault();
     if (!options.hidden) { showOptions(false); optionsToggle.focus({preventScroll:true}); return; }
     setMode(null); openOrbit(false); hub.focus({preventScroll:true});
@@ -340,10 +341,14 @@ window.aelmsModules.register(document.currentScript, function(scope) {
   scope.listen(redo,'click',() => { const action=future.pop(); if (!action) return; change(action.state,action.add,action.removed.map(mark=>mark.id),false); past.push(action); historyButtons(); });
   scope.listen(reader,'pointerdown',event => { pointers.add(event.pointerId); if (pointers.size>1) cancelStroke(); },{capture:true});
   for (const name of ['pointerup','pointercancel']) scope.listen(window,name,event => pointers.delete(event.pointerId));
-  for (const sheet of reader.querySelectorAll('.ce-sheet[data-sheet]')) {
+  function mountSheet(sheet, observer) {
+    if (mounted.has(sheet)) return;
     const image=sheet.querySelector('img'), source=image?.dataset.pdfSrc || image?.getAttribute('src');
-    if (!source) continue;
-    const url=new URL(source,location.href); if (url.origin!==location.origin) continue; url.searchParams.set('notes','1');
+    if (!source) return;
+    const url=new URL(source,location.href);
+    if (url.origin!==location.origin) return;
+    url.searchParams.set('notes','1');
+    mounted.add(sheet);
     const layer=document.createElement('div'); layer.className='book-note-layer'; layer.setAttribute('aria-hidden','true');
     const svg=document.createElementNS(ns,'svg'), texts=document.createElement('div'); layer.append(svg,texts); sheet.append(layer);
     const state={sheet,image,layer,svg,texts,url:url.href,marks:[],pending:new Map(),ready:false,loading:false,saving:false,visible:false,delay:2000};
@@ -351,7 +356,9 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     const resize=() => render(state);
     scope.listen(image,'load',resize);
     if (window.ResizeObserver) scope.createObserver(ResizeObserver,resize).observe(sheet);
-    if (readOnly) continue;
+    if (observer) observer.observe(sheet);
+    else { state.visible=true; load(state); }
+    if (readOnly) return;
     scope.listen(layer,'pointerdown',event => {
       if (toolbar.hidden || event.button || pointers.size>1) return;
       if (!state.ready) { load(state); status.textContent=toolbar.dataset.loading; return; }
@@ -390,12 +397,41 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     });
     scope.listen(layer,'pointercancel',cancelStroke);
   }
-  if (window.IntersectionObserver) {
-    const observer=scope.createObserver(IntersectionObserver,entries => {
-      for (const entry of entries) { const state=states.find(state=>state.sheet===entry.target); state.visible=entry.isIntersecting; if (state.visible && !state.ready) load(state); }
-    },{root:reader.querySelector('.sf-scroll') || null,rootMargin:'300px'});
-    states.forEach(state=>observer.observe(state.sheet));
-  } else states.forEach(state=>{state.visible=true;load(state);});
+  function observeSheets(container) {
+    if (!window.IntersectionObserver) return null;
+    return scope.createObserver(IntersectionObserver,entries => {
+      for (const entry of entries) {
+        const state=states.find(state=>state.sheet===entry.target);
+        state.visible=entry.isIntersecting;
+        if (state.visible && !state.ready) load(state);
+      }
+    },{root:container,rootMargin:'300px'});
+  }
+  const bookObserver=observeSheets(reader.querySelector('.sf-scroll'));
+  reader.querySelectorAll('.ce-sheet[data-sheet]').forEach(sheet=>mountSheet(sheet,bookObserver));
+  let worksheetObserver=null;
+  let worksheetScroll=null;
+  let restoreHiddenPen=false;
+  scope.listen(reader,'aelms:worksheet-notes-ready',event => {
+    const scroll=event.detail;
+    if (!scroll?.matches('[data-worksheet-images]') || !reader.contains(scroll)) return;
+    if (worksheetScroll !== scroll) {
+      worksheetObserver?.disconnect();
+      worksheetScroll=scroll;
+      worksheetObserver=observeSheets(scroll);
+    }
+    scroll.querySelectorAll('[data-worksheet-sheet]').forEach(sheet=>mountSheet(sheet,worksheetObserver));
+    if (!readOnly && toolbar.hidden) {
+      restoreHiddenPen=true;
+      setFloating(true);
+    }
+    position();
+  });
+  scope.listen(reader,'aelms:worksheet-notes-close',() => {
+    if (active?.state.sheet.hasAttribute('data-worksheet-sheet')) cancelStroke();
+    if (restoreHiddenPen) setFloating(preference.visible!==false);
+    restoreHiddenPen=false;
+  });
   scope.setInterval(() => {
     if (document.hidden || active || dialog.open) return;
     states.filter(state=>state.visible).forEach(state=>state.pending.size ? save(state) : load(state));
@@ -414,5 +450,6 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     }
   }
   scope.listen(document,'visibilitychange',() => { if (document.hidden) flush(); });
+  scope.listen(window,'pagehide',flush);
   scope.signal.addEventListener('abort',flush,{once:true});
 });

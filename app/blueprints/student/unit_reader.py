@@ -1,8 +1,12 @@
 """Compose one continuous Unit using the existing own-Lesson/file guards."""
+import re
+
 from flask import abort, current_app, url_for
 from app.models.teaching_asset import TeachingAssetPin
 
-from app.services.book_links import book_links, book_references
+from app.services.book_links import book_links, book_reference_targets, book_references
+from app.services.book_page_media import course_media_pages, reviewed_material_files, student_page_media
+from app.services.documentary_activity import documentary_resource
 from app.services.group_memberships import eligible_teacher_names_by_group
 from app.services.student_lessons import outline_units, student_lesson_detail
 from app.services.unit_progress_tokens import make_unit_progress_token
@@ -27,7 +31,7 @@ def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_publ
              for item in unit['lessons']]
     if any(page is None for page in pages):
         abort(404)  # Publication changed during composition; never broaden the page.
-    numbers, owners, materials, pins = [], {}, [], {}
+    numbers, owners, materials, pins, resources = [], {}, [], {}, {}
     document = primary.view['course_document']
     entry_page = primary.view['page_start'] if document else None
     entry_material = next((item['public_id'] for item in primary.view['materials']), None)
@@ -43,8 +47,32 @@ def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_publ
         for source in page.view['materials']:
             material = dict(source, reader_media_args=args, reader_lesson_public_id=lesson_id)
             materials.append(material)
+            if book == "main" and material["origin"] == "course" and page.view["page_end"]:
+                resource = documentary_resource(material.get("category"), material.get("original_filename"))
+                if resource:
+                    edition, number, kind = resource
+                    key = (lesson_id, edition, number)
+                    activity = resources.setdefault(page.view["page_end"], {}).setdefault(key, {})
+                    if activity.setdefault(kind, material) is material:
+                        material["placed_in_book"] = True
             if material['origin'] == 'course' and material.get('pin_page') is not None:
                 pins.setdefault(material['pin_page'], []).append(material)
+    if book == 'main':
+        reviewed = course_media_pages(document)
+        reviewed_files = reviewed_material_files(reviewed)
+        covered = {m["public_id"] for m in materials if m.get("file_sha256")
+                   and reviewed_files.get(m["public_id"]) == m["file_sha256"]}
+        if reviewed_files:
+            for number in pins:
+                pins[number] = [pin for pin in pins[number] if pin['public_id'] not in covered]
+            for number, media in student_page_media(
+                    reviewed, numbers, outline, primary.progress.group_id, group_public_id).items():
+                pins.setdefault(number, []).extend(media)
+            for material in materials:
+                if material['public_id'] in covered:
+                    material['placed_in_book'] = True
+    if book == "main":
+        _hide_published_workbook_copies(materials, group_public_id, student_id)
     reader_outline = outline
     if book == 'workbook':
         document = workbook_document
@@ -70,12 +98,13 @@ def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_publ
                                        book, document, numbers, outline, primary.progress.group_id,
                                        group if book == 'workbook' else None,
                                        mappings if book == 'workbook' else {})
+    reference_targets = book_reference_targets(document, numbers)
     group_id = primary.progress.group_id
     teacher_names = eligible_teacher_names_by_group([group_id]).get(group_id, ())
     return primary, dict(view, reader_book=book, teacher_names=teacher_names,
         reader_lesson_endpoint='student.workbook_lesson' if book == 'workbook' else 'student.lesson_detail',
         lesson_units=reader_outline, unit_page_numbers=numbers, unit_page_args=owners, unit_page_pins=pins,
-        unit_book_links=reference_links,
+        unit_book_links=reference_links, unit_book_targets=reference_targets, unit_page_resources=resources,
         reader_entry_page=entry_page, reader_entry_material=entry_material,
         next_unit=next_link, unit_complete=all(page.progress.completed_at is not None for page in pages),
         unit_progress_state=make_unit_progress_token(actor_public_id, group_public_id, unit_public_id, book, versions),
@@ -112,15 +141,43 @@ def _reference_links(student_id, group_public_id, kind, document, numbers,
                 for number in allowed:
                     pages.setdefault(number, (unit['public_id'], lesson['public_id']))
 
-    def resolve(target_kind, checksum, number):
+    def resolve(target_kind, checksum, number, target_anchor=None):
         expected, pages = destinations.get(target_kind, (None, {}))
         if checksum != expected or number not in pages:
             return None
         if target_kind == kind and number in numbers:
-            return f'#pdf-page-{number}'
+            return f'#{target_anchor}' if target_anchor else f'#pdf-page-{number}'
         target_unit, target_lesson = pages[number]
         endpoint = 'student.workbook_lesson' if target_kind == 'workbook' else 'student.lesson_detail'
         return url_for(endpoint, group_public_id=group_public_id, unit_public_id=target_unit,
-                       lesson_public_id=target_lesson, _anchor=f'pdf-page-{number}')
+                       lesson_public_id=target_lesson,
+                       _anchor=target_anchor or f'pdf-page-{number}')
 
     return book_links(document, numbers, resolve)
+
+
+def _hide_published_workbook_copies(materials, group_public_id, student_id):
+    copies = [row for row in materials if row["origin"] == "course" and re.fullmatch(
+        r"Empower Starter Workbook Audio Track \d{2}-\d{2}\.mp3",
+        row.get("original_filename", ""), re.I) and row.get("file_sha256")]
+    if not copies:
+        return
+    from app.blueprints.student.books import _workbook_media
+    from app.models import UploadedFile
+    from app.models.teaching_asset import TeachingAsset
+    from app.services.student_lessons import student_outline_group
+    from app.services.workbook_access import workbook_access
+
+    group = student_outline_group(student_id, group_public_id)
+    if group is None:
+        return
+    workbook = workbook_access(student_id, group)
+    if workbook is None:
+        return
+    matching = _workbook_media(group.course_id, workbook[3]).filter(
+        TeachingAsset.purpose == "workbook_audio",
+        UploadedFile.sha256.in_({row["file_sha256"] for row in copies}))
+    available = {asset.uploaded_file.sha256 for _, asset in matching}
+    for row in copies:
+        if row["file_sha256"] in available:
+            row["placed_in_book"] = True

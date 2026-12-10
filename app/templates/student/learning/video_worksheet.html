@@ -1,0 +1,18 @@
+{% extends 'layouts/student_atlas_base.html' %}
+{% import '_figma_ui.html' as ui %}
+{% block title %}{{ worksheet.title }}{% endblock %}
+{% block portal_content %}
+<section class="worksheet-reader">
+  <header class="atlas-heading worksheet-reader__heading">
+    <h1 data-workspace-page-heading dir="auto">{{ worksheet.title }}</h1>
+    <a class="btn btn--secondary" href="{{ back_url }}">{{ ui.icon('arrow',18) }}{{ _('Back to course content') }}</a>
+  </header>
+  <div class="worksheet-reader__pages">
+    {% for width, height in pages %}
+    <img src="{{ url_for('student.material_worksheet_page', page_number=loop.index, **page_args) }}"
+         alt="{{ _('Course PDF page %(page)s', page=loop.index) }}" width="{{ width }}" height="{{ height }}"
+         loading="{{ 'eager' if loop.first else 'lazy' }}" decoding="async" draggable="false">
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

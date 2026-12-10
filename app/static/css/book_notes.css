@@ -156,3 +156,5 @@
 @media(prefers-reduced-motion:reduce) {
   .book-notes-toolbar,.book-notes-hub,.book-notes-hub > span,.book-notes-tools > button,.book-notes-status { transition:none!important; }
 }
+
+.sf-reader:has(.ce-player[data-with-worksheet][open]) > .book-notes-toolbar { z-index:112; }

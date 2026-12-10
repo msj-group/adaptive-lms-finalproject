@@ -8,28 +8,56 @@
   {% endif %}
 {% endmacro %}
 
-{% macro media_pin(material, media_endpoint, media_args, editor=false, pin_version=none) %}
+{% macro media_pin(material, media_endpoint, media_args, editor=false, pin_version=none, choice=false) %}
   {% set media_args = material.reader_media_args|default(media_args) %}
+  {% set media_endpoint = material.reader_media_endpoint|default(media_endpoint) %}
   {% set file = material if material is mapping else material.uploaded_file %}
   {% if file.category in ['audio', 'video'] %}
-    <button class="ce-pin" type="button"
+    <button class="{{ 'ce-choice-option' if choice else 'ce-pin' }}" type="button"
             id="material-{{ material.anchor_id|default(material.public_id) }}" data-category="{{ file.category }}"
             style="--pin-x:{{ material.pin_x / 100 }}%;--pin-y:{{ material.pin_y / 100 }}%;"
             data-pin-x="{{ material.pin_x }}" data-pin-y="{{ material.pin_y }}"
             data-media-title="{{ file.original_filename|media_label }}"
         data-media-src="{{ url_for(media_endpoint, item_id=material.public_id, **media_args) if media_endpoint in ['admin.curriculum_file','teacher.curriculum_file'] else url_for(media_endpoint, material_public_id=material.public_id, **media_args) }}"
             {% if editor %}data-edit-pin="{{ material.public_id }}" data-material-version="{{ pin_version(material) }}"{% else %}data-play-pin{% endif %}
-            title="{{ _('Move %(name)s', name=file.original_filename|media_label) if editor else (_('Click to watch') if file.category == 'video' else _('Click to listen')) ~ ' · ' ~ (file.original_filename|media_label) }}"
-            aria-label="{{ _('Move %(name)s', name=file.original_filename|media_label) if editor else (_('Click to watch') if file.category == 'video' else _('Click to listen')) ~ ' · ' ~ (file.original_filename|media_label) }}">
+            {% if editor %}title="{{ _('Move %(name)s', name=file.original_filename|media_label) }}"{% endif %}
+            aria-label="{{ _('Move %(name)s', name=file.original_filename|media_label) if editor else (_('Watch') if file.category == 'video' else _('Listen')) ~ ' · ' ~ (file.original_filename|media_label) }}">
       {{ media_icon(file.category) }}
-      {% if not editor %}<span class="ce-trigger-label" aria-hidden="true">
-        {{ _('Click to watch') if file.category == 'video' else _('Click to listen') }}
-      </span>{% endif %}
     </button>
   {% endif %}
 {% endmacro %}
 
-{% macro book_references(links) %}
+{% macro media_pins(pins, media_endpoint, media_args, editor=false, pin_version=none) %}
+  {% if editor %}
+    {% for pin in pins %}{{ media_pin(pin, media_endpoint, media_args, true, pin_version) }}{% endfor %}
+  {% else %}
+    {% set choices = pins|selectattr('paired_audio', 'defined')|map(attribute='paired_audio')|list %}
+    {% for pin in pins %}
+      {% if pin.paired_audio is defined %}
+        {% set audio = pins|selectattr('anchor_id', 'defined')|selectattr('anchor_id', 'equalto', pin.paired_audio)|first|default(none) %}
+        {% if audio %}
+          <details class="ce-media-choice" name="ce-media-choice" data-media-choice
+                   style="--pin-x:{{ audio.pin_x / 100 }}%;--pin-y:{{ audio.pin_y / 100 }}%;"
+                   {% if audio.pin_x > 5700 %}data-actions-left{% endif %}>
+            <summary aria-label="{{ _('Watch') }} / {{ _('Listen') }}">
+              {{ media_icon('video') }}
+            </summary>
+            <div class="ce-choice-actions">
+              {{ media_pin(pin, media_endpoint, media_args, choice=true) }}
+              {{ media_pin(audio, media_endpoint, media_args, choice=true) }}
+            </div>
+          </details>
+        {% else %}
+          {{ media_pin(pin, media_endpoint, media_args) }}
+        {% endif %}
+      {% elif pin.anchor_id|default(pin.public_id) not in choices %}
+        {{ media_pin(pin, media_endpoint, media_args) }}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
+
+{% macro book_references(links, targets=()) %}
   {% for ref in links %}
     {% set labels = {'main': _('Student book'), 'workbook': _('Workbook'), 'teacher_book': _("Teacher's book")} %}
     {% set caption = _('%(book)s · Page %(page)s', book=labels[ref.kind], page=ref.printed) %}
@@ -37,9 +65,13 @@
        title="{{ caption }}" aria-label="{{ caption }}"
        style="--ref-x:{{ ref.x }}%;--ref-y:{{ ref.y }}%;--ref-w:{{ ref.width }}%;--ref-h:{{ ref.height }}%;"></a>
   {% endfor %}
+  {% for target in targets %}
+    <span class="ce-page-reference-target" id="{{ target.anchor }}" tabindex="-1" aria-hidden="true"
+          style="--ref-x:{{ target.x }}%;--ref-y:{{ target.y }}%;--ref-w:{{ target.width }}%;--ref-h:{{ target.height }}%;"></span>
+  {% endfor %}
 {% endmacro %}
 
-{% macro pages(document, start, end, materials, page_endpoint, page_args, media_endpoint, media_args, editor=false, collect=false, pin_version=none, book_sizes=none, page_pins=none, page_owners=none, show_page_numbers=true, page_numbers=none, page_args_by_number=none, reference_links=none) %}
+{% macro pages(document, start, end, materials, page_endpoint, page_args, media_endpoint, media_args, editor=false, collect=false, pin_version=none, book_sizes=none, page_pins=none, page_owners=none, show_page_numbers=true, page_numbers=none, page_args_by_number=none, reference_links=none, reference_targets=none, page_resources=none) %}
 {% set book = book_sizes is not none %}
 <div class="ce-pages" id="ce-page-viewer" data-pdf-viewer{% if book %} data-image-scroll{% endif %} tabindex="0" aria-label="{{ _('PDF pages') if book else _('Lesson pages') }}">
   {% for number in (page_numbers if page_numbers is not none else range(start, end + 1)) %}
@@ -50,12 +82,47 @@
       <img {{ 'data-pdf-src' if book else 'src' }}="{{ url_for(page_endpoint, document_id=document.uploaded_file.public_id, page_number=number, **page_args) }}"
            alt="{{ _('Course PDF page %(page)s', page=number) }}" width="{{ size[0] }}" height="{{ size[1] }}"
            {% if book %}style="aspect-ratio: {{ size[0] }} / {{ size[1] }}"{% else %}loading="{{ 'eager' if loop.first else 'lazy' }}"{% endif %} decoding="async" draggable="false">
-      {% if reference_links %}{{ book_references(reference_links.get(number, ())) }}{% endif %}
+      {% if reference_links or reference_targets %}{{ book_references(reference_links.get(number, ()) if reference_links else (), reference_targets.get(number, ()) if reference_targets else ()) }}{% endif %}
       {% set on_page = page_pins.get(number, ()) if page_pins is not none else materials|selectattr('pin_page', 'equalto', number) %}
-      {% for material in on_page %}
-        {{ media_pin(material, media_endpoint, media_args, editor, pin_version) }}
+      {{ media_pins(on_page|list, media_endpoint, media_args, editor, pin_version) }}
+    </div>
+    {% if page_resources and number in page_resources %}
+    <div class="ce-page-extras" aria-label="{{ _('Course content') }}">
+      {% for (lesson_key, edition_key, unit), activity in page_resources[number].items() %}
+      {% set video = activity.get('video') %}
+      {% set worksheet = activity.get('worksheet') %}
+      <section class="ce-documentary-activity"{% if video and worksheet %} id="material-{{ worksheet.public_id }}"{% endif %}>
+        {% if video and worksheet %}
+          <h3>{{ _('Documentary video and worksheet') }} · {{ _('Unit') }} {{ unit }}</h3>
+        {% else %}
+          <h3 dir="auto">{{ (video or worksheet).title }}</h3>
+        {% endif %}
+        <div class="ce-documentary-actions">
+          {% if video %}
+          <button type="button" class="ce-extra-card ce-extra-card--video" data-play-pin data-category="video" data-supplement
+              data-media-title="{{ _('Documentary video and worksheet') ~ ' · ' ~ _('Unit') ~ ' ' ~ unit if worksheet else video.title|media_label }}"
+              data-media-src="{{ url_for(media_endpoint, material_public_id=video.public_id, **video.reader_media_args) }}"
+              {% if worksheet %}
+              data-worksheet-open="{{ url_for(media_endpoint, material_public_id=worksheet.public_id, **worksheet.reader_media_args) }}"
+              data-worksheet-manifest="{{ url_for('student.material_worksheet_manifest', material_public_id=worksheet.public_id, **worksheet.reader_media_args) }}"
+              {% endif %} id="material-{{ video.public_id }}">
+            <span class="ce-extra-icon">{{ media_icon('video') }}</span>
+            <span>{{ _('Watch video with worksheet') if worksheet else _('Watch video') }}</span>
+          </button>
+          {% endif %}
+          {% if worksheet and not video %}
+          <a class="ce-extra-card ce-extra-card--worksheet"
+             href="{{ url_for(media_endpoint, material_public_id=worksheet.public_id, **worksheet.reader_media_args) }}"
+             id="material-{{ worksheet.public_id }}">
+            <span class="ce-extra-icon">{{ ui.icon('file',20) }}</span>
+            <span>{{ _('View worksheet') }}</span>
+          </a>
+          {% endif %}
+        </div>
+      </section>
       {% endfor %}
     </div>
+    {% endif %}
     {% if show_page_numbers %}<figcaption>{{ _('Page') }} {{ number }}</figcaption>{% endif %}
   </figure>
   {% endfor %}
@@ -72,10 +139,18 @@
     <button class="cm-drag-handle" type="button" data-player-drag aria-label="{{ _('Move media player with arrow keys') }}" title="{{ _('Move media player with arrow keys') }}"><span class="cm-grip" aria-hidden="true"></span><strong data-player-title dir="auto"></strong></button>
     <button class="cm-close" type="button" data-close-player aria-label="{{ _('Close') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </header>
-  <div class="course-media" data-course-media data-course-captions>
-    <audio controls preload="none" hidden{% if collect %} data-research-media="lesson_audio"{% endif %}></audio>
-    <video controls playsinline preload="none" hidden{% if collect %} data-research-media="lesson_video"{% endif %}></video>
-    {{ custom_media.controls() }}
+  <div class="cm-documentary-layout">
+    <div class="course-media" data-course-media data-course-captions>
+      <audio controls preload="none" hidden{% if collect %} data-research-media="lesson_audio"{% endif %}></audio>
+      <video controls playsinline preload="none" hidden{% if collect %} data-research-media="lesson_video"{% endif %}></video>
+      {{ custom_media.controls() }}
+    </div>
+    <section class="cm-worksheet-panel" data-player-worksheet hidden aria-label="{{ _('Worksheet') }}">
+      <h3>{{ _('Worksheet') }}</h3>
+      <p data-worksheet-loading role="status" hidden>{{ _('Loading…') }}</p>
+      <a class="btn btn--secondary" data-worksheet-fallback hidden>{{ _('View worksheet') }}</a>
+      <div class="cm-worksheet-scroll worksheet-reader__pages" data-worksheet-images></div>
+    </section>
   </div>
   <p data-player-error role="status" hidden>{{ _('This file could not be played.') }}</p>
   <button class="cm-resize-handle" type="button" data-player-resize aria-label="{{ _('Resize media player') }}" title="{{ _('Resize media player') }}"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 11v6h6m-2-10h6v6"/></svg></button>
