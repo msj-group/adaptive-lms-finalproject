@@ -10,11 +10,10 @@ from app.models import (Assignment, DiscussionReply, DiscussionTopic, Engagement
                         LessonProgress, ListeningActivity, Notification, Quiz, QuizAttempt,
                         SpeakingActivity, SpeakingSubmission, Submission, User)
 from app.services.notification_targets import _build_path, _validated, role_dashboard_target
+from app.services.reminder_settings import read as reminder_settings
 from app.services.research_dictionary import is_opaque_ref
 
-ABSENCE = timedelta(hours=12)
 DEPARTURE_GRACE = timedelta(minutes=2)
-SUGGESTION_INTERVAL = timedelta(days=1)
 FEATURES = {"listening": 1, "quiz": 2, "speaking": 4, "assignment": 8, "discussion": 16}
 FEATURE_COPY = {
     "listening": ("Try your first listening activity", "Create a listening activity for your students.", "A listening activity is available for you to try."),
@@ -152,29 +151,22 @@ def _notice(user, title, message, target=None):
         message=message, target_path=_validated(user.role, target or role_dashboard_target(user.role))))
 
 
-def _close_visit(user, state, moment):
+def _close_visit(user, state, moment, survey):
     if state.visit_closed_at is not None:
         return
     from app.services.research_post_session_feedback import offer_after_visit
-    offer_after_visit(user, state)
+    if survey["enabled"]:
+        offer_after_visit(user, state)
     state.visit_closed_at = moment
 
 
-def _survey_notice(user, state):
+def _survey_notice(user, state, survey):
+    if user.role != "student" or not survey["enabled"]:
+        return
     from app.services.research_post_session_feedback import due_reminder
-    available, notice = due_reminder(user, state)
+    notice = due_reminder(user, state, survey)
     if notice:
         _notice(user, *notice)
-    if (available or user.role != "student" or state.visit_closed_at is None
-            or state.visit_closed_at <= state.visit_started_at
-            or state.last_survey_answered_at is not None and state.last_survey_answered_at >= state.visit_started_at):
-        return
-    last = db.session.scalar(select(Notification.created_at).where(Notification.recipient_id == user.id,
-        Notification.kind == "engagement_reminder", Notification.title == "Continue learning")
-        .order_by(Notification.id.desc()).limit(1))
-    if last is None or now() - last >= ABSENCE:
-        _notice(user, "Continue learning",
-            "Take a little time to explore a lesson or activity. Your next learning step is waiting for you.")
 
 
 def on_logout(user_id, auth_version, confirmed):
@@ -183,10 +175,11 @@ def on_logout(user_id, auth_version, confirmed):
     try:
         user, state = _lock(user_id, auth_version=auth_version)
         if state is not None and (user.role != "student" or student_has_operational_group(user.id)):
+            survey = reminder_settings("survey")
             if confirmed:
                 state.confirmation_shown_at = now()
-            _close_visit(user, state, now())
-            _survey_notice(user, state)
+            _close_visit(user, state, now(), survey)
+            _survey_notice(user, state, survey)
         db.session.commit()
     except Exception as error:
         db.session.rollback()
@@ -257,7 +250,7 @@ def _recommendation(user, state, moment):
     return None
 
 
-def sync_user(user_id):
+def sync_user(user_id, activity, survey):
     moment = now()
     user, state = _lock(user_id)
     if state is None:
@@ -270,22 +263,22 @@ def sync_user(user_id):
         db.session.commit()
         return
     if state.last_seen_at <= moment - DEPARTURE_GRACE:
-        _close_visit(user, state, moment)
-    _survey_notice(user, state)
+        _close_visit(user, state, moment, survey)
+    _survey_notice(user, state, survey)
+    if not activity[f"{user.role}_enabled"]:
+        db.session.commit()
+        return
     teacher = user.role == "teacher"
     anchor = (state.last_published_at or state.first_seen_at) if teacher else state.last_seen_at
     sent = state.publication_notified_at if teacher else state.absence_notified_at
-    reminder_due = moment - anchor >= ABSENCE and (sent is None or sent < anchor)
-    suggestion_due = (state.suggestion_notified_at is None or moment - state.suggestion_notified_at >= SUGGESTION_INTERVAL)
-    # The clock starts at tracking activation; past use only suppresses suggestions.
-    suggestion = _recommendation(user, state, moment) if moment - state.first_seen_at >= ABSENCE and suggestion_due else None
+    interval = timedelta(hours=activity[f"{user.role}_hours"])
+    latest = max(stamp for stamp in (sent, state.suggestion_notified_at, state.first_seen_at) if stamp is not None)
+    reminder_due = moment - max(anchor, latest) >= interval
+    suggestion = _recommendation(user, state, moment) if moment - latest >= interval else None
     if reminder_due or suggestion:
         notified = False
         if suggestion:
             bit, title, message, target = suggestion
-            if reminder_due:
-                message = ("It has been 12 hours without a new published activity. " if teacher else
-                           "You have not visited the platform in the past 12 hours. ") + message
             _notice(user, title, message, target)
             state.suggested_features |= bit
             state.suggestion_notified_at = moment
@@ -294,11 +287,11 @@ def sync_user(user_id):
             from app.services.teacher_activity_queries import activity_groups
             if any(g["operational"] for g in activity_groups(user.id)):
                 _notice(user, "Time for a new activity for your students?",
-                        "It has been 12 hours without a new published activity. Add a short task for your students.")
+                        "Create a new activity for your students to practise.")
                 notified = True
         else:
             _notice(user, "Time for your next learning step?",
-                    "You have not visited the platform in the past 12 hours. Continue learning when it suits you.")
+                    "Continue learning when it suits you.")
             notified = True
         if reminder_due and notified:
             if teacher:
@@ -337,9 +330,11 @@ def sync_due(limit=25):
         EngagementState.last_checked_at <= now() - timedelta(minutes=1))
         .order_by(EngagementState.last_checked_at, EngagementState.user_id).limit(limit)))
     db.session.rollback()
+    activity = reminder_settings("activity")
+    survey = reminder_settings("survey")
     for user_id in ids:
         try:
-            sync_user(user_id)
+            sync_user(user_id, activity, survey)
         except Exception as error:
             db.session.rollback()
             current_app.logger.warning("Engagement reminder deferred type=%s", type(error).__name__)

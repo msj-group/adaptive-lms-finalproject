@@ -1,0 +1,9 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}{{ _('Activity reminders') }}{% endblock %}
+{% block admin_content %}
+<section class="card">
+  <h1 data-workspace-page-heading>{{ _('Activity reminders') }}</h1>
+  <p>{{ _('Intervals also apply to suggestions for activities a user has never tried.') }}</p>
+  {% include 'layouts/_reminder_fields.html' %}
+</section>
+{% endblock %}

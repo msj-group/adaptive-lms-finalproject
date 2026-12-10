@@ -169,9 +169,9 @@ def management_redirect(section):
 @roles_required(_RESEARCHER)
 def manage():
     section = request.args.get("section", "")
-    if section not in {"", "groups", "quality", "exclusions", "audit", "storage"}:
+    if section not in {"", "groups", "quality", "exclusions", "audit", "storage", "survey-reminders"}:
         abort(404)
-    if request.method == "POST" and section != "storage":
+    if request.method == "POST" and section not in {"storage", "survey-reminders"}:
         abort(405)
     if section in {"groups", "quality"}:
         from app.blueprints.research.collection_review import collection_quality
@@ -183,6 +183,9 @@ def manage():
     if section == "storage":
         from app.blueprints.research.storage import storage
         return storage()
+    if section == "survey-reminders":
+        from app.blueprints.reminder_controls import reminder_controls
+        return reminder_controls("survey", "research/survey_reminders.html", "research.manage", section=section)
     from app.services.schedule_occurrences import to_app_local
     active = queries.active_configuration()
     return render_template("research/manage.html", active_nav="manage",

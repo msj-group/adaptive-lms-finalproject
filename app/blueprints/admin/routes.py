@@ -26,3 +26,10 @@ def dashboard():
         week_days=week_days,
         **data,
     )
+
+
+@admin_bp.route("/activity-reminders", methods=["GET", "POST"])
+@roles_required(UserRole.ADMINISTRATOR.value)
+def activity_reminders():
+    from app.blueprints.reminder_controls import reminder_controls
+    return reminder_controls("activity", "admin/activity_reminders.html", "admin.activity_reminders")

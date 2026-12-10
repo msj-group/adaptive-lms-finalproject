@@ -10,10 +10,6 @@ from app.services import research_collection as control
 from app.services.research_dictionary import EVENT_SCHEMA_VERSION, FEATURE_VERSION
 from app.services.research_scope import configuration_is_live, subject_is_included, utc_naive
 
-UNANSWERED_INTERVAL_MS = 12 * 60 * 60 * 1000
-RETURNING_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000
-
-
 def _research_context(user):
     if (user.role != "student" or not current_app.config.get("RESEARCH_COLLECTION_ENABLED")
             or current_app.config.get("RESEARCH_DATA_PROVENANCE") != "study"):
@@ -83,11 +79,11 @@ def offer_after_visit(user, state):
     return row
 
 
-def due_reminder(user, state):
+def due_reminder(user, state, policy):
     """Caller owns User's lock; notice commit is the account-wide delivery clock."""
     context = _research_context(user)
     if context is None:
-        return False, None
+        return None
     configuration, subject = context
     moment = now_ms()
     answers = [db.session.scalar(select(func.max(ResearchQuestion.response_received_at_ms)).join(
@@ -115,19 +111,19 @@ def due_reminder(user, state):
         # A new invitation refers to a later visit; never repeat a completed survey.
         query = query.where(Feedback.visit_started_at_ms > last_answer)
     row = db.session.scalar(query.order_by(Feedback.reference_end_ms.desc(), Feedback.id.desc()).limit(1))
-    if row is None:
-        return False, None
+    if row is None or moment < row.reference_end_ms + policy["delay_minutes"] * 60_000:
+        return None
     last_notice = db.session.scalar(select(func.max(Notification.created_at)).where(
         Notification.recipient_id == user.id, Notification.kind == "engagement_reminder",
         Notification.target_path.startswith("/student/feedback/")))
     last_notice_ms = int(last_notice.replace(tzinfo=timezone.utc).timestamp() * 1000) if last_notice else None
-    interval = UNANSWERED_INTERVAL_MS if last_answer is None else RETURNING_INTERVAL_MS
+    interval = policy["unanswered_hours" if last_answer is None else "returning_hours"] * 3_600_000
     anchor = max((stamp for stamp in (last_answer, last_notice_ms) if stamp is not None), default=None)
     if anchor is not None and moment - anchor < interval:
-        return True, None
+        return None
     from app.services.notification_targets import _build_path
     title = "Share your feedback" if last_answer is None else "Share your feedback again"
     message = ("Your opinion matters. Answer a short survey to help us improve your experience on the platform."
         if last_answer is None else
         "Thank you for your feedback. Share your opinion again in a short survey to help us keep improving your experience.")
-    return True, (title, message, _build_path("exit_feedback.show", public_id=row.public_id))
+    return title, message, _build_path("exit_feedback.show", public_id=row.public_id)

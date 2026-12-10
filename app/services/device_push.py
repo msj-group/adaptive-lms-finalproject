@@ -277,10 +277,14 @@ def deliver_device(device_id):
         return
     last_id = notices[-1].id
     unread = [row for row in notices if row.read_at is None]
-    if user.role == "student" and any(row.kind == "engagement_reminder" for row in unread):
+    from app.services.reminder_settings import is_survey_target, queued_notice_allowed, read as reminder_settings
+    if any(row.kind == "engagement_reminder" for row in unread):
         from app.services.engagement_reminders import student_has_operational_group
-        if not student_has_operational_group(user.id):
-            unread = [row for row in unread if row.kind != "engagement_reminder"]
+        activity, survey = reminder_settings("activity"), reminder_settings("survey")
+        operational = user.role != "student" or student_has_operational_group(user.id)
+        unread = [row for row in unread if row.kind != "engagement_reminder" or (
+            operational and current_app.config.get("ENGAGEMENT_REMINDERS_ENABLED", False)
+            and queued_notice_allowed(row, user.role, activity, survey))]
     if not unread:
         _advance(identity, last_notification_id=last_id, failures=0, retry_at=None)
         return
@@ -296,7 +300,7 @@ def deliver_device(device_id):
                   else '/notifications?device_launch=' + launch)
     payload = json.dumps(dict(preview(latest.title, latest.message, device.language),
                              url=launch_url, tag='youth-notice-' + latest.public_id,
-                             survey=latest.kind == 'engagement_reminder' and (latest.target_path or '').startswith('/student/feedback/'),
+                             survey=latest.kind == 'engagement_reminder' and is_survey_target(latest.target_path),
                              survey_action=gettext_in_language('Answer survey', device.language)), ensure_ascii=False)
     db.session.rollback()  # No database or domain lock across network I/O.
     enabled, _, private, subject = settings()

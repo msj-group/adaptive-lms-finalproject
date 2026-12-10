@@ -1,0 +1,9 @@
+{% extends 'layouts/research_base.html' %}
+{% import 'research/_ui.html' as rs %}
+{% block title %}{{ _('Survey reminders') }}{% endblock %}
+{% block research_content %}
+{{ rs.heading('Survey reminders','Reminders are available only after a session has enough activity for a survey.') }}
+<div class="rs-card">
+  {% include 'layouts/_reminder_fields.html' %}
+</div>
+{% endblock %}

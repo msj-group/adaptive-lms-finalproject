@@ -6,6 +6,7 @@
 {% set atlas = namespace(section='personal', label='My workspace') %}
 {% if request.blueprint in ['messages','notifications'] %}{% set atlas.section = 'communication' %}
 {% elif endpoint == 'admin.dashboard' %}{% set atlas.section = 'home' %}
+{% elif endpoint == 'admin.activity_reminders' %}{% set atlas.section = 'activity-reminders' %}
 {% elif endpoint.startswith('admin.financial_report') %}{% set atlas.section = 'reports' %}
 {% elif workspace_nav_active('admin.student_accounts') or endpoint in ['admin.invoice_register','admin.payments_overview','admin.deleted_financial_records'] %}{% set atlas.section = 'finance' %}
 {% elif workspace_nav_active('admin.students_list') or workspace_nav_active('admin.teachers_list') %}{% set atlas.section = 'people' %}

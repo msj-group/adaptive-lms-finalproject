@@ -1,0 +1,19 @@
+{% if not reminders_available %}
+<p class="alert alert--warning">{{ _('Device reminders are disabled at the server level.') }}</p>
+{% endif %}
+<form class="stack" method="post" action="{{ reminder_action }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for field in fields %}
+    {% if field.flag %}
+      <label class="field" for="{{ field.name }}">
+        <span><input id="{{ field.name }}" name="{{ field.name }}" type="checkbox" value="1"{% if field.value %} checked{% endif %}> {{ _(field.label) }}</span>
+      </label>
+    {% else %}
+      <label class="field" for="{{ field.name }}">
+        <span class="field__label">{{ _(field.label) }}</span>
+        <input class="field__input" id="{{ field.name }}" name="{{ field.name }}" type="number" min="{{ field.minimum }}" max="{{ field.maximum }}" value="{{ field.value }}" required>
+      </label>
+    {% endif %}
+  {% endfor %}
+  <div><button class="btn btn--primary" type="submit">{{ _('Save settings') }}</button></div>
+</form>

@@ -8,10 +8,11 @@
   ('learning','Attendance & grades','Learning','admin.attendance_overview','activity'),
   ('communication','Communication','Inbox','messages.inbox','message'),
   ('finance','Finance','Finance','admin.student_accounts','wallet'),
-  ('reports','Financial reports','Reports','admin.financial_reports_index','chart')
+  ('reports','Financial reports','Reports','admin.financial_reports_index','chart'),
+  ('activity-reminders','Activity reminders','Activity reminders','admin.activity_reminders','bell')
 ] %}
 {% macro rail(section, mobile_more=false, primary_targets=[]) -%}
-{% for heading,keys in [('Workspace',['home','people','groups','calendar']), ('Administration',['academics','learning','communication','finance','reports'])] %}
+{% for heading,keys in [('Workspace',['home','people','groups','calendar']), ('Administration',['academics','learning','communication','finance','reports','activity-reminders'])] %}
 <p class="st-nav-label">{{ _(heading) }}</p>
 {% for key,label,short,target,symbol in destinations if key in keys %}
 {% if not mobile_more or target not in primary_targets %}
