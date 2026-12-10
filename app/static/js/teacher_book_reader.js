@@ -1,17 +1,25 @@
-/* The Student reader owns zoom/fullscreen; this adds only local page jumps. */
+/* The native page jump also works while the reader stays expanded. */
 window.aelmsModules.register(document.currentScript, function(scope) {
   'use strict';
   const reader = document.querySelector('[data-teacher-reader]');
   if (!reader) return;
-  const outline = reader.querySelector('[data-focus-outline]');
   const form = reader.querySelector('[data-book-jump]');
-  function jump(number) {
-    const page = reader.querySelector(`.ce-sheet[data-sheet="${number}"]`);
-    if (!page) return;
-    outline.open = false;
-    page.scrollIntoView({block:'start',behavior:'instant'});
-    reader.querySelector('.sf-scroll').focus({preventScroll:true});
+  const field = form.elements.namedItem('page');
+  const target = number => {
+    const url = new URL(form.action);
+    url.searchParams.set('page', number);
+    return url.href;
+  };
+  scope.listen(form, 'submit', event => {
+    const root = document.documentElement;
+    if (event.defaultPrevented || !window.aelmsReaderNavigate ||
+        (document.fullscreenElement !== root && !root.hasAttribute('data-reader-expanded'))) return;
+    event.preventDefault();
+    window.aelmsReaderNavigate(target(field.value));
+  });
+  const legacy = /^#teacher-book-page-(\d+)$/.exec(location.hash);
+  const number = Number(legacy?.[1]);
+  if (number >= 1 && number <= Number(field.max) && number !== field.valueAsNumber) {
+    location.replace(target(number));
   }
-  scope.listen(form,'submit',event => { event.preventDefault(); if (form.reportValidity()) jump(Number(form.querySelector('input').value)); });
-  scope.listen(reader,'click',event => { const link = event.target.closest('[data-book-page-jump]'); if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); jump(Number(link.dataset.bookPageJump)); });
 });

@@ -78,6 +78,27 @@ def pdf_page_sizes(document):
         return ()
 
 
+@lru_cache(maxsize=64)
+def _page_jpeg(path, checksum, page_number, max_edge):
+    # The file digest keeps a replacement from reusing the old raster.
+    output = BytesIO()
+    with _PDFIUM_LOCK, pdfium.PdfDocument(path) as pdf:
+        page = pdf[page_number - 1]
+        try:
+            width, height = page.get_size()
+            if width <= 0 or height <= 0:
+                raise ValueError("Invalid page size")
+            bitmap = page.render(scale=max_edge / max(width, height), draw_annots=False)
+            try:
+                with bitmap.to_pil() as image:
+                    image.save(output, format="JPEG", quality=88)
+            finally:
+                bitmap.close()
+        finally:
+            page.close()
+    return output.getvalue()
+
+
 def serve_pdf_page(document, page_number, *, thumbnail=False, allow_notes=False):
     if not 1 <= page_number <= document.page_count:
         abort(404)
@@ -87,24 +108,9 @@ def serve_pdf_page(document, page_number, *, thumbnail=False, allow_notes=False)
     if request.method not in {"GET", "HEAD"}:
         abort(400)
     try:
-        path = open_stored_file(current_material_config(), document.uploaded_file.storage_key)
-        output = BytesIO()
-        with _PDFIUM_LOCK, pdfium.PdfDocument(path) as pdf:
-            page = pdf[page_number - 1]
-            try:
-                width, height = page.get_size()
-                if width <= 0 or height <= 0:
-                    abort(404)
-                max_edge = 220 if thumbnail else 1600
-                bitmap = page.render(scale=max_edge / max(width, height), draw_annots=False)
-                try:
-                    with bitmap.to_pil() as image:
-                        image.save(output, format="JPEG", quality=88)
-                finally:
-                    bitmap.close()
-            finally:
-                page.close()
-        output.seek(0)
+        uploaded = document.uploaded_file
+        path = open_stored_file(current_material_config(), uploaded.storage_key)
+        output = BytesIO(_page_jpeg(path, uploaded.sha256, page_number, 220 if thumbnail else 1600))
     except MemoryError:
         abort(503)
     except (OSError, ValueError, IndexError, pdfium.PdfiumError):

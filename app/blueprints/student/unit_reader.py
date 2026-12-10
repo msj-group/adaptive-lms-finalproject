@@ -7,6 +7,7 @@ from app.models.teaching_asset import TeachingAssetPin
 from app.services.book_links import book_links, book_reference_targets, book_references
 from app.services.book_page_media import course_media_pages, reviewed_material_files, student_page_media
 from app.services.documentary_activity import documentary_resource
+from app.services.course_pdf import pdf_page_sizes
 from app.services.group_memberships import eligible_teacher_names_by_group
 from app.services.student_lessons import outline_units, student_lesson_detail
 from app.services.unit_progress_tokens import make_unit_progress_token
@@ -104,6 +105,7 @@ def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_publ
     return primary, dict(view, reader_book=book, teacher_names=teacher_names,
         reader_lesson_endpoint='student.workbook_lesson' if book == 'workbook' else 'student.lesson_detail',
         lesson_units=reader_outline, unit_page_numbers=numbers, unit_page_args=owners, unit_page_pins=pins,
+        reader_book_sizes=pdf_page_sizes(document) if document else None,
         unit_book_links=reference_links, unit_book_targets=reference_targets, unit_page_resources=resources,
         reader_entry_page=entry_page, reader_entry_material=entry_material,
         next_unit=next_link, unit_complete=all(page.progress.completed_at is not None for page in pages),

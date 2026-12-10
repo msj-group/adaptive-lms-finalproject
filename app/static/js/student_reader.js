@@ -23,7 +23,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
   let armed = false, zooming = false;
   let maybeFinish = () => {};
   if (scroller && ending && finish) {
-    const images = [...scroller.querySelectorAll('[data-pdf-viewer] img')];
+    const lastImage = scroller.querySelector('[data-pdf-viewer] .ce-page:last-child .ce-sheet > img');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let touchY = null;
     // Keep the native form available without JavaScript. With enhancement it
@@ -35,7 +35,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     }
     maybeFinish = () => {
       if (!finish.hidden || !armed || zooming || !atEnd() ||
-          images.some(image => !image.complete || !image.naturalWidth) ||
+          (lastImage && (!lastImage.complete || !lastImage.naturalWidth)) ||
           document.querySelector('dialog[open]')) return;
       if (outline) outline.open = false;
       finish.hidden = false;
@@ -58,7 +58,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     });
     scope.listen(scroller, 'scroll', maybeFinish, {passive:true});
     scope.listen(window, 'resize', maybeFinish, {passive:true});
-    for (const image of images) scope.listen(image, 'load', maybeFinish);
+    if (lastImage) scope.listen(lastImage, 'load', maybeFinish);
     if (window.IntersectionObserver) scope.createObserver(IntersectionObserver, maybeFinish,
       {root:scroller, threshold:1}).observe(ending);
   }
@@ -209,6 +209,31 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     }
     if (target && reader.contains(target)) target.scrollIntoView({block:'start', behavior:'instant'});
   });
+  const deferredPages = [...reader.querySelectorAll('[data-pdf-viewer] img[data-pdf-src]')];
+  if (deferredPages.length) {
+    let frame = 0;
+    function loadReadingImages(firstOnly = false) {
+      frame = 0;
+      const view = scroller.getBoundingClientRect();
+      for (const image of deferredPages) {
+        const box = image.getBoundingClientRect();
+        if (box.bottom <= view.top || box.top >= view.bottom) continue;
+        if (!image.hasAttribute('src')) image.src = image.dataset.pdfSrc;
+        if (firstOnly) break;
+      }
+    }
+    const loadVisible = () => {
+      if (!frame) frame = scope.requestAnimationFrame(() => loadReadingImages());
+    };
+    // Wait for deep links and saved reading positions to settle before fetching.
+    scope.listen(document, 'DOMContentLoaded', () => {
+      scope.requestAnimationFrame(() => scope.requestAnimationFrame(() => {
+        loadReadingImages(true);
+        scope.listen(scroller, 'scroll', loadVisible, {passive:true});
+        scope.listen(window, 'resize', loadVisible, {passive:true});
+      }));
+    }, {once:true});
+  }
   const fullscreen = reader.querySelector('[data-reader-fullscreen]');
   if (!fullscreen) return;
   const fullscreenRoot = document.documentElement;

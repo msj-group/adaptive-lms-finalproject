@@ -354,10 +354,14 @@ window.aelmsModules.register(document.currentScript, function(scope) {
     const state={sheet,image,layer,svg,texts,url:url.href,marks:[],pending:new Map(),ready:false,loading:false,saving:false,visible:false,delay:2000};
     states.push(state);
     const resize=() => render(state);
+    const openNotes=() => {
+      if (state.visible && !state.ready && image.complete && image.naturalWidth) load(state);
+    };
+    scope.listen(image,'load',openNotes);
     scope.listen(image,'load',resize);
     if (window.ResizeObserver) scope.createObserver(ResizeObserver,resize).observe(sheet);
     if (observer) observer.observe(sheet);
-    else { state.visible=true; load(state); }
+    else { state.visible=true; openNotes(); }
     if (readOnly) return;
     scope.listen(layer,'pointerdown',event => {
       if (toolbar.hidden || event.button || pointers.size>1) return;
@@ -403,9 +407,9 @@ window.aelmsModules.register(document.currentScript, function(scope) {
       for (const entry of entries) {
         const state=states.find(state=>state.sheet===entry.target);
         state.visible=entry.isIntersecting;
-        if (state.visible && !state.ready) load(state);
+        if (state.visible && !state.ready && state.image.complete && state.image.naturalWidth) load(state);
       }
-    },{root:container,rootMargin:'300px'});
+    },{root:container});
   }
   const bookObserver=observeSheets(reader.querySelector('.sf-scroll'));
   reader.querySelectorAll('.ce-sheet[data-sheet]').forEach(sheet=>mountSheet(sheet,bookObserver));

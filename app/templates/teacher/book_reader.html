@@ -6,19 +6,43 @@
 {% import 'curriculum/_reader_header.html' as reader_header with context %}
 {% block title %}{{ _(label) }} — {{ course.title }}{% endblock %}
 {% block body_class %}{{ super() }} sf-focused{% endblock %}
-{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static',filename='css/curriculum_editor.css',v='focus-reader-1') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/student_focus.css',v='reader-header-12') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/teacher/book_reader.css',v='continuous-teacher-book-1') }}">{% if enable_book_notes %}<link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='circle-notes-2') }}">{% endif %}{% endblock %}
-{% block body_scripts %}{{ super() }}{{ custom_media.assets() }}<script src="{{ url_for('static',filename='js/curriculum_editor.js',v='empower-documentary-shared-wait-1') }}" defer></script><script src="{{ url_for('static',filename='js/student_reader.js',v='book-links-1') }}" defer></script><script src="{{ url_for('static',filename='js/teacher_book_reader.js',v='continuous-teacher-book-1') }}" defer></script>{% if enable_book_notes %}<script src="{{ url_for('static', filename='js/book_notes.js', v='circle-notes-2') }}" defer></script>{% endif %}{% endblock %}
+{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static',filename='css/curriculum_editor.css',v='focus-reader-1') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/student_focus.css',v='reader-header-12') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/teacher/book_reader.css',v='single-reading-page-1') }}">{% if enable_book_notes %}<link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='load-notes-on-page-1') }}">{% endif %}{% endblock %}
+{% block body_scripts %}{{ super() }}{{ custom_media.assets() }}<script src="{{ url_for('static',filename='js/curriculum_editor.js',v='empower-documentary-shared-wait-1') }}" defer></script><script src="{{ url_for('static',filename='js/student_reader.js',v='single-reading-page-1') }}" defer></script><script src="{{ url_for('static',filename='js/teacher_book_reader.js',v='single-reading-page-1') }}" defer></script>{% if enable_book_notes %}<script src="{{ url_for('static', filename='js/book_notes.js', v='load-notes-on-page-1') }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <a class="figma-skip-link" href="#workspace-content">{{ _('Skip to content') }}</a>
 <div class="sf-reader teacher-book-reader" data-teacher-reader data-reader-group="{{ group.public_id }}" data-reader-entry-page="{{ page }}">
   {% call reader_header.bar(url_for('teacher.dashboard'),book_urls('list'),_('Course books'),_(label),enable_book_notes,course.title ~ ' · ' ~ group.name) %}
-    <details class="sf-outline" data-focus-outline><summary aria-label="{{ _('Book pages') }}">{{ ui.icon('book',18) }}<span class="sf-header-label">Book pages</span></summary><aside class="sf-outline-panel"><header><h2>Book pages</h2><button type="button" data-close-outline aria-label="Close">{{ ui.icon('close',18) }}</button></header><form class="tb-page-jump" data-book-jump><label for="teacher-book-page">Go to page</label><div><input id="teacher-book-page" type="number" min="1" max="{{ book.page_count }}" value="{{ page }}" inputmode="numeric" required><button type="submit">Go</button></div></form><nav class="tb-page-ranges" aria-label="Book pages">{% for start in range(1,book.page_count+1,20) %}<a href="#teacher-book-page-{{ start }}" data-book-page-jump="{{ start }}">{{ start }}–{{ [start+19,book.page_count]|min }}</a>{% endfor %}</nav></aside></details>
+    <details class="sf-outline" data-focus-outline>
+      <summary aria-label="{{ _('Book pages') }}">{{ ui.icon('book',18) }}<span class="sf-header-label">{{ _('Book pages') }}</span></summary>
+      <aside class="sf-outline-panel">
+        <header><h2>{{ _('Book pages') }}</h2><button type="button" data-close-outline aria-label="{{ _('Close') }}">{{ ui.icon('close',18) }}</button></header>
+        <form class="tb-page-jump" method="get" action="{{ book_urls('read', kind=kind) }}" data-book-jump>
+          <label for="teacher-book-page">{{ _('Page') }}</label>
+          <div><input id="teacher-book-page" name="page" type="number" min="1" max="{{ book.page_count }}" value="{{ page }}" inputmode="numeric" required><button type="submit">{{ _('Go') }}</button></div>
+        </form>
+        <nav class="tb-page-ranges" aria-label="{{ _('Book pages') }}">
+          {% for start in range(1,book.page_count+1,20) %}<a href="{{ book_urls('read', kind=kind, page=start) }}" data-reader-next>{{ start }}–{{ [start+19,book.page_count]|min }}</a>{% endfor %}
+        </nav>
+      </aside>
+    </details>
   {% endcall %}
   {% if enable_book_notes %}{{ notes.toolbar() }}{% endif %}
-  <div class="sf-scroll" id="workspace-content" tabindex="-1" data-image-scroll><div class="ce-pages" data-pdf-viewer aria-label="{{ _('PDF pages') }}">
-    {% for number in range(1,book.page_count+1) %}{% set size=book_sizes[number-1] if book_sizes|length >= number else (800,1100) %}
-    <figure class="ce-page" id="teacher-book-page-{{ number }}"><div class="ce-sheet" data-sheet="{{ number }}"><img src="{{ book_urls('page',kind=kind,file_id=book.uploaded_file.public_id,page_number=number) }}" alt="{{ _('Book page %(page)d',page=number) }}" width="{{ size[0] }}" height="{{ size[1] }}" loading="{{ 'eager' if number == page else 'lazy' }}" decoding="async" draggable="false">{{ reader.book_references(reference_links.get(number, ()), reference_targets.get(number, ())) }}{{ reader.media_pins(page_pins.get(number,[]),pin_endpoint,pin_args) }}</div></figure>
-    {% endfor %}
-  </div>{{ reader.player() }}</div>
+  <div class="sf-scroll" id="workspace-content" tabindex="-1">
+    <div class="ce-pages" data-pdf-viewer aria-label="{{ _('PDF pages') }}">
+      <figure class="ce-page" id="teacher-book-page-{{ page }}">
+        <div class="ce-sheet" data-sheet="{{ page }}">
+          <img src="{{ book_urls('page',kind=kind,file_id=book.uploaded_file.public_id,page_number=page) }}" alt="{{ _('Book page %(page)d',page=page) }}" width="800" height="1100" decoding="async" draggable="false">
+          {{ reader.book_references(reference_links.get(page, ()), reference_targets.get(page, ())) }}
+          {{ reader.media_pins(page_pins,pin_endpoint,pin_args) }}
+        </div>
+      </figure>
+    </div>
+    {{ reader.player() }}
+  </div>
+  <nav class="tb-page-controls" aria-label="{{ _('Book pages') }}">
+    {% if page > 1 %}<a class="btn btn--secondary" href="{{ book_urls('read', kind=kind, page=page-1) }}" data-reader-next>{{ _('Previous page') }}</a>{% endif %}
+    <span>{{ _('Page') }} <bdi>{{ page }} / {{ book.page_count }}</bdi></span>
+    {% if page < book.page_count %}<a class="btn btn--secondary" href="{{ book_urls('read', kind=kind, page=page+1) }}" data-reader-next>{{ _('Next page') }}</a>{% endif %}
+  </nav>
 </div>
 {% endblock %}

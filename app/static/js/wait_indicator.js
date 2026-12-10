@@ -5,6 +5,7 @@
   const pageImage = '[data-pdf-viewer] .ce-sheet > img, [data-worksheet-sheet] > img';
   const pendingFiles = new Set();
   const observedImages = new WeakSet();
+  const visibleImages = new WeakSet();
   const topLayer = [
     CSS.supports('selector(:modal)') && 'dialog:modal',
     CSS.supports('selector(:popover-open)') && ':popover-open',
@@ -116,7 +117,9 @@
   const images = window.IntersectionObserver && new IntersectionObserver(entries => {
     for (const entry of entries) {
       const image = entry.target;
-      trackFile(image, entry.isIntersecting && (!image.getAttribute('src') || !image.complete));
+      if (entry.isIntersecting) visibleImages.add(image);
+      else visibleImages.delete(image);
+      trackFile(image, entry.isIntersecting && image.hasAttribute('src') && !image.complete);
     }
   }, {threshold: .15});
   function observeImages(root) {
@@ -140,6 +143,9 @@
 
   new MutationObserver(records => {
     for (const record of records) {
+      if (record.attributeName === 'src' && visibleImages.has(record.target)) {
+        trackFile(record.target, record.target.hasAttribute('src') && !record.target.complete);
+      }
       for (const node of record.addedNodes) {
         if (node.nodeType === Node.ELEMENT_NODE && node !== overlay) observeImages(node);
       }
@@ -150,6 +156,7 @@
           const removedImages = node.matches(pageImage) ? [node] : node.querySelectorAll('img');
           for (const image of removedImages) {
             if (!observedImages.delete(image)) continue;
+            visibleImages.delete(image);
             images.unobserve(image);
           }
         }
@@ -158,7 +165,7 @@
     if (records.some(record => !overlay?.contains(record.target))) schedule();
   }).observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: ['aria-busy', 'data-recorder-state', 'hidden', 'open'],
+    attributeFilter: ['aria-busy', 'data-recorder-state', 'hidden', 'open', 'src'],
   });
   window.addEventListener('resize', schedule);
   window.addEventListener('scroll', schedule, {capture:true, passive:true});
