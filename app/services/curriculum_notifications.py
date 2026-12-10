@@ -1,4 +1,6 @@
 """Create in-app notices for curriculum edits and due group releases."""
+from functools import lru_cache
+from time import monotonic
 from uuid import uuid4
 
 from flask import current_app, g, url_for
@@ -63,7 +65,7 @@ def _due_releases(recipient_id, model):
     )
 
 
-def sync_curriculum_notices(user, *, background=False):
+def sync_curriculum_notices(user, *, background=False, from_badge=False):
     """Deliver due releases once, from a visit or the opted-in device worker."""
     if is_preview_request():
         return
@@ -71,8 +73,20 @@ def sync_curriculum_notices(user, *, background=False):
         return
     if not background:
         g.curriculum_notices_synced = True
+    if from_badge:
+        _refresh_badge_releases(current_app._get_current_object(), user.id, int(monotonic() // 30))
+        return
+    _sync_due_releases(user.id)
+
+
+@lru_cache(maxsize=512)
+def _refresh_badge_releases(app, recipient_id, time_slot):
+    # The explicit inbox and delivery worker still check for due releases directly.
+    _sync_due_releases(recipient_id)
+
+
+def _sync_due_releases(recipient_id):
     try:
-        recipient_id = user.id
         due = union_all(_due_releases(recipient_id, LessonRelease),
                         _due_releases(recipient_id, MaterialRelease),
                         _due_releases(recipient_id, WorkbookLessonRelease)).subquery()

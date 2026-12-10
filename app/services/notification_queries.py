@@ -329,7 +329,7 @@ def header_badge(user):
     if holder is not None:
         from app.services.curriculum_notifications import sync_curriculum_notices
 
-        sync_curriculum_notices(user)
+        sync_curriculum_notices(user, from_badge=True)
     count = unread_count(user.id)
     badge = {"unread_count": count, "unread_label": badge_label(count)}
     if holder is not None:
