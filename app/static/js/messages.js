@@ -31,6 +31,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       contactSequence += 1;
       if (contactController) contactController.abort();
       contactController = null;
+      contacts?.removeAttribute("aria-busy");
     }
     cleanup.push(cancelContactSearch);
     async function loadContacts() {
@@ -41,6 +42,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       var url = new URL(search.action, location.origin);
       url.searchParams.set("q", input.value.trim());
       status.hidden = false; status.textContent = t("Searching…");
+      contacts.setAttribute("aria-busy", "true");
       try {
         var response = await pageScope.fetch(url.href, {credentials:"same-origin", cache:"no-store", signal:request.signal});
         if (request.signal.aborted || revision !== contactSequence || current !== "contacts") return;
@@ -57,7 +59,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       } catch (error) {
         if (!request.signal.aborted && revision === contactSequence) status.textContent = t("Search could not load. Try again.");
       } finally {
-        if (contactController === request) contactController = null;
+        if (contactController === request) { contactController = null; contacts.removeAttribute("aria-busy"); }
       }
     }
     function filter() {

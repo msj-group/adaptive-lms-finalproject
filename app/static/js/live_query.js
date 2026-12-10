@@ -21,6 +21,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       sequence += 1;
       if (controller) controller.abort();
       controller = null;
+      form.removeAttribute("aria-busy");
     }
     async function load() {
       cancel();
@@ -30,6 +31,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       var url = new URL(form.getAttribute("action") || location.pathname, location.origin);
       url.search = new URLSearchParams(new FormData(form)).toString();
       status.textContent = t("Searching…");
+      form.setAttribute("aria-busy", "true");
       try {
         var response = await pageScope.fetch(url.href, {credentials:"same-origin", cache:"no-store", signal:request.signal});
         if (request.signal.aborted || revision !== sequence) return;
@@ -65,7 +67,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       } catch (error) {
         if (!request.signal.aborted && revision === sequence) status.textContent = t("Search could not load. Try again.");
       } finally {
-        if (controller === request) controller = null;
+        if (controller === request) { controller = null; form.removeAttribute("aria-busy"); }
       }
     }
     function schedule() {

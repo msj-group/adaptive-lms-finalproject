@@ -795,6 +795,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       if (!worksheet) return;
       worksheetRequest?.abort();
       worksheetRequest = null;
+      worksheet.removeAttribute("aria-busy");
       if (dialog.hasAttribute("data-with-worksheet")) {
         dialog.dispatchEvent(new CustomEvent("aelms:worksheet-notes-close", {bubbles:true}));
       }
@@ -839,6 +840,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       images.replaceChildren();
       currentWorksheet = null;
       loading.hidden = false;
+      worksheet.setAttribute("aria-busy", "true");
       const controller = new AbortController();
       worksheetRequest = controller;
       try {
@@ -869,7 +871,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       } catch {
         if (worksheetRequest === controller) fallback.hidden = false;
       } finally {
-        if (worksheetRequest === controller) loading.hidden = true;
+        if (worksheetRequest === controller) {
+          loading.hidden = true;
+          worksheet.removeAttribute("aria-busy");
+        }
       }
     }
     function stopPlayback() {

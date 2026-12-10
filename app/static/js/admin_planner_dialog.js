@@ -60,6 +60,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     revision += 1;
     if (controller) controller.abort();
     controller = null;
+    dialog.removeAttribute("aria-busy");
   }
   function fallback(url, label) {
     nativeLink.href = url.href;
@@ -173,6 +174,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     cancelRead();
     var mine = revision, request = new AbortController(); controller = request;
     notice("Loading…"); recovery.hidden = true;
+    dialog.setAttribute("aria-busy", "true");
     try {
       var response = await pageScope.fetch(targetURL.href, {credentials:"same-origin", cache:"no-store", signal:request.signal, headers:{Accept:"text/html"}});
       var loaded = await parse(response, false);
@@ -184,7 +186,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         notice(scopeInvalid ? sessionMessage : "The page could not load. Retry or open the full page.", true);
         recovery.hidden = false; retry.hidden = false; retry.disabled = scopeInvalid;
       }
-    } finally { if (controller === request) controller = null; }
+    } finally { if (controller === request) { controller = null; dialog.removeAttribute("aria-busy"); } }
   }
   function showChoices() {
     cancelRead(); release(); content.replaceChildren(choices.content.cloneNode(true)); messages.replaceChildren();

@@ -11,14 +11,8 @@
     <button class="st-nav-link" type="button" popovertarget="workspace-language-panel" data-research-id="nav_display" aria-haspopup="dialog">{{ ui.icon('globe') }}<span>Language</span></button>
   </nav>
 </section>
-<span class="workspace-mobile-activity" data-mobile-activity aria-hidden="true" hidden>
-  <span class="workspace-mobile-emblem">
-    <img src="{{ url_for('static', filename='pwa/icon-clear-180.png') }}" alt="" width="56" height="56">
-  </span>
-</span>
-<nav class="workspace-mobile-nav" aria-label="Mobile workspace" data-loading-label="{{ _('Loading…') }}">
+<nav class="workspace-mobile-nav" aria-label="Mobile workspace">
   <span class="workspace-mobile-indicator" data-mobile-indicator aria-hidden="true" hidden></span>
-  <span class="sr-only workspace-mobile-status" data-mobile-status role="status"></span>
   {% for label, target, symbol, research_id, selected in shortcuts %}<a href="{{ url_for(target) }}"{% if label == 'Config' %} aria-label="Configurations"{% endif %}{% if research_id %} data-research-id="{{ research_id }}"{% endif %}{% if selected %} aria-current="page"{% endif %}>{{ nav_mark(symbol) }}<span>{{ label }}</span></a>{% endfor %}
   <button type="button" aria-label="More navigation" aria-controls="workspace-more-panel" aria-expanded="false" aria-haspopup="dialog" data-more-toggle data-research-id="nav_more">{{ nav_mark('menu') }}<span>More</span></button>
 </nav>

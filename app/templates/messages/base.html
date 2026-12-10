@@ -15,4 +15,4 @@
 {% block research_content %}{{ self.portal_content() }}{% endblock %}
 {% block workspace_footer %}{% endblock %}
 {% block portal_nav %}{% include "messages/_portal_nav.html" %}{% endblock %}
-{% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/messages.js', v='messages-live-ack-3') }}" defer></script>{% if current_user.role in ['administrator','teacher','student'] %}<script src="{{ url_for('static', filename='js/admin_communication.js', v='communication-live-4') }}" defer></script>{% endif %}{% endblock %}
+{% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/messages.js', v='shared-wait-1') }}" defer></script>{% if current_user.role in ['administrator','teacher','student'] %}<script src="{{ url_for('static', filename='js/admin_communication.js', v='communication-live-4') }}" defer></script>{% endif %}{% endblock %}

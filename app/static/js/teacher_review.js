@@ -128,6 +128,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     content.replaceChildren();
     bindEditor(null);
     status.textContent = t("Loading submission…");
+    detail.setAttribute("aria-busy", "true");
     fallback.hidden = true;
     fallback.href = selected.href;
     markSelected();
@@ -145,7 +146,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         fallback.hidden = false;
       }
     } finally {
-      if (revision === sequence) loading = false;
+      if (revision === sequence) { loading = false; detail.removeAttribute("aria-busy"); }
     }
   }
   async function refreshQueue() {
@@ -188,6 +189,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       content.replaceChildren();
       root.dataset.reviewLoaded = "false";
       detail.hidden = true;
+      detail.removeAttribute("aria-busy");
       selected = null;
       markSelected();
       var first = root.querySelector("[data-review-open]");
@@ -207,6 +209,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     submit.disabled = true;
     form.elements.feedback_text.readOnly = true;
     status.textContent = t("Saving feedback…");
+    detail.setAttribute("aria-busy", "true");
     fallback.href = expected.href;
     try {
       var response = await pageScope.fetch(expected.href, {method:"POST", body:body, credentials:"same-origin", cache:"no-store", headers:{"X-Review-Panel":"1"}});
@@ -222,6 +225,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       // A failed network response may follow a committed POST. Never retry it automatically.
     } finally {
       saving = false;
+      detail.removeAttribute("aria-busy");
       if (activeForm !== form) { submit.disabled = false; form.elements.feedback_text.readOnly = false; }
     }
   });

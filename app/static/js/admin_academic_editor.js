@@ -29,7 +29,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   function status(text, error = false) {notice.textContent = t(text); notice.hidden = !text; notice.setAttribute('role',error?'alert':'status');}
   function pageNotice(text) {const n=root.querySelector('[data-academic-notice]'); n.textContent=t(text); n.hidden=!text;}
   function blocked(text) {uncertain=true; pageNotice(text);const reload=root.querySelector('[data-academic-reload]');reload.href=location.href;reload.hidden=false;recovery.querySelector('a').href=location.href;root.querySelectorAll('[data-academic-status-form] button[type=submit]').forEach(button=>button.disabled=true);content.querySelectorAll('[type=submit]').forEach(button=>button.disabled=true);}
-  function cancelRead() {revision++; controller?.abort(); controller=null;}
+  function cancelRead() {revision++; controller?.abort(); controller=null; dialog.removeAttribute("aria-busy");}
   function copyMessages(destination, page) {
     const source=page.querySelector('[data-academic-messages]');
     destination.replaceChildren();
@@ -91,7 +91,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     if(posting || uncertain || scopeInvalid || !dialog.open)return;
     cancelRead(); const mine=revision; controller=new AbortController();
     const signal=controller.signal;
-    status('Loading form…'); recovery.hidden=true;
+    status('Loading form…'); recovery.hidden=true; dialog.setAttribute('aria-busy','true');
     try {
       const loaded=await parsed(await pageScope.fetch(target.href,{credentials:'same-origin',cache:'no-store',signal}));
       if(!active || signal.aborted || mine!==revision || !dialog.open)return;
@@ -102,7 +102,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       if(scopeInvalid)blocked('Your session changed. Reload this page to continue.');
       status(scopeInvalid?'Your session changed. Reload this page to continue.':'The form could not load. Retry or reload this page.',true);
       recovery.hidden=false; retry.hidden=scopeInvalid;
-    }
+    } finally { if (mine===revision) dialog.removeAttribute('aria-busy'); }
   }
   async function dismiss() {
     if(posting || confirming)return;
@@ -142,7 +142,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     event.preventDefault();event.stopPropagation();
     if(posting || uncertain || scopeInvalid || !dialog.open || form.action!==target.href)return;
     const data=new FormData(form);if(event.submitter?.name)data.append(event.submitter.name,event.submitter.value);
-    posting=true;close.disabled=true;form.inert=true;status('Saving...');
+    posting=true;close.disabled=true;form.inert=true;status('Saving...');root.setAttribute('aria-busy','true');dialog.setAttribute('aria-busy','true');
     try {
       const loaded=await parsed(await pageScope.fetch(target.href,{method:'POST',body:data,credentials:'same-origin',cache:'no-store'}));
       if(!active)return;
@@ -156,7 +156,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       }
     } catch(error) {
       if(active){blocked('Saving could not be confirmed. Reload the records before retrying.');status(scopeInvalid?'Your session changed. Reload this page to continue.':'Saving could not be confirmed. Reload the records before retrying.',true);recovery.hidden=false;retry.hidden=true;}
-    } finally {posting=false;close.disabled=false;form.inert=false;}
+    } finally {posting=false;close.disabled=false;form.inert=false;root.removeAttribute('aria-busy');dialog.removeAttribute('aria-busy');}
   },true);
   function enhance() {
     root.dataset.editorEnhanced='true';
@@ -169,7 +169,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     if(posting || uncertain || scopeInvalid)return;
     const url=new URL(form.action,location.href);
     if(url.origin!==location.origin || !url.pathname.startsWith(listPath+'/') || !url.pathname.endsWith('/toggle-status'))return;
-    const data=new FormData(form);posting=true;root.inert=true;form.inert=true;pageNotice('Saving...');
+    const data=new FormData(form);posting=true;root.inert=true;form.inert=true;pageNotice('Saving...');root.setAttribute('aria-busy','true');
     try {
       const loaded=await parsed(await pageScope.fetch(url.href,{method:'POST',body:data,credentials:'same-origin',cache:'no-store'}));
       if(!active)return;
@@ -179,7 +179,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       release(form);
       await refresh();pageNotice('');
     } catch(error) {if(active)blocked('Saving could not be confirmed. Reload the records before retrying.');}
-    finally {posting=false;root.inert=false;form.inert=false;}
+    finally {posting=false;root.inert=false;form.inert=false;root.removeAttribute('aria-busy');}
   },true);
   // Query filtering inserts fresh native status forms into the Course results.
   pageScope.createObserver(MutationObserver, enhance).observe(root.querySelector('.ah-directory'),{childList:true,subtree:true});

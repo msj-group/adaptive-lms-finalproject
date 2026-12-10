@@ -41,7 +41,9 @@
   {% block product_styles %}{% endblock %}
   {% block protected_styles %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/action_controls.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/ui_motion.css', v='app-navigation-1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ui_motion.css', v='shared-wait-1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/wait_indicator.css', v='1') }}">
+  <script src="{{ url_for('static', filename='js/wait_indicator.js', v='1') }}" data-app-runtime defer></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/select_controls.css', v='platform-select-2') }}">
   {% if current_user.is_authenticated %}<link rel="stylesheet" href="{{ url_for('static', filename='css/search_focus.css', v='caret-search-20261030') }}">{% endif %}
   {% if current_user.is_authenticated %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace_header.css', v='phone-corner-brand-8') }}">{% endif %}
@@ -71,6 +73,14 @@
     </form>
   </aside>
   {% endif %}
+  <template data-app-wait-template data-label="{{ _('Loading…') }}">
+    <div class="app-wait" data-app-wait hidden>
+      <span class="app-wait__emblem" aria-hidden="true">
+        <img src="{{ url_for('static', filename='pwa/icon-clear-180.png') }}" alt="" width="56" height="56">
+      </span>
+      <span class="app-wait__status" role="status"></span>
+    </div>
+  </template>
   <main>
     {% block content %}{% endblock %}
   </main>

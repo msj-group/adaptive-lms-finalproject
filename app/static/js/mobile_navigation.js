@@ -17,8 +17,6 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     more?.setAttribute('aria-current', 'page');
   }
   var indicator = bottomNav?.querySelector('[data-mobile-indicator]');
-  var loader = document.querySelector('[data-mobile-activity]');
-  var status = bottomNav?.querySelector('[data-mobile-status]');
   var pendingTab = null;
   var fallbackTimer;
   function positionIndicator() {
@@ -53,13 +51,11 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     }) || null;
   }
   function setPending(tab) {
-    if (!loader || pendingTab === tab) return;
+    if (pendingTab === tab) return;
     if (fallbackTimer) pageScope.clearTimeout(fallbackTimer);
     pendingTab?.removeAttribute('aria-busy');
     pendingTab = tab;
-    loader.hidden = !tab;
     tab?.setAttribute('aria-busy', 'true');
-    status.textContent = tab ? bottomNav.dataset.loadingLabel : '';
     positionIndicator();
   }
   pageScope.listen(document, 'aelms:navigation-start', function (event) {

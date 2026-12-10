@@ -1,10 +1,4 @@
 /* Shared feedback for controls, disclosures, overlays, and document navigation. */
-html[data-app-navigating=true]::before {
-  content: ""; position:fixed; z-index:200; inset:0 0 auto; height:3px;
-  background:linear-gradient(90deg, transparent, var(--ui-primary), transparent);
-  background-size:200% 100%; animation:ui-navigation-progress 900ms linear infinite;
-}
-@keyframes ui-navigation-progress { to { background-position:-200% 0; } }
 html[data-app-navigating=true] { cursor:progress; }
 @keyframes ui-page-enter {
   from { opacity: .86; }
