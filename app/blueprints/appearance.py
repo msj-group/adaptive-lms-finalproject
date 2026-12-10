@@ -1,4 +1,5 @@
 """Public presentation preferences; no account or application data writes."""
+import gzip
 import hashlib
 import json
 from functools import lru_cache
@@ -13,7 +14,17 @@ appearance_bp = Blueprint("appearance", __name__, url_prefix="/ui")
 
 @lru_cache(maxsize=1)
 def catalog_version():
-    return hashlib.sha256(json.dumps(arabic_catalog(), ensure_ascii=True, sort_keys=True).encode()).hexdigest()[:16]
+    return _arabic_catalog_asset()[False][1][:16]
+
+
+@lru_cache(maxsize=1)
+def _arabic_catalog_asset():
+    source = json.dumps(arabic_catalog(), ensure_ascii=False, separators=(",", ":"))
+    source = source.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    raw = ("window.AELMS_AR=" + source + ";").encode("utf-8")
+    zipped = gzip.compress(raw, compresslevel=6, mtime=0)
+    return {False: (raw, hashlib.sha256(raw).hexdigest()),
+            True: (zipped, hashlib.sha256(zipped).hexdigest())}
 
 
 @appearance_bp.app_context_processor
@@ -65,9 +76,13 @@ def update():
 @appearance_bp.get("/arabic.js")
 def arabic_script():
     # A cacheable, public dictionary contains only owned UI text, never user data.
-    payload = "window.AELMS_AR=" + json.dumps(arabic_catalog(), ensure_ascii=True, separators=(",", ":")) + ";"
+    compressed = request.accept_encodings["gzip"] > 0
+    payload, etag = _arabic_catalog_asset()[compressed]
     response = Response(payload, content_type="application/javascript; charset=utf-8")
+    if compressed:
+        response.headers["Content-Encoding"] = "gzip"
+    response.vary.add("Accept-Encoding")
     response.headers["Cache-Control"] = "public, max-age=86400"
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.set_etag(hashlib.sha256(payload.encode()).hexdigest())
+    response.set_etag(etag)
     return response.make_conditional(request)
