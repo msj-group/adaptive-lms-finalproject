@@ -74,16 +74,15 @@ def student_course(group_public_id):
     group = student_outline_group(current_user.id, group_public_id)
     if group is None:
         abort(404)
-    units = outline_units(group.id, current_user.id, include_material_index=True)
-    if units:
-        recent = recently_opened(current_user.id, limit=1, group_public_ids=[group_public_id])
-        destination = (recent[0][2], recent[0][0]) if recent else next(
-            ((unit['public_id'], lesson['public_id']) for unit in units for lesson in unit['lessons']), None)
-        if destination:
-            response = redirect(url_for('student.lesson_detail', group_public_id=group_public_id,
-                unit_public_id=destination[0], lesson_public_id=destination[1]))
-            response.headers['Cache-Control'] = 'private, no-store'
-            return response
+    recent = recently_opened(current_user.id, limit=1, group_public_ids=[group_public_id])
+    units = [] if recent else outline_units(group.id, current_user.id)
+    destination = (recent[0][2], recent[0][0]) if recent else next(
+        ((unit['public_id'], lesson['public_id']) for unit in units for lesson in unit['lessons']), None)
+    if destination:
+        response = redirect(url_for('student.lesson_detail', group_public_id=group_public_id,
+            unit_public_id=destination[0], lesson_public_id=destination[1]))
+        response.headers['Cache-Control'] = 'private, no-store'
+        return response
     teacher_names = eligible_teacher_names_by_group([group.id]).get(group.id, ())
     return private_page("workspace/course.html", group=group,
                         units=units, teacher_names=teacher_names, active_nav="courses")

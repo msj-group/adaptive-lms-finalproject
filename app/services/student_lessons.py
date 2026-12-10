@@ -52,7 +52,7 @@ from app.models import (
     UserStatus,
 )
 from app.services.lesson_progress_queries import progress_join, progress_ref
-from app.services.material_queries import student_visible_materials
+from app.services.material_queries import student_unit_materials
 from app.services.course_pdf import lesson_document
 
 _ACTIVE = AcademicStatus.ACTIVE.value
@@ -170,7 +170,13 @@ def outline_units(group_id, student_id, *, include_material_index=False, book="m
 
 
 def student_lesson_detail(student_id, group_public_id, unit_public_id, lesson_public_id, *, book="main"):
-    """One SQL query: a PUBLISHED Lesson plus its authorized hierarchy
+    """Return the requested published lesson, or None if it is unavailable."""
+    return student_unit_lesson_pages(student_id, group_public_id, unit_public_id,
+                                    book=book, lesson_public_id=lesson_public_id).get(lesson_public_id)
+
+
+def student_unit_lesson_pages(student_id, group_public_id, unit_public_id, *, book="main", lesson_public_id=None):
+    """Fetch published Lessons in the same Unit plus their authorized hierarchy
     context and the Student's own progress on it, as a
     :class:`StudentLessonPage`, or ``None``.
 
@@ -186,7 +192,7 @@ def student_lesson_detail(student_id, group_public_id, unit_public_id, lesson_pu
     ``view`` is a plain dict of display strings and public ids only -- no
     ORM row, no Teacher identity, no internal id.
     """
-    row = (
+    query = (
         db.session.query(
             Lesson,
             Unit,
@@ -211,7 +217,6 @@ def student_lesson_detail(student_id, group_public_id, unit_public_id, lesson_pu
         .filter(
             User.role == _STUDENT,
             User.status == _USER_ACTIVE,
-            Lesson.public_id == lesson_public_id,
             lesson_is_released(book=book),
             Unit.public_id == unit_public_id,
             Unit.status == _ACTIVE,
@@ -223,10 +228,17 @@ def student_lesson_detail(student_id, group_public_id, unit_public_id, lesson_pu
             Enrollment.student_id == student_id,
             Enrollment.status == _ENROLLMENT_ACTIVE,
         )
-        .first()
     )
-    if row is None:
-        return None
+    if lesson_public_id is not None:
+        query = query.filter(Lesson.public_id == lesson_public_id)
+    rows = query.all()
+    if not rows:
+        return {}
+    materials = student_unit_materials([row[0] for row in rows], rows[0][2].id) if book == "main" else {}
+    return {row[0].public_id: _student_lesson_page(row, book, materials.get(row[0].id, [])) for row in rows}
+
+
+def _student_lesson_page(row, book, materials):
     lesson, unit, group, course, level, term = row[:6]
     progress = progress_ref(
         group.id, group.public_id, unit.public_id, lesson.id, lesson.public_id, *row[6:]
@@ -245,7 +257,7 @@ def student_lesson_detail(student_id, group_public_id, unit_public_id, lesson_pu
         "page_start": lesson.page_start,
         "page_end": lesson.page_end,
         "course_document": lesson_document(lesson) if book == "main" else None,
-        "materials": student_visible_materials(lesson.id, group.id) if book == "main" else [],
+        "materials": materials,
     }
     return StudentLessonPage(view, progress)
 

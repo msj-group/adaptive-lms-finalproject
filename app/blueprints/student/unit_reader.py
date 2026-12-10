@@ -9,12 +9,13 @@ from app.services.book_page_media import course_media_pages, reviewed_material_f
 from app.services.documentary_activity import documentary_resource
 from app.services.course_pdf import pdf_page_sizes
 from app.services.group_memberships import eligible_teacher_names_by_group
-from app.services.student_lessons import outline_units, student_lesson_detail
+from app.services.student_lessons import outline_units, student_unit_lesson_pages
 from app.services.unit_progress_tokens import make_unit_progress_token
 
 
 def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_public_id, book='main', *, actor_public_id):
-    primary = student_lesson_detail(student_id, group_public_id, unit_public_id, lesson_public_id, book=book)
+    authorized = student_unit_lesson_pages(student_id, group_public_id, unit_public_id, book=book)
+    primary = authorized.get(lesson_public_id)
     if primary is None:
         abort(404)
     if book == 'workbook':
@@ -27,9 +28,7 @@ def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_publ
     unit = next((item for item in outline if item['public_id'] == unit_public_id), None)
     if unit is None:
         abort(404)
-    pages = [primary if item['public_id'] == lesson_public_id else
-             student_lesson_detail(student_id, group_public_id, unit_public_id, item['public_id'], book=book)
-             for item in unit['lessons']]
+    pages = [authorized.get(item['public_id']) for item in unit['lessons']]
     if any(page is None for page in pages):
         abort(404)  # Publication changed during composition; never broaden the page.
     numbers, owners, materials, pins, resources = [], {}, [], {}, {}

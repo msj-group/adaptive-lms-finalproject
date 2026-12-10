@@ -10,6 +10,8 @@ Nothing here takes a lock or writes; the Teacher write path in
 these against the locked rows.
 """
 
+from collections import defaultdict
+
 from sqlalchemy import func
 from sqlalchemy.orm import aliased, joinedload
 
@@ -152,40 +154,40 @@ def student_visible_materials(lesson_id, group_id=None):
     place allowed to mark it safe HTML. No Teacher identity and no
     internal numeric id ever appears in the returned dicts.
     """
-    if group_id is None:
-        materials = active_materials_ordered(lesson_id)
-    else:
-        from app.services.curriculum_visibility import material_is_released
-
-        materials = (
-            Material.query.options(joinedload(Material.uploaded_file))
-            .filter(Material.lesson_id == lesson_id, Material.status == _ACTIVE,
-                    material_is_released(group_id))
-            .order_by(Material.display_order, Material.id).all()
-        )
     from app.models import Lesson
-    origins = material_origins(db.session.get(Lesson, lesson_id), materials)
-    out = []
+    lesson = db.session.get(Lesson, lesson_id)
+    if group_id is not None:
+        return student_unit_materials([lesson], group_id).get(lesson_id, [])
+    materials = active_materials_ordered(lesson_id)
+    origins = material_origins(lesson, materials)
+    return [_student_material_row(material, origins[material.id]) for material in materials]
+
+
+def student_unit_materials(lessons, group_id):
+    """Fetch materials once for the authorized lessons of the same Unit."""
+    from app.services.curriculum_visibility import material_is_released
+
+    materials = (Material.query.options(joinedload(Material.uploaded_file))
+        .filter(Material.lesson_id.in_([lesson.id for lesson in lessons]), Material.status == _ACTIVE,
+                material_is_released(group_id))
+        .order_by(Material.lesson_id, Material.display_order, Material.id).all())
+    origins = material_origins(lessons[0], materials)
+    result = defaultdict(list)
     for material in materials:
-        item = {"public_id": material.public_id, "title": material.title, "kind": material.kind,
-                "origin": origins[material.id],
-                "pin_page": material.pin_page, "pin_x": material.pin_x, "pin_y": material.pin_y,
-                "pin_show_name": material.pin_show_name}
-        if material.kind == _RICH_TEXT:
-            item["content_html"] = sanitize_rich_text_html(material.content_html) or ""
-        elif material.kind == _EXTERNAL_LINK:
-            item["external_url"] = material.external_url
-        elif material.kind == _FILE:
-            uploaded = material.uploaded_file
-            item.update(
-                {
-                    "category": uploaded.category,
-                    "extension": uploaded.extension,
-                    "content_type": uploaded.content_type,
-                    "original_filename": uploaded.original_filename,
-                    "byte_size": uploaded.byte_size,
-                    "file_sha256": uploaded.sha256,
-                }
-            )
-        out.append(item)
-    return out
+        result[material.lesson_id].append(_student_material_row(material, origins[material.id]))
+    return result
+
+
+def _student_material_row(material, origin):
+    item = {"public_id": material.public_id, "title": material.title, "kind": material.kind,
+            "origin": origin, "pin_page": material.pin_page, "pin_x": material.pin_x,
+            "pin_y": material.pin_y, "pin_show_name": material.pin_show_name}
+    if material.kind == _RICH_TEXT:
+        item["content_html"] = sanitize_rich_text_html(material.content_html) or ""
+    elif material.kind == _EXTERNAL_LINK:
+        item["external_url"] = material.external_url
+    elif material.kind == _FILE:
+        uploaded = material.uploaded_file
+        item.update(category=uploaded.category, extension=uploaded.extension, content_type=uploaded.content_type,
+                    original_filename=uploaded.original_filename, byte_size=uploaded.byte_size, file_sha256=uploaded.sha256)
+    return item
