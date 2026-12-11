@@ -45,7 +45,12 @@
 .device-setup-signout .btn { font-size: .85rem; color: var(--ui-muted); }
 
 [data-student-device-content][inert] { pointer-events: none; }
-body:has(noscript .device-setup-legacy) [data-student-device-content] { visibility: hidden; }
+@media (scripting: none) {
+  [data-student-device-content] { visibility: hidden; }
+}
+@media (scripting: enabled) {
+  noscript .device-setup-legacy { display: none !important; }
+}
 .device-setup-legacy {
   position: fixed;
   inset: 0;
