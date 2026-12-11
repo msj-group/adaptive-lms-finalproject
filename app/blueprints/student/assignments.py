@@ -68,6 +68,7 @@ from itsdangerous import BadSignature, URLSafeSerializer
 from sqlalchemy.exc import IntegrityError
 
 from app.blueprints.collector.hooks import note_outcome
+from app.services.research_activity_feedback import epoch_ms as research_epoch_ms, feedback_destination
 from app.blueprints.student import student_bp
 from app.blueprints.student.forms import FileSubmissionForm, SubmissionForm
 from app.blueprints.student.routes import private_no_store, private_redirect
@@ -674,14 +675,17 @@ def assignment_submit(group_public_id, assignment_public_id):
                 db.session.add(uploaded)
                 db.session.flush()
                 file_id = uploaded.id
-            db.session.add(Submission(
+            new_submission = Submission(
                 assignment_id=assignment.id,
                 student_id=student.id,
                 enrollment_id=enrollment.id,
                 answer_text=answer_text,
                 uploaded_file_id=file_id,
                 submitted_at=now_utc,
-            ))
+            )
+            db.session.add(new_submission)
+            db.session.flush()
+            feedback_ref, feedback_title = new_submission.public_id, assignment.title
             db.session.commit()
             committed = True
         except IntegrityError:
@@ -734,7 +738,8 @@ def assignment_submit(group_public_id, assignment_public_id):
             "Your submission was submitted. It is final and cannot be edited or resubmitted.",
             "success",
         )
-        return redirect(detail_url)
+        return redirect(feedback_destination("assignment", feedback_ref, feedback_title,
+                                             "submitted", research_epoch_ms(now_utc), detail_url), code=303)
 
     finally:
         if stored is not None and not committed:

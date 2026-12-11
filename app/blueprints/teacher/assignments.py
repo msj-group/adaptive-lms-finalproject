@@ -685,6 +685,8 @@ def assignment_toggle_publication(group_public_id, assignment_public_id):
     assignment.status = _PUBLISHED
     assignment.published_at = datetime.now(timezone.utc)
     try:
+        from app.services.research_activity_feedback import activate_group_surveys
+        activate_group_surveys(group.id)
         db.session.commit()
     except IntegrityError:
         db.session.rollback()

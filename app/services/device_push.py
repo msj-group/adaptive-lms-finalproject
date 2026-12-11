@@ -280,11 +280,11 @@ def deliver_device(device_id):
     from app.services.reminder_settings import is_survey_target, queued_notice_allowed, read as reminder_settings
     if any(row.kind == "engagement_reminder" for row in unread):
         from app.services.engagement_reminders import student_has_operational_group
-        activity, survey = reminder_settings("activity"), reminder_settings("survey")
+        activity = reminder_settings("activity")
         operational = user.role != "student" or student_has_operational_group(user.id)
         unread = [row for row in unread if row.kind != "engagement_reminder" or (
             operational and current_app.config.get("ENGAGEMENT_REMINDERS_ENABLED", False)
-            and queued_notice_allowed(row, user.role, activity, survey))]
+            and queued_notice_allowed(row, user.role, activity, user.id))]
     if not unread:
         _advance(identity, last_notification_id=last_id, failures=0, retry_at=None)
         return

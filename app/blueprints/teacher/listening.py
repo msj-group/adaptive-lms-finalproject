@@ -2211,6 +2211,9 @@ def _publication_transition(group_public_id, listening_public_id, action):
     quiz.version = quiz.version + 1
     quiz.updated_at = now_utc
     try:
+        if action == _PUBLISH_ACTION:
+            from app.services.research_activity_feedback import activate_group_surveys
+            activate_group_surveys(group.id)
         db.session.commit()
     except IntegrityError:
         db.session.rollback()

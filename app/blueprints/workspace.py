@@ -264,9 +264,7 @@ def mobile_shortcuts():
             ("Finance", "admin.student_accounts", "wallet", None),
             ("Messages", "messages.inbox", "message", None)],
         "researcher": [("Home", "research.dashboard", "dashboard", None),
-            ("Sessions", "research.sessions", "activity", None),
-            ("Exports", "research.exports", "file", None),
-            ("Management", "research.manage", "settings", None)],
+            ("Exports", "research.exports", "file", None)],
     }
     finance_registers = {"admin.invoice_register", "admin.payments_overview",
         "admin.deleted_financial_records", "admin.financial_reports_index"}
@@ -340,8 +338,7 @@ def workspace_breadcrumbs(context, page_title):
             ("Review queue", "workspace.review_queue"), ("Attendance", "teacher.attendance_overview"),
             ("Gradebook", "teacher.gradebook_overview"), ("Calendar", "teacher.calendar"),
             ("Announcements", "teacher.announcements_feed"), ("Discussions", "teacher.discussions_overview")],
-        "researcher": [("Sessions", "research.sessions"), ("Exports", "research.exports"),
-            ("Management", "research.manage")],
+        "researcher": [("Exports", "research.exports")],
     }
     if role == "administrator":
         from app.blueprints.admin.navigation import ADMIN_NAV_SECTIONS

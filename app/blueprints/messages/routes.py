@@ -114,17 +114,26 @@ def _private(template, **context):
     return response
 
 
-def _sent_response(thread_public_id, message, category):
+def _sent_response(thread_public_id, message, category, message_id=None):
     """A committed native outcome, independent of visible flash filtering."""
+    thread_url = url_for("messages.thread", thread_public_id=thread_public_id)
+    if message_id is not None and current_user.role == _STUDENT_ROLE:
+        from app.services.research_activity_feedback import feedback_destination, opaque_ref
+        from app.models import now_ms
+        offered = feedback_destination("messaging", message_id, "الرسائل", "sent", now_ms(), thread_url,
+            context_override=opaque_ref("page-context-v1", current_user.public_id, "messaging"))
+        if offered != thread_url:
+            thread_url = url_for("messages.thread", thread_public_id=thread_public_id,
+                                 activity_feedback=offered.rsplit("/", 1)[-1])
     if request.headers.get("X-Communication-Response") == "json":
         response = jsonify(status="sent", thread_public_id=thread_public_id,
-            thread_url=url_for("messages.thread", thread_public_id=thread_public_id),
+            thread_url=thread_url,
             actor=f"{current_user.public_id}:{current_user.auth_version}:{current_user.role}")
         response.headers["Cache-Control"] = "private, no-store"
         response.vary.add("Cookie")
         return response
     flash(message, category)
-    return redirect(url_for("messages.thread", thread_public_id=thread_public_id))
+    return redirect(thread_url, code=303)
 
 
 def _audience_label(role):
@@ -308,7 +317,7 @@ def create_thread():
     if outcome.status == message_transactions.SENT:
         if actor_role == _STUDENT_ROLE:
             note_outcome("message_send", "sent")
-        response = _sent_response(outcome.thread_public_id, "Message sent.", "success")
+        response = _sent_response(outcome.thread_public_id, "Message sent.", "success", outcome.message_id)
         notify_message_received(outcome.message_id)
         return response
     if outcome.status == message_transactions.DUPLICATE:
@@ -482,7 +491,7 @@ def reply(thread_public_id):
     if outcome.status == message_transactions.SENT:
         if actor_role == _STUDENT_ROLE:
             note_outcome("message_send", "sent")
-        response = _sent_response(found["public_id"], "Reply sent.", "success")
+        response = _sent_response(found["public_id"], "Reply sent.", "success", outcome.message_id)
         notify_message_received(outcome.message_id)
         return response
     if outcome.status == message_transactions.DUPLICATE:

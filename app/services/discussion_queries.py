@@ -123,7 +123,7 @@ _GROUP_COLUMNS = (
 )
 
 
-def _member_group_query(actor_id, role):
+def operational_member_group_query(actor_id, role):
     """``SELECT`` the Groups `actor_id` may currently discuss in as
     `role`, or ``None`` for a role with no discussion access."""
     query = (
@@ -181,7 +181,7 @@ def member_group(actor_id, role, group_public_id):
     public_id = canonical_public_id(group_public_id)
     if public_id is None:
         return None
-    query = _member_group_query(actor_id, role)
+    query = operational_member_group_query(actor_id, role)
     if query is None:
         return None
     row = query.filter(Group.public_id == public_id).first()
@@ -191,7 +191,7 @@ def member_group(actor_id, role, group_public_id):
 def member_groups(actor_id, role, limit=GROUP_LIMIT):
     """``(groups, truncated)`` -- at most `limit` Groups `actor_id` may
     currently discuss in, ordered by name then internal id."""
-    query = _member_group_query(actor_id, role)
+    query = operational_member_group_query(actor_id, role)
     if query is None:
         return [], False
     rows = query.order_by(Group.name, Group.id).limit(limit + 1).all()

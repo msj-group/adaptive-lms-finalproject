@@ -11,7 +11,6 @@ from app.models import (Assignment, DiscussionReply, DiscussionTopic, Engagement
                         SpeakingActivity, SpeakingSubmission, Submission, User)
 from app.services.notification_targets import _build_path, _validated, role_dashboard_target
 from app.services.reminder_settings import read as reminder_settings
-from app.services.research_dictionary import is_opaque_ref
 
 DEPARTURE_GRACE = timedelta(minutes=2)
 FEATURES = {"listening": 1, "quiz": 2, "speaking": 4, "assignment": 8, "discussion": 16}
@@ -81,10 +80,10 @@ def exit_reason(user, state):
         return None
     if not task_completed(user.id, state.visit_started_at):
         return "task"
-    return "survey" if state.survey_expected and state.survey_shown_at is None else None
+    return None
 
 
-def pulse(user_id, auth_version, body, research_session_ref=None):
+def pulse(user_id, auth_version, body):
     moment = now()
     user, state = _lock(user_id, create=True, moment=moment, auth_version=auth_version,
                         baseline_only=not body["visible"])
@@ -99,13 +98,8 @@ def pulse(user_id, auth_version, body, research_session_ref=None):
             state.survey_expected = False
             state.research_session_ref = None
         state.last_seen_at = moment
-        state.survey_expected = state.survey_expected or body.get("survey_expected", False)
-        if body.get("survey_expected") and is_opaque_ref(research_session_ref):
-            state.research_session_ref = research_session_ref
         # UI acknowledgements suppress reminders only; never scientific display evidence.
         same_visit = body.get("visit") == state.visit_started_at.isoformat()
-        if same_visit and body.get("survey_shown"):
-            state.survey_shown_at = moment
         if same_visit and body.get("confirmation_shown"):
             state.confirmation_shown_at = moment
     reason = exit_reason(user, state) if body["visible"] else None
@@ -151,36 +145,23 @@ def _notice(user, title, message, target=None):
         message=message, target_path=_validated(user.role, target or role_dashboard_target(user.role))))
 
 
-def _close_visit(user, state, moment, survey):
-    if state.visit_closed_at is not None:
-        return
-    from app.services.research_post_session_feedback import offer_after_visit
-    if survey["enabled"]:
-        offer_after_visit(user, state)
-    state.visit_closed_at = moment
-
-
-def _survey_notice(user, state, survey):
-    if user.role != "student" or not survey["enabled"]:
-        return
-    from app.services.research_post_session_feedback import due_reminder
-    notice = due_reminder(user, state, survey)
-    if notice:
-        _notice(user, *notice)
-
-
 def on_logout(user_id, auth_version, confirmed):
     if not enabled():
         return
     try:
+        finished_visit = None
         user, state = _lock(user_id, auth_version=auth_version)
         if state is not None and (user.role != "student" or student_has_operational_group(user.id)):
-            survey = reminder_settings("survey")
             if confirmed:
                 state.confirmation_shown_at = now()
-            _close_visit(user, state, now(), survey)
-            _survey_notice(user, state, survey)
+            if state.visit_closed_at is None:
+                state.visit_closed_at = now()
+                if user.role == "student":
+                    finished_visit = state.visit_started_at
         db.session.commit()
+        if finished_visit is not None:
+            from app.services.research_activity_feedback import queue_departure_notification
+            queue_departure_notification(user_id, finished_visit)
     except Exception as error:
         db.session.rollback()
         current_app.logger.warning("Departure reminder deferred type=%s", type(error).__name__)
@@ -250,7 +231,7 @@ def _recommendation(user, state, moment):
     return None
 
 
-def sync_user(user_id, activity, survey):
+def sync_user(user_id, activity):
     moment = now()
     user, state = _lock(user_id)
     if state is None:
@@ -262,11 +243,14 @@ def sync_user(user_id, activity, survey):
             state.visit_closed_at = moment
         db.session.commit()
         return
-    if state.last_seen_at <= moment - DEPARTURE_GRACE:
-        _close_visit(user, state, moment, survey)
-    _survey_notice(user, state, survey)
+    finished_visit = None
+    if state.visit_closed_at is None and state.last_seen_at <= moment - DEPARTURE_GRACE:
+        state.visit_closed_at = moment
+        if user.role == "student":
+            finished_visit = state.visit_started_at
     if not activity[f"{user.role}_enabled"]:
-        db.session.commit()
+
+        _commit_visit(user_id, finished_visit)
         return
     teacher = user.role == "teacher"
     anchor = (state.last_published_at or state.first_seen_at) if teacher else state.last_seen_at
@@ -298,7 +282,15 @@ def sync_user(user_id, activity, survey):
                 state.publication_notified_at = moment
             else:
                 state.absence_notified_at = moment
+    _commit_visit(user_id, finished_visit)
+
+
+
+def _commit_visit(user_id, finished_visit):
     db.session.commit()
+    if finished_visit is not None:
+        from app.services.research_activity_feedback import queue_departure_notification
+        queue_departure_notification(user_id, finished_visit)
 
 
 def initialize_missing(limit=25):
@@ -331,10 +323,9 @@ def sync_due(limit=25):
         .order_by(EngagementState.last_checked_at, EngagementState.user_id).limit(limit)))
     db.session.rollback()
     activity = reminder_settings("activity")
-    survey = reminder_settings("survey")
     for user_id in ids:
         try:
-            sync_user(user_id, activity, survey)
+            sync_user(user_id, activity)
         except Exception as error:
             db.session.rollback()
             current_app.logger.warning("Engagement reminder deferred type=%s", type(error).__name__)

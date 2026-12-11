@@ -22,7 +22,7 @@ from flask import abort, current_app, redirect, render_template, request, url_fo
 from flask_login import current_user
 
 from app.blueprints.research import research_bp
-from app.models import UserRole, now_ms
+from app.models import UserRole
 from app.models.enums import ResearchAuditAction
 from app.security.decorators import roles_required
 from app.services import research_workspace_queries as queries
@@ -82,24 +82,30 @@ def index():
 @research_bp.get("/dashboard")
 @roles_required(_RESEARCHER)
 def dashboard():
-    from app.services.research_analytics import dashboard_filters
-    from app.services.research_observation_queries import dashboard_summary
-    provenance = deployment_provenance()
+    from sqlalchemy import func
+    from app.extensions import db
+    from app.models import ResearchSession
+    from app.models.research_activity_feedback import ResearchActivityFeedback
+    from app.models.research_observations import ResearchSamplingState
+
     active = queries.active_configuration()
-    moment = now_ms()
-    try: filters = dashboard_filters(request.args, moment)
-    except (ValueError, OverflowError): abort(400)
-    period_state = None
-    if active is not None:
-        now = utcnow_naive()
-        period_state = "not_started" if now < active.collection_starts_at else "ended" if now >= active.collection_ends_at else "open"
-    from app.services.research_charts import activity_chart
-    analytics = dashboard_summary(provenance, filters)
-    return render_template("research/dashboard.html", active_nav="dashboard", provenance=provenance,
-        provenance_labels=queries.PROVENANCE_LABELS, active=active, period_state=period_state,
-        collection_enabled=current_app.config.get("RESEARCH_COLLECTION_ENABLED", False),
-        readiness=readiness(active), analytics=analytics, chart=activity_chart(analytics['daily']),
-        analytics_filters=filters, configurations=queries.configuration_choices(), tz_name=tz_name())
+    collecting = bool(active and active.is_collecting and current_app.config.get("RESEARCH_COLLECTION_ENABLED")
+                      and within_period(active.collection_starts_at, active.collection_ends_at, utcnow_naive()))
+    visits = db.session.query(
+        func.count(ResearchSession.id), func.coalesce(func.sum(ResearchSession.events_accepted), 0)
+    ).join(ResearchSamplingState).filter(
+        ResearchSession.configuration_id == (active.id if active else None),
+        ResearchSession.provenance == deployment_provenance(),
+        ResearchSamplingState.collection_mode == "activity_feedback",
+        ResearchSession.events_accepted > 0,
+    ).one()
+    responses = db.session.query(ResearchActivityFeedback.kind, func.count()).join(ResearchSession).filter(
+        ResearchSession.configuration_id == (active.id if active else None),
+        ResearchSession.provenance == deployment_provenance(),
+        ResearchActivityFeedback.answered_at_ms.is_not(None),
+    ).group_by(ResearchActivityFeedback.kind).all()
+    return render_template("research/dashboard.html", collecting=collecting, visits=visits,
+                           responses=sum(count for _, count in responses))
 
 
 @research_bp.get("/sessions")

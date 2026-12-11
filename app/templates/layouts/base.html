@@ -13,12 +13,12 @@
   <meta name="apple-mobile-web-app-title" content="Youth Learn">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='pwa/icon-clear-180.png') }}">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='pwa/icon-clear-192.png') }}">
-  <script src="{{ url_for('static', filename='js/pwa.js', v='required-setup-1') }}" data-worker-url="{{ url_for('pwa.service_worker') }}" data-app-runtime defer></script>
-  <script src="{{ url_for('static', filename='js/device_push.js', v='required-setup-1') }}" data-status-url="{{ url_for('device_push.status') }}" data-restore-url="{{ url_for('device_push.restore') }}" data-renew-url="{{ url_for('device_push.renew') }}" data-subscribe-url="{{ url_for('device_push.subscribe') }}" data-language-url="{{ url_for('device_push.language') }}" data-remember-url="{{ url_for('auth.remember_device') }}" data-app-runtime defer></script>
+  <script src="{{ url_for('static', filename='js/pwa.js', v='student-setup-2') }}" data-worker-url="{{ url_for('pwa.service_worker') }}" data-app-runtime defer></script>
+  <script src="{{ url_for('static', filename='js/device_push.js', v='student-setup-2') }}" data-status-url="{{ url_for('device_push.status') }}" data-restore-url="{{ url_for('device_push.restore') }}" data-renew-url="{{ url_for('device_push.renew') }}" data-subscribe-url="{{ url_for('device_push.subscribe') }}" data-language-url="{{ url_for('device_push.language') }}" data-remember-url="{{ url_for('auth.remember_device') }}" data-app-runtime defer></script>
   {% set require_device_setup = config.get('DEVICE_PUSH_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') %}
   {% if require_device_setup %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/required_device_setup.css', v='1') }}">
-  <script src="{{ url_for('static', filename='js/required_device_setup.js', v='1') }}" data-app-runtime defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/required_device_setup.css', v='student-setup-3') }}">
+  <script src="{{ url_for('static', filename='js/required_device_setup.js', v='student-setup-3') }}" data-app-runtime defer></script>
   {% endif %}
   {% else %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/account_preview.css') }}">
@@ -31,7 +31,7 @@
   <script src="{{ url_for('static', filename='js/ui_boot.js', v='sidebar-1') }}"></script>
   {% if not g.preview_exit_url and config.get('ENGAGEMENT_REMINDERS_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') and request.blueprint != 'exit_feedback' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/engagement_reminders.css', v='1') }}">
-  <script src="{{ url_for('static', filename='js/engagement_reminders.js', v='device-setup-1') }}" data-presence-url="{{ url_for('engagement.presence') }}" data-logout-path="{{ url_for('auth.logout') }}" data-role="{{ current_user.role }}" data-app-runtime defer></script>
+  <script src="{{ url_for('static', filename='js/engagement_reminders.js', v='student-setup-2') }}" data-presence-url="{{ url_for('engagement.presence') }}" data-logout-path="{{ url_for('auth.logout') }}" data-role="{{ current_user.role }}" data-app-runtime defer></script>
   {% endif %}
   {% if ui_language() == 'ar' %}<script src="{{ url_for('appearance.arabic_script', v=ui_catalog_version()) }}" defer></script>{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
@@ -81,12 +81,20 @@
       <span class="app-wait__status" role="status"></span>
     </div>
   </template>
-  <main>
+  <main{% if require_device_setup and current_user.role == 'student' %} data-student-device-content{% endif %}>
     {% block content %}{% endblock %}
   </main>
   {% include 'appearance/_panels.html' %}
   {% if not g.preview_exit_url %}{% include 'pwa/_install.html' %}{% endif %}
   {% if require_device_setup %}{% include 'pwa/_required_setup.html' %}{% endif %}
+  {% if require_device_setup and current_user.role == 'student' %}
+  <noscript><section class="required-device-setup device-setup-legacy" open lang="ar" dir="rtl" aria-label="تثبيت التطبيق">
+    <h2>فعّل JavaScript في المتصفح</h2><p>أعد فتح المنصة بعد تفعيله لتثبيت التطبيق وإعداد الإشعارات.</p>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="device-setup-signout">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn--text">تسجيل الخروج</button>
+    </form>
+  </section></noscript>
+  {% endif %}
   <script src="{{ url_for('static', filename='js/course_media.js', v='circle-media-5') }}" defer></script>
   {% block body_scripts %}{% endblock %}
   {% if current_user.is_authenticated and not g.preview_exit_url %}<script src="{{ url_for('static', filename='js/communication_live.js', v='poll-backoff-1') }}" defer></script>{% endif %}

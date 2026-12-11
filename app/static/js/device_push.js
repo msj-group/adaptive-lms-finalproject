@@ -12,7 +12,7 @@
   let refreshId = 0;
   let lastStatus = {checked:false, message:'Checking this device…', subscribed:false, disabled:true};
   const account = () => document.querySelector('meta[name="aelms-device-account"]');
-  const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+  const installed = () => window.aelmsInstallApp?.getStatus().running === true;
   const supported = () => isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   function preference() { try { return localStorage.getItem('aelms.device.remember') !== '0'; } catch (_) { return true; } }
   function csrf() { return document.querySelector('meta[name="csrf-token"]')?.content || ''; }
@@ -34,10 +34,10 @@
     try { await send(urls.rememberUrl, {}); remembered.add(actor); }
     catch (_) { /* Native sign-in remains available if storage is restricted. */ }
   }
-  function paint(message, enabled = false, disabled = false) {
+  function paint(message, enabled = false, disabled = false, failed = false) {
     enabled = enabled && supported() && Notification.permission === 'granted';
     lastStatus = {checked:stateActor === account()?.content && !!state,
-      message, subscribed:enabled, disabled:disabled || busy};
+      message, subscribed:enabled, disabled:disabled || busy, failed};
     document.querySelectorAll('[data-device-menu-label]').forEach(label => {
       label.textContent = t(enabled ? 'Device notifications' : 'Enable notifications');
     });
@@ -157,7 +157,10 @@
   document.addEventListener('click', async event => {
     const button = event.target.closest('[data-device-toggle]');
     if (!button || button.hidden || busy) return;
-    if (!state || stateActor !== account()?.content) { refresh(); return; }
+    enable();
+  });
+  async function enable() {
+    if (busy || !supported() || !state?.enabled || stateActor !== account()?.content) return;
     const actor = account()?.content, token = csrf();
     const checkActor = () => {
       if (actor !== account()?.content) throw new DOMException('Account changed', 'AbortError');
@@ -199,9 +202,9 @@
     } catch (error) {
       busy = false;
       if (actor !== account()?.content) { refresh(); return; }
-      paint(error.message || 'Device notifications could not be saved. Please try again.');
+      paint(error.message || 'Device notifications could not be saved. Please try again.', false, false, true);
     }
-  });
+  }
   document.addEventListener('change', event => {
     if (!event.target.matches('[data-remember-device]')) return;
     try { localStorage.setItem('aelms.device.remember', event.target.checked ? '1' : '0'); } catch (_) { /* Preference only. */ }
@@ -219,6 +222,6 @@
     if (document.visibilityState === 'visible') refresh(true);
   });
   window.addEventListener('appinstalled', remember);
-  window.aelmsDevicePush = {refresh, getStatus:status};
+  window.aelmsDevicePush = {refresh, getStatus:status, enable};
   refresh();
 })();

@@ -1,6 +1,7 @@
 """Explicit FK-order removal shared by authorized retention/manual cleanup."""
 from sqlalchemy import select
 from app.extensions import db
+from app.models.research_activity_feedback import ResearchActivityFeedback as ActivityFeedback
 from app.models.research_post_session_feedback import ResearchPostSessionFeedback as PostFeedback
 from app.models.research_post_session_window import ResearchPostSessionWindow as PostWindow
 from app.models.research_observations import (
@@ -15,10 +16,12 @@ def raw_counts(selected):
     opportunities = select(Opportunity.id).where(Opportunity.session_id.in_(selected))
     return (db.session.query(Event).filter(Event.session_id.in_(selected)).count(),
             db.session.query(Prompt).filter(Prompt.opportunity_id.in_(opportunities)).count()
-            + db.session.query(PostFeedback).filter(PostFeedback.session_id.in_(selected)).count())
+            + db.session.query(PostFeedback).filter(PostFeedback.session_id.in_(selected)).count()
+            + db.session.query(ActivityFeedback).filter(ActivityFeedback.session_id.in_(selected)).count())
 
 
 def delete_session_children(ids):
+    db.session.query(ActivityFeedback).filter(ActivityFeedback.session_id.in_(ids)).delete(synchronize_session=False)
     feedback_ids = select(PostFeedback.id).where(PostFeedback.session_id.in_(ids))
     db.session.query(PostWindow).filter(PostWindow.feedback_id.in_(feedback_ids)).delete(synchronize_session=False)
     db.session.query(PostFeedback).filter(PostFeedback.session_id.in_(ids)).delete(synchronize_session=False)

@@ -97,16 +97,26 @@ def is_survey_target(target):
     return (target or "").startswith("/student/feedback/")
 
 
-def queued_notice_allowed(row, role, activity, survey):
+def activity_feedback_ref(target):
+    prefix = "/student/feedback/activity/"
+    if (target or "").startswith(prefix):
+        from app.services.research_dictionary import is_opaque_ref
+        ref = target[len(prefix):]
+        return ref if is_opaque_ref(ref) else None
+    return None
+
+
+def queued_notice_allowed(row, role, activity, user_id):
+    from app.models import now_ms
+    from app.services.research_activity_feedback import pending_feedback
+
+    ref = activity_feedback_ref(row.target_path)
+    if ref:
+        return role == "student" and pending_feedback(user_id, ref, now_ms()) is not None
     if row.kind != "engagement_reminder":
         return True
-    if is_survey_target(row.target_path):
-        policy = survey
-        permitted = policy["enabled"]
-    else:
-        policy = activity
-        permitted = policy.get(f"{role}_enabled", False)
-        # Retire queued notices created by the previous fixed 12-hour schedule.
-        if row.title == "Continue learning" or "12 hours" in row.message:
-            return False
-    return permitted and (policy["changed_at"] is None or row.created_at >= policy["changed_at"])
+    if (is_survey_target(row.target_path) or row.title == "Continue learning"
+            or "12 hours" in row.message):
+        return False
+    return activity.get(f"{role}_enabled", False) and (
+        activity["changed_at"] is None or row.created_at >= activity["changed_at"])

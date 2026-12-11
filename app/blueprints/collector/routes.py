@@ -6,7 +6,7 @@ from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
 from app.blueprints.collector import collector_bp
 from app.blueprints.collector.request_support import _account_key, _json, _read_json_body, _student_json
-from app.blueprints.collector.hooks import SESSION_REF_KEY, cached_context, deployment_provenance, tz_name
+from app.blueprints.collector.hooks import SESSION_REF_KEY, cached_context, deployment_provenance
 from app.extensions import db, limiter
 from app.services.research_delivery_scope import CollectionDeliveryProof
 from app.services import research_observation_collection as collection
@@ -40,7 +40,7 @@ def source_release():
     return current_app.extensions[key]
 
 
-def _dispatch(operation, prompt_ref=None, action=None):
+def _dispatch(operation):
     if not current_app.config.get("RESEARCH_COLLECTION_ENABLED", False):
         return _json({"collecting": False})
     raw, refusal = _read_json_body(MAX_BATCH_BYTES if operation == "events" else 2048)
@@ -63,12 +63,7 @@ def _dispatch(operation, prompt_ref=None, action=None):
                 context.configuration_public_id, context.configuration_version)
             return _json({"collecting": bool(valid), "scope_valid": bool(valid), "server_now_ms": collection.now_ms()})
         args = (current_user.id, session.get(SESSION_REF_KEY), body, proof, deployment_provenance(), source_release())
-        if operation == "events":
-            result, ref = collection.ingest(*args)
-        elif operation == "sample":
-            result, ref = collection.sample(*args, tz_name())
-        else:
-            result, ref = collection.prompt_action(args[0], args[1], prompt_ref, action, *args[2:], tz_name())
+        result, ref = collection.ingest(*args)
         if ref and ref != session.get(SESSION_REF_KEY):
             session[SESSION_REF_KEY] = ref
         if operation == "events" and result.get("collecting") is False:
@@ -99,7 +94,7 @@ def events():
 @limiter.limit("20 per minute", key_func=_account_key)
 @_student_json
 def sample():
-    return _dispatch("sample")
+    return _json({"retired": True}, 410)
 
 
 @collector_bp.post("/clock")
@@ -113,4 +108,4 @@ def clock():
 @limiter.limit("30 per minute", key_func=_account_key)
 @_student_json
 def prompt_action(prompt_ref, action):
-    return _dispatch("prompt", prompt_ref, action)
+    return _json({"retired": True}, 410)

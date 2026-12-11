@@ -18,6 +18,9 @@
       {% if request.blueprint == 'messages' or 'data-workspace-page-heading' not in page_content %}<header class="st-page-heading">{{ portal_blocks.workspace_page_label() }}</header>{% endif %}
       {% endif %}
       {% if role in ['student','teacher'] %}{{ portal_blocks.workspace_context() }}{% elif role == 'administrator' %}{% include '_workspace_context.html' %}{% else %}{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="alert alert--{{ category }}" role="status">{{ message }}</div>{% endfor %}{% endwith %}{% endif %}
+      {% if research and research.feedback and request.blueprint != 'messages' %}
+        {% with feedback=research.feedback %}{% include 'student/_activity_feedback_form.html' %}{% endwith %}
+      {% endif %}
       {{ page_content }}
       {% if request.blueprint != 'messages' %}{% include '_workspace_navigation.html' %}{% endif %}
     </div>

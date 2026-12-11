@@ -1,13 +1,5 @@
 /* Page resource scope. */
 window.aelmsModules.register(document.currentScript, function (pageScope, pageScript) {
-var collectorStarted = false;
-function setupBlocked() {
-  var setup = document.querySelector('[data-required-device-setup]');
-  return setup && window.aelmsDevicePush?.setup && setup.dataset.complete !== 'true';
-}
-function startCollector() {
-  if (collectorStarted || pageScope.signal.aborted) return;
-  collectorStarted = true;
 /* Versioned research observations for desktop, tablet and phone browsers.
  * Native click/change/submit activation covers mouse, touch and keyboard.
  * No business request is intercepted.
@@ -42,7 +34,6 @@ function startCollector() {
     "observation_gap", "measurement_support"];
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   var OUTBOX = "researchCollectorOutbox", SCOPE = "researchCollectorScope", TAB = "researchCollectorTab";
-  var SAMPLING = "researchCollectorSampling";
   var policy = config.policy || {};
   var BATCH_SIZE = bounded(policy.batch_size, 1, 50, 30);
   var MAX_BUFFER = bounded(policy.max_buffer, BATCH_SIZE, 200, 200);
@@ -50,15 +41,15 @@ function startCollector() {
   var stopped = false, sequence = 0, buffer = [], dropped = 0;
   var sending = false, memoryOutbox = [], storageAvailable = true;
   var inFlightBatches = new Set();
-  var pageRef = uuid(), tabRef = uuid(), contextRef = uuid();
-  var card = document.getElementById("research-feedback");
+  var pageRef = uuid(), tabRef = uuid();
+  var baseRef = [config.activity_ref, config.book_ref].find(function (ref) { return UUID.test(ref); }) || uuid();
+  var contextRef = baseRef, navigationRequest = null, readerObserver;
+  var readerPages = new WeakSet();
   var page = code(config.page_code, CONTEXTS), context = code(config.context_code, CONTEXTS);
   var activity = code(config.activity_code, CONTEXTS);
   var clock = null, clockBusy = false;
   var viewportTimer = null, declaredViewport = null;
   var visibleStart = document.visibilityState === "visible" ? Date.now() : null;
-  var observableMs = 0, nextSampleMs = 60000, sampleBusy = false, deliveryReady = false;
-  var pendingPrompt = null, promptBusy = false, activePrompt = null;
   var activeContextNode = null;
   var formActions = new WeakMap(), formReservations = new WeakMap(), nodeContexts = new WeakMap(), mediaStates = new WeakMap();
   var pendingRequests = new Map(), revisionTimers = new WeakMap();
@@ -98,31 +89,10 @@ function startCollector() {
       Array.isArray(entry.events) && entry.events.length <= BATCH_SIZE &&
       Number.isInteger(entry.created_at_ms) && Number.isInteger(entry.attempts);
   }
-  function restoreSamplingProgress() {
-    if (!storageAvailable) return;
-    try {
-      var saved = JSON.parse(window.sessionStorage.getItem(SAMPLING) || "null");
-      var age = saved && Date.now() - saved.updated_at_ms;
-      if (saved && saved.scope === config.scope_token && Number.isInteger(saved.updated_at_ms) &&
-          age >= 0 && age <= MAX_AGE_MS && Number.isSafeInteger(saved.observed_ms) && saved.observed_ms >= 0 &&
-          saved.observed_ms <= Number.MAX_SAFE_INTEGER - 60000 &&
-          Number.isSafeInteger(saved.next_sample_ms) && saved.next_sample_ms >= 60000) {
-        observableMs = saved.observed_ms; nextSampleMs = saved.next_sample_ms;
-      }
-    } catch (_) { /* A malformed or unavailable checkpoint starts a fresh local cadence. */ }
-  }
-  function saveSamplingProgress() {
-    if (!storageAvailable || !ownScope()) return;
-    try {
-      window.sessionStorage.setItem(SAMPLING, JSON.stringify({scope: config.scope_token,
-        observed_ms: observableMs, next_sample_ms: nextSampleMs, updated_at_ms: Date.now()}));
-    } catch (_) { /* Server-side observation time and burden limits remain authoritative. */ }
-  }
   function stop() {
     stopped = true; buffer = []; dropped = 0;
     // Late responses must never erase a newer login/configuration's outbox.
     writeOutbox(readOutbox().filter(function (entry) { return !ownEntry(entry); }));
-    if (card) card.hidden = true;
   }
   function envelope(fields) {
     return Object.assign({schema_version: config.schema_version, scope_token: config.scope_token}, fields || {});
@@ -175,7 +145,7 @@ function startCollector() {
     }).catch(function () { clock = null; }).then(function () { clockBusy = false; });
   }
   function record(type, fields) {
-    if (stopped || setupBlocked() || !ownScope() || TYPES.indexOf(type) < 0) return;
+    if (stopped || !ownScope() || TYPES.indexOf(type) < 0) return;
     fields = fields || {};
     var event = {event_uid: UUID.test(fields.event_uid) ? fields.event_uid : uuid(), event_type: type, page_code: page, context_code: context,
       activity_code: activity, context_ref: contextRef, client_at_ms: Date.now(),
@@ -246,10 +216,6 @@ function startCollector() {
       return response.json().then(function (data) {
         if (data.scope_valid === false || data.collecting === false) { stop(); return; }
         if (response.ok && ownScope()) {
-          deliveryReady = deliveryReady || Array.isArray(data.accepted_event_uids) &&
-            data.accepted_event_uids.some(function (id) {
-              return entry.events.some(function (event) { return event.event_uid === id; });
-            });
           settleEntry(entry.batch_ref, data);
         }
       });
@@ -277,12 +243,10 @@ function startCollector() {
     sending = true;
     return deliver(list[0], false).then(function () {
       sending = false;
-      // A successor page can use acknowledged intervals left by the previous page.
-      if (!keepalive && deliveryReady) sample();
     });
   }
 
-  function insideResearch(node) { return !!(card && node && card.contains(node)); }
+  function insideResearch(node) { return !!(node && node.closest && node.closest("[data-research-exclude],[data-required-device-setup]")); }
   function visible(node) { return node && !node.hidden && node.getClientRects().length > 0; }
   function detectContext() {
     var declared = document.querySelector("[data-research-context]:not([hidden])");
@@ -302,29 +266,17 @@ function startCollector() {
     mediaTick();
     record("context_leave", {detail_code: "finished"});
     context = next; activity = next === "reader" ? code(config.activity_code, CONTEXTS) : next;
-    contextRef = node && nodeContexts.get(node) || uuid(); activeContextNode = node;
+    contextRef = next === config.context_code || next === "reader" && UUID.test(config.book_ref)
+      ? baseRef : (node && nodeContexts.get(node) || uuid());
+    activeContextNode = node;
     if (node) nodeContexts.set(node, contextRef);
     record("context_enter", {detail_code: "started"});
   }
-  function criticalDeferral() {
-    if (document.visibilityState !== "visible") return "hidden_tab";
-    if (visible(document.querySelector("[data-quiz-timer]"))) return "timed_activity";
-    var recorder = document.querySelector("[data-speaking-recorder]");
-    var state = recorder && recorder.getAttribute("data-recorder-state");
-    if (state === "requesting" || state === "recording") return "recording";
-    if (state === "uploading" || Array.from(pendingRequests.values()).some(function (item) { return item.action_code === "upload"; })) return "uploading";
-    var dialogs = document.querySelectorAll("dialog[open], [aria-modal='true']:not([hidden])");
-    for (var i = 0; i < dialogs.length; i += 1) if (dialogs[i] !== card && visible(dialogs[i])) return "blocking_dialog";
-    return null;
-  }
   function closeVisibleInterval() {
-    if (setupBlocked()) { visibleStart = null; return; }
     if (visibleStart === null) return;
     var now = Date.now(), elapsed = now - visibleStart;
     if (elapsed > 0 && elapsed <= 45000) {
       record("visible_interval", {interval_started_at_ms: visibleStart, client_at_ms: now, detail_code: "visible"});
-      observableMs += elapsed;
-      saveSamplingProgress();
     } else if (elapsed > 45000 || elapsed < 0) {
       record("observation_gap", {detail_code: elapsed < 0 ? "clock_unknown" : "background"});
       if (elapsed < 0) clock = null;
@@ -407,7 +359,8 @@ function startCollector() {
   function finishRequest(attempt, detail) {
     var request = pendingRequests.get(attempt);
     if (!request || ["finished", "timeout", "network_unknown", "unknown"].indexOf(detail) < 0) return;
-    record("request_finish", {action_ref: request.action_ref, attempt_ref: attempt, action_code: request.action_code, detail_code: detail});
+    record("request_finish", {action_ref: request.action_ref, attempt_ref: attempt, action_code: request.action_code, detail_code: detail,
+      interval_started_at_ms: request.at});
     pendingRequests.delete(attempt);
   }
   function onClick(event) {
@@ -509,104 +462,25 @@ function startCollector() {
     document.querySelectorAll("audio[data-research-media],video[data-research-media]").forEach(function (node) { mediaInterval(node, Date.now()); });
   }
 
-  function promptUrl(id, action) {
-    return config.prompt_url.replace("PROMPT", encodeURIComponent(id)).replace("ACTION", action);
-  }
-  function sample() {
-    if (stopped || !ownScope() || !deliveryReady || sampleBusy || pendingPrompt || activePrompt || document.visibilityState !== "visible" || observableMs < nextSampleMs) return;
-    // One opportunity after accumulated observed time; never replay missed draws.
-    nextSampleMs = observableMs + 60000; sampleBusy = true; saveSamplingProgress();
-    flush(false).then(function () { return jsonPost(config.sample_url, {client_at_ms: Date.now(), critical_deferral: criticalDeferral()}); })
-      .then(function (data) { if (data.prompt && data.prompt.id) pendingPrompt = data.prompt; })
-      .catch(function () {})
-      .then(function () { sampleBusy = false; considerPrompt(); });
-  }
-  function considerPrompt() {
-    if (!card || stopped || !pendingPrompt || promptBusy || activePrompt || criticalDeferral()) return;
-    var prompt = pendingPrompt; promptBusy = true;
-    jsonPost(promptUrl(prompt.id, "grant"), {client_at_ms: Date.now(), critical_deferral: null})
-      .then(function (data) {
-        if (data.status === "granted" && data.prompt && !criticalDeferral()) {
-          pendingPrompt = null; showPrompt(data.prompt);
-        } else if (data.status !== "deferred") pendingPrompt = null;
-      }).catch(function () {})
-      .then(function () { promptBusy = false; });
-  }
-  function message(name) {
-    var messages = card.querySelector("template");
-    var node = messages && messages.content.querySelector("[data-research-feedback-message='" + name + "']"); return node ? node.textContent : "";
-  }
-  function showPrompt(prompt) {
-    var form = card.querySelector("[data-research-feedback-form]"), submit = card.querySelector("[data-research-feedback-submit]");
-    var skip = card.querySelector("[data-research-feedback-skip]"), status = card.querySelector("[data-research-feedback-status]");
-    var helpGroup = card.querySelector("[data-research-feedback-help-question]");
-    var scrollBody = card.querySelector("[data-research-feedback-body]");
-    var pending = null, waiting = false, renderConfirmed = false;
-    activePrompt = prompt; form.reset(); status.textContent = "";
-    submit.textContent = message("submit"); skip.textContent = message("skip");
-    helpGroup.hidden = prompt.help_question_shown !== true;
-    form.querySelectorAll("input").forEach(function (node) { node.disabled = false; });
-    submit.disabled = true; skip.disabled = true;
-    var focusOrigin = document.activeElement;
-    card.hidden = false;
-    if (scrollBody) scrollBody.scrollTop = 0;
-    // Non-modal: retain the Student's focus and let ordinary platform work continue.
-    // Two animation frames give the visible card one paint opportunity. This
-    // acknowledges reported rendering, never human attention or comprehension.
-    pageScope.requestAnimationFrame(function () { pageScope.requestAnimationFrame(function () {
-      if (card.hidden || document.visibilityState !== "visible") { close(); return; }
-      var renderedBody = Object.assign({client_at_ms: Date.now(), locale: card.lang === "ar" ? "ar" : "en",
-        help_question_shown: !helpGroup.hidden}, clockFields());
-      jsonPost(promptUrl(prompt.id, "render"), renderedBody).then(function (data) {
-        if (data.rendered || data.status === "rendered" || data.recorded) {
-          renderConfirmed = true; skip.disabled = false; onChangeRating();
-          window.dispatchEvent(new Event('aelms:survey-rendered'));
-        } else close();
-      }).catch(function () { status.textContent = message("unavailable"); pageScope.setTimeout(close, 3000); });
-    }); });
-    function close() {
-      var hadFocus = card.contains(document.activeElement);
-      form.removeEventListener("submit", onAnswer); form.removeEventListener("change", onChangeRating);
-      skip.removeEventListener("click", onSkip); card.removeEventListener("keydown", onEscape);
-      card.hidden = true; activePrompt = null;
-      if (hadFocus && focusOrigin && focusOrigin.isConnected && typeof focusOrigin.focus === "function") focusOrigin.focus({preventScroll: true});
+  function bindReaderPages() {
+    if (!UUID.test(config.book_ref) || !window.IntersectionObserver) return;
+    var reader = document.querySelector('[data-student-reader], .worksheet-reader');
+    if (!reader) return;
+    if (!readerObserver) {
+      readerObserver = pageScope.createObserver(IntersectionObserver, guard(function (entries) {
+        if (context !== "reader" || document.visibilityState !== "visible") return;
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var ordinal = Number(entry.target.dataset.bookPage);
+          if (Number.isInteger(ordinal) && ordinal >= 1 && ordinal <= 1000) {
+            record("context_enter", {detail_code: "opened", count: ordinal});
+          }
+        });
+      }), {rootMargin: "-35% 0px -35% 0px"});
     }
-    function onChangeRating() { submit.disabled = !renderConfirmed || waiting || (!pending && !form.querySelector("input[name='research-rating']:checked")); }
-    function freeze() { form.querySelectorAll("input").forEach(function (node) { node.disabled = true; }); }
-    function send(body) {
-      if (!renderConfirmed || waiting) return;
-      if (!pending) pending = body;
-      waiting = true; freeze(); submit.disabled = true; skip.disabled = true;
-      jsonPost(promptUrl(prompt.id, "respond"), pending, true).then(function (data) {
-        waiting = false;
-        if (data.recorded || data.status === "already") {
-          status.textContent = message("recorded"); pageScope.setTimeout(close, pending.skipped ? 0 : 1200);
-        } else if (data.status === "different") {
-          status.textContent = message("kept"); pageScope.setTimeout(close, 2500);
-        } else { status.textContent = message("unavailable"); pageScope.setTimeout(close, 2500); }
-      }).catch(function () {
-        waiting = false; status.textContent = message("failed");
-        submit.textContent = message("retry"); skip.textContent = message("close");
-        submit.disabled = false; skip.disabled = false;
-      });
-    }
-    function onAnswer(event) {
-      event.preventDefault();
-      if (pending) { send(pending); return; }
-      var rating = form.querySelector("input[name='research-rating']:checked"); if (!rating) return;
-      var causes = Array.prototype.map.call(form.querySelectorAll("input[name='research-cause']:checked"), function (node) { return node.value; });
-      var help = helpGroup.hidden ? null : form.querySelector("input[name='research-help']:checked");
-      send({response_ref: uuid(), rating: Number(rating.value), causes: causes,
-        help_requested: help ? help.value === "yes" : null, skipped: false});
-    }
-    function onSkip() {
-      if (waiting) return;
-      if (pending) { close(); return; }
-      send({response_ref: uuid(), skipped: true});
-    }
-    function onEscape(event) { if (event.key === "Escape") onSkip(); }
-    pageScope.listen(form, "submit", onAnswer); pageScope.listen(form, "change", onChangeRating);
-    pageScope.listen(skip, "click", onSkip); pageScope.listen(card, "keydown", onEscape);
+    reader.querySelectorAll("[data-book-page]").forEach(function (node) {
+      if (!readerPages.has(node)) { readerPages.add(node); readerObserver.observe(node); }
+    });
   }
 
   function heartbeat() {
@@ -615,7 +489,7 @@ function startCollector() {
     pendingRequests.forEach(function (request, attempt) {
       if (Date.now() - request.at > 120000) finishRequest(attempt, "timeout");
     });
-    sample(); considerPrompt(); flush(false);
+    flush(false);
   }
   try {
     try {
@@ -624,7 +498,6 @@ function startCollector() {
       if (UUID.test(existingTab)) tabRef = existingTab;
       else window.sessionStorage.setItem(TAB, tabRef);
     } catch (_) { storageAvailable = false; }
-    restoreSamplingProgress();
     writeOutbox(readOutbox().filter(ownEntry));
     declareMeasurementSupport();
     record("context_enter", {detail_code: "started"});
@@ -650,42 +523,42 @@ function startCollector() {
     }));
     pageScope.listen(document, "visibilitychange", guard(function () {
       closeVisibleInterval(); mediaTick();
-      if (document.visibilityState === "visible") { visibleStart = Date.now(); calibrateClock(); considerPrompt(); }
+      if (document.visibilityState === "visible") { visibleStart = Date.now(); calibrateClock(); }
       else { visibleStart = null; record('observation_gap', {detail_code:'background'}); flush(true); }
-    }));
-    pageScope.listen(document, 'aelms:device-setup-state', guard(function () {
-      visibleStart = !setupBlocked() && document.visibilityState === 'visible' ? Date.now() : null;
-      if (!setupBlocked()) declareMeasurementSupport();
     }));
     var leavePage = guard(function () {
       closeVisibleInterval(); mediaTick(); record("context_leave", {detail_code: "finished"}); visibleStart = null; flush(true);
     });
     pageScope.listen(window, 'pagehide', leavePage);
-    pageScope.listen(document, 'aelms:page-leaving', leavePage);
+    pageScope.listen(document, 'aelms:navigation-start', guard(function () {
+      if (navigationRequest) finishRequest(navigationRequest, "unknown");
+      navigationRequest = beginRequest({action_code: "navigate"});
+    }));
+    pageScope.listen(document, 'aelms:page-leaving', guard(function () {
+      if (navigationRequest) finishRequest(navigationRequest, "finished");
+      navigationRequest = null;
+      leavePage();
+    }));
+    pageScope.listen(document, 'aelms:navigation-end', guard(function () {
+      if (navigationRequest) { finishRequest(navigationRequest, "unknown"); navigationRequest = null; flush(true); }
+    }));
     pageScope.listen(window, "pageshow", guard(function (event) {
       if (event.persisted) { visibleStart = Date.now(); record("context_enter", {detail_code: "started"}); calibrateClock(); }
     }));
-    bindMedia(); detectContext(); calibrateClock();
+    bindMedia(); detectContext(); bindReaderPages(); calibrateClock();
     if (window.MutationObserver) {
       var mutationPending = false;
       pageScope.createObserver(MutationObserver, guard(function () {
         if (mutationPending) return; mutationPending = true;
-        pageScope.setTimeout(guard(function () { mutationPending = false; detectContext(); bindMedia(); considerPrompt(); }), 100);
+        pageScope.setTimeout(guard(function () { mutationPending = false; detectContext(); bindMedia(); bindReaderPages(); }), 100);
       })).observe(document.getElementById("workspace-content") || document.body,
         {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "data-research-context", "data-recorder-state"]});
     }
     window.researchCollector = Object.freeze({beginRequest: beginRequest, finishRequest: finishRequest,
       actionFor: function (form) { var action = formActions.get(form); return action ? action.action_ref : null; }});
-    pageScope.setInterval(guard(heartbeat), 30000);
-    pageScope.setInterval(guard(function () { flush(false); }), bounded(policy.flush_ms, 5000, 30000, 15000));
+    pageScope.setInterval(guard(heartbeat), bounded(policy.flush_ms, 5000, 30000, 15000));
     pageScope.setInterval(guard(calibrateClock), 300000);
     pageScope.setTimeout(guard(function () { flush(false); }), 1000);
   } catch (_) { stop(); }
 }());
-}
-if (setupBlocked()) {
-  pageScope.listen(document, 'aelms:device-setup-state', function (event) {
-    if (event.detail.complete) startCollector();
-  });
-} else startCollector();
 });

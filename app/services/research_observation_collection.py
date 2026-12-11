@@ -16,6 +16,7 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models import ResearchSession, now_ms
+from app.models.enums import ResearchSessionEndReason
 from app.models.research_observations import (
     ResearchProtocol as Protocol, ResearchSamplingState as State,
     ResearchSamplingOpportunity as Opportunity, ResearchObservation as Event,
@@ -80,11 +81,14 @@ def prepare_presence(*, user_id, user_public_id, auth_version, configuration_id,
         return None
     session, ref = session_control.resolve_session(chain, session_ref, moment, provenance)
     state = db.session.get(State, session.id)
-    if state is not None and state.release_ref != release_ref:
-        db.session.rollback()
-        return None
+    if state is not None and (state.release_ref != release_ref or state.collection_mode != 'activity_feedback'):
+        session_control.close_session(session, chain.configuration, moment,
+                                      reason=ResearchSessionEndReason.CONFIGURATION_CHANGED.value)
+        session, ref = session_control.resolve_session(
+            chain, session_control.successor_ref(ref), moment, provenance)
+        state = db.session.get(State, session.id)
     if state is None:
-        db.session.add(State(session_id=session.id, release_ref=release_ref,
+        db.session.add(State(session_id=session.id, release_ref=release_ref, collection_mode="activity_feedback",
                              observed_visible_ms=0, next_opportunity_slot=1,
                              next_due_visible_ms=protocol.first_opportunity_seconds * 1000,
                              version=1))
@@ -120,13 +124,13 @@ def _chain(user_id, session_ref, body, proof, provenance, release_ref, *, provis
         return None, None, None, _off(False), session_ref
     session, ref = session_control.resolve_session(chain, session_ref, moment, provenance)
     state = db.session.get(State, session.id)
-    if state is not None and state.release_ref != release_ref:
+    if state is not None and (state.release_ref != release_ref or state.collection_mode != 'activity_feedback'):
         # Deployments must pause/close collection before changing source. Never
         # attribute new observations to an old session release after an unsafe deploy.
         db.session.rollback()
         return None, None, None, _off(), ref
     if state is None:
-        state = State(session_id=session.id, release_ref=release_ref,
+        state = State(session_id=session.id, release_ref=release_ref, collection_mode='activity_feedback',
                       observed_visible_ms=0, next_opportunity_slot=1,
                       next_due_visible_ms=protocol.first_opportunity_seconds * 1000,
                       version=1)
@@ -492,7 +496,7 @@ def record_outcomes(user_id, session_ref, outcomes, provenance, release_ref, hin
         db.session.rollback()
         return session_ref
     if recorded_state is None:
-        db.session.add(State(session_id=session.id, release_ref=release_ref, observed_visible_ms=0,
+        db.session.add(State(session_id=session.id, release_ref=release_ref, collection_mode='activity_feedback', observed_visible_ms=0,
                              next_opportunity_slot=1, next_due_visible_ms=protocol.first_opportunity_seconds * 1000, version=1))
     if db.session.get(Partition, chain.subject.id) is None:
         db.session.add(Partition(subject_id=chain.subject.id, partition_code="unassigned", assignment_reason="pending", version=1))

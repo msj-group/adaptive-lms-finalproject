@@ -1,5 +1,5 @@
 """Authenticated presence for reminders, independent of research collection."""
-from flask import Blueprint, abort, current_app, jsonify, redirect, request, session
+from flask import Blueprint, abort, current_app, jsonify, redirect, request
 from flask_login import current_user
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -16,8 +16,8 @@ def enforce_engagement_body_limits():
         request.max_form_memory_size = 1024
         request.max_form_parts = 2
     elif request.endpoint and request.endpoint.startswith("exit_feedback."):
-        request.max_content_length = 4096
-        request.max_form_memory_size = 4096
+        request.max_content_length = 8192
+        request.max_form_memory_size = 8192
         request.max_form_parts = 16
 
 
@@ -41,8 +41,7 @@ def presence():
             or body.get("visit") is not None and (not isinstance(body["visit"], str) or len(body["visit"]) > 40)):
         return jsonify(error="Invalid presence update."), 400
     try:
-        return jsonify(reminders.pulse(current_user.id, current_user.auth_version, body,
-                                      session.get("research_session_ref")))
+        return jsonify(reminders.pulse(current_user.id, current_user.auth_version, body))
     except SQLAlchemyError as error:
         db.session.rollback()
         current_app.logger.warning("Reminder presence unavailable type=%s", type(error).__name__)
@@ -57,6 +56,9 @@ def open_reminder(public_id):
     row = db.session.query(Notification.target_path).filter_by(
         public_id=public_id, recipient_id=current_user.id, kind="engagement_reminder").first()
     target = validate_notification_target(current_user.role, row.target_path) if row else None
+    from app.services.reminder_settings import activity_feedback_ref, is_survey_target
+    if target and is_survey_target(target) and not activity_feedback_ref(target):
+        abort(410)
     if not target:
         abort(404)
     # GET redirects only. The destination rechecks current domain authorization.

@@ -12,7 +12,8 @@ application-wide, path-scoped hook below (a blueprint hook would miss
 Flask's own 404/405, which have no blueprint).
 """
 
-from flask import Blueprint, request
+from flask import Blueprint, abort, redirect, request, url_for
+from flask_login import current_user
 
 research_bp = Blueprint("research", __name__, url_prefix="/research")
 
@@ -20,6 +21,21 @@ research_bp = Blueprint("research", __name__, url_prefix="/research")
 def _is_research_path(path):
     prefix = research_bp.url_prefix
     return path == prefix or path.startswith(prefix + "/")
+
+
+@research_bp.before_request
+def collection_workspace():
+    public = {"research.index", "research.dashboard", "research.login", "research.logout",
+              "research.exports", "research.export_create", "research.export_detail", "research.export_download"}
+    if request.endpoint in public:
+        return None
+    if not current_user.is_authenticated:
+        return redirect(url_for("auth.login", next=request.path))
+    if current_user.role != "researcher":
+        abort(403)
+    if request.method in {"GET", "HEAD"}:
+        return redirect(url_for("research.dashboard"), code=303)
+    abort(410)
 
 
 @research_bp.after_app_request

@@ -71,6 +71,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
 from app.blueprints.collector.hooks import note_outcome
+from app.services.research_activity_feedback import epoch_ms as research_epoch_ms, feedback_destination
 from app.blueprints.student import student_bp
 from app.blueprints.student.routes import private_no_store, private_redirect
 from app.blueprints.student.speaking_forms import SpeakingSubmissionForm
@@ -910,6 +911,8 @@ def speaking_submit(group_public_id, speaking_public_id):
         )
         db.session.add_all([new_submission, upload_log])
         try:
+            db.session.flush()
+            feedback_ref, feedback_title = new_submission.public_id, assignment.title
             db.session.commit()
         except IntegrityError:
             # 1. Roll back FIRST. Everything read before this point is now
@@ -981,7 +984,8 @@ def speaking_submit(group_public_id, speaking_public_id):
         "submitted again.",
         "success",
     )
-    return redirect(receipt_url)
+    return redirect(feedback_destination("speaking", feedback_ref, feedback_title,
+                                         "submitted", research_epoch_ms(now_utc), receipt_url), code=303)
 
 
 # ======================================================================

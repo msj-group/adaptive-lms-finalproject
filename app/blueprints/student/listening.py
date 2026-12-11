@@ -76,6 +76,7 @@ from itsdangerous import BadSignature
 from sqlalchemy.exc import IntegrityError
 
 from app.blueprints.collector.hooks import note_outcome
+from app.services.research_activity_feedback import epoch_ms as research_epoch_ms, feedback_destination
 from app.blueprints.student import student_bp
 from app.blueprints.student.quizzes import (
     _STALE_MESSAGE,
@@ -1125,6 +1126,13 @@ def listening_result(group_public_id, listening_public_id, attempt_public_id):
                 group_public_id, listening_public_id, attempt_public_id, first
             )
         )
+
+    result_path = _result_url(group_public_id, listening_public_id, attempt_public_id)
+    feedback_path = feedback_destination("listening", attempt.public_id, quiz.title, attempt.status,
+                                         research_epoch_ms(attempt.submitted_at or attempt.deadline_at),
+                                         result_path)
+    if feedback_path != result_path:
+        return redirect(feedback_path, code=303)
 
     tz_name = _tz_name()
     return private_no_store(

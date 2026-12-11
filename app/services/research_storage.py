@@ -15,7 +15,7 @@ TABLES = ("research_subjects", "research_subject_links", "research_configuration
     "research_data_gaps", "research_configuration_sequence", "research_v2_protocols", "research_v2_sampling_state",
     "research_v2_sampling_opportunities", "research_v2_events", "research_v2_prompts", "research_v2_feature_memberships",
     "research_v2_delivery_receipts", "research_v2_evaluation_partitions", "research_quality_runs",
-    "research_quality_reports", "research_quality_incidents", "research_post_session_feedback", "research_post_session_windows")
+    "research_quality_reports", "research_quality_incidents", "research_post_session_feedback", "research_post_session_windows", "research_activity_feedback")
 
 
 def _researcher(actor_id):

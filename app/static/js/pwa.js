@@ -10,10 +10,13 @@
   let installOpener = null;
   let relatedInstalled = false;
   let checkingRelated = false;
+  const fullscreen = matchMedia('(display-mode: fullscreen)');
+  const fullscreenAtLaunch = fullscreen.matches;
   const confirmedKey = 'aelms.install-confirmed.v1';
   try { installationConfirmed = localStorage.getItem(confirmedKey) === '1'; } catch (_) { /* Optional evidence only. */ }
   function status() {
-    return {installed:standalone() || installationConfirmed || relatedInstalled,
+    return {installed:runningApp() || installationConfirmed || relatedInstalled,
+      running:runningApp(),
       canPrompt:!!promptEvent, checking:checkingRelated, busy:prompting};
   }
   async function checkInstallation() {
@@ -35,12 +38,13 @@
     const color = getComputedStyle(document.body).backgroundColor;
     if (meta && color && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') meta.content = color;
   }
-  function standalone() {
-    return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+  function runningApp() {
+    return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
+      || fullscreenAtLaunch && fullscreen.matches && !document.fullscreenElement;
   }
   function refresh() {
     syncSystemColor();
-    if (standalone() && !document.fullscreenElement && !installationConfirmed) {
+    if (runningApp() && !installationConfirmed) {
       installationConfirmed = true;
       try { localStorage.setItem(confirmedKey, '1'); } catch (_) { /* Current-app evidence remains. */ }
     }
@@ -59,7 +63,7 @@
   window.addEventListener('appinstalled', () => {
     promptEvent = null; installationConfirmed = true;
     try { localStorage.setItem(confirmedKey, '1'); } catch (_) { /* Current-session proof remains. */ }
-    document.querySelectorAll('[data-pwa-install]').forEach(button => { button.hidden = true; });
+    refresh();
     closeGuide();
   });
   const display = matchMedia('(display-mode: standalone), (display-mode: fullscreen)');
@@ -108,7 +112,7 @@
     if (!promptEvent || prompting) return false;
     const pending = promptEvent; promptEvent = null;
     prompting = true; refresh();
-    try { await pending.prompt(); await pending.userChoice; return true; }
+    try { await pending.prompt(); return (await pending.userChoice)?.outcome === 'accepted'; }
     finally { prompting = false; refresh(); }
   }
   document.addEventListener('click', async event => {

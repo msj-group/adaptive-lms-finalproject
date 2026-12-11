@@ -21,7 +21,7 @@ from flask import (
 from flask_login import current_user
 
 from app.blueprints.research import research_bp
-from app.blueprints.research.forms import ExportForm
+from flask_wtf import FlaskForm
 from app.models import UserRole
 from app.security.decorators import roles_required
 from app.services import research_exports as exporter
@@ -38,48 +38,20 @@ def _provenance():
     return current_app.config["RESEARCH_DATA_PROVENANCE"]
 
 
-def _form():
-    form = ExportForm()
-    from app.services.research_export_groups import group_choices
-    form.groups.choices = group_choices()
-    form.configuration.choices = [("", "Select collection settings")] + [
-        (row.public_id, f"Settings #{row.version_number} — {row.label}")
-        for row in queries.configuration_choices()
-    ]
-    if request.method == "GET":
-        active = queries.active_configuration()
-        if active:
-            form.configuration.data = active.public_id
-    return form
-
-
 @research_bp.route("/exports", methods=["GET", "POST"])
 @research_bp.route("/exports/new", methods=["GET", "POST"], endpoint="export_create")
 @roles_required(_RESEARCHER)
 def exports():
     if request.endpoint == "research.export_create" and request.method == "GET":
         return redirect(url_for("research.exports"), code=303)
-    form = _form()
-    if request.method == "POST":
-        if form.validate_on_submit():
-            status, public_id = exporter.create_export(
-                current_user.id, form.configuration.data or None, form.period_from.data,
-                form.period_to.data, _tz_name(), group_public_ids=form.groups.data)
-            if status == exporter.CREATED:
-                flash("Export created.", "success")
-                return redirect(url_for("research.export_detail", export_public_id=public_id))
-            flash({
-            exporter.BAD_PERIOD: "Check the period: the end date is before the start date.",
-            exporter.TOO_LARGE: "This export is larger than the supported bound. Narrow "
-                                "the period or select specific collection settings.",
-            exporter.UNAUTHORIZED: "Your account can no longer create exports.",
-            exporter.CLOCK_AHEAD: "Some saved research data carries a time later than "
-                                  "this server's clock, so nothing was exported. Try "
-                                  "again in a minute, and check the server clocks if "
-                                  "this repeats.",
-            }.get(status, "The export could not be created. Nothing was written."), "danger")
-        else:
-            flash("Check the export filters.", "warning")
+    form = FlaskForm()
+    active = queries.active_configuration()
+    if request.method == "POST" and form.validate_on_submit() and active:
+        status, public_id = exporter.create_export(current_user.id, active.public_id, None,
+                                                    None, _tz_name(), activity_only=True)
+        if status == exporter.CREATED:
+            return redirect(url_for("research.export_detail", export_public_id=public_id), code=303)
+        flash("The export could not be created.", "warning")
     provenance = _provenance()
     rows, total, page = queries.exports_page(
         queries.normalize_page(request.args.get("page")), provenance)
@@ -88,7 +60,7 @@ def exports():
     return render_template(
         "research/exports/list.html",
         active_nav="exports",
-        form=form,
+        form=form, active=active,
         rows=rows,
         tz_name=_tz_name(),
         provenance=provenance,

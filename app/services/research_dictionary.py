@@ -183,7 +183,9 @@ def validate_client_event(raw):
         if not is_integer(count, 1, 1000):
             return None
     elif count is not None:
-        return None
+        if not (kind == "context_enter" and raw["context_code"] == "reader"
+                and detail == "opened" and is_integer(count, 1, 1000)):
+            return None
     start = raw.get("interval_started_at_ms")
     if kind in ("visible_interval", "media_interval") and start is None:
         return None

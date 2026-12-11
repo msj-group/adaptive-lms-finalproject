@@ -214,6 +214,7 @@ class ResearchSamplingState(db.Model):
         "research_v2_sampling_state", db.metadata,
         _fk("session_id", "research_sessions.id", primary_key=True),
         _code("release_ref", 64),
+        sa.Column("collection_mode", sa.String(20), nullable=False, server_default="legacy_sampling"),
         sa.Column("observed_visible_ms", sa.BigInteger(), nullable=False),
         sa.Column("next_opportunity_slot", sa.Integer(), nullable=False),
         sa.Column("next_due_visible_ms", sa.BigInteger(), nullable=False),

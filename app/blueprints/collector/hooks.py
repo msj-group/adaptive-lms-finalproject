@@ -1,14 +1,8 @@
 """Request-level glue between the LMS and the research collector
 (Phase 6 replacement).
 
-- :func:`collector_view` -- what the shared portal layout needs to run the
-  collector in the background, and to hold the optional feedback question,
-  on every Student page of an eligible Student, or ``None``. The eligibility
-  preview is memoised per request, and it **fails closed**: any error means
-  "render nothing", never a broken page. It renders no visible research
-  notice or indicator of any kind; collection prepares server presence
-  in an isolated transaction before signing its scope. The only Student-facing
-  research element is the feedback question itself, shown only when sampled.
+- The shared student layout prepares passive collection and presents any
+  completed-experience question scoped to that student.
 - :func:`note_outcome` -- a Student route states a server-confirmed outcome.
   It only appends to a per-request list: no query, no write, nothing that can
   fail an academic operation.
@@ -27,7 +21,7 @@ from app.services.research_storage_contract import COLLECTION_SCHEMA
 from flask import current_app, g, request, session, url_for
 from flask_wtf.csrf import generate_csrf
 
-from app.models import CAUSE_COLUMNS, RATING_ANCHORS, User, UserRole
+from app.models import User, UserRole
 from app.services import research_collection as collection
 from app.services.research_event_dictionary import (
     EVENT_SPECS,
@@ -40,7 +34,7 @@ from app.services.research_scope import collection_context
 SESSION_REF_KEY = "research_session_ref"
 
 # Transport latency only; heartbeat, sampling windows and policy are unchanged.
-FLUSH_MS = 5_000
+FLUSH_MS = 15_000
 MAX_NOTED_OUTCOMES = 5
 
 _STUDENT = UserRole.STUDENT.value
@@ -113,7 +107,7 @@ def _prepare_collection_presence(context):
     return ref
 
 
-def collector_view(progress_position=None, progress_total=None):
+def collector_view(book_title=None):
     """Template values for the collector on this page, or ``None``."""
     from app.security.account_preview import is_preview_request
 
@@ -132,6 +126,7 @@ def collector_view(progress_position=None, progress_total=None):
         if context.event_schema_version == COLLECTION_SCHEMA:
             if not current_app.config.get("RESEARCH_COLLECTION_ENABLED", False):
                 return None
+            from app.services.research_activity_feedback import activity_context, inline_context_feedback, opaque_ref
             from app.services.research_pages import page_code
             from app.services.research_delivery_scope import issue_collection_scope
             from app.i18n import ui_language
@@ -148,17 +143,25 @@ def collector_view(progress_position=None, progress_total=None):
             if request.endpoint == 'notifications.inbox' and request.args.get('device_launch'):
                 from app.services.device_push import device_launch_ref
                 launch_ref = device_launch_ref(request.args['device_launch'], user)
-            return {"collecting": True, "anchors": RATING_ANCHORS, "causes": CAUSE_COLUMNS,
+            args = request.view_args or {}
+            activity_ref = activity_context(context.user_public_id, code, args)
+            book_ref = None
+            if code in {"reader", "lesson"} and (args.get("lesson_public_id") or args.get("material_public_id")):
+                book_ref = opaque_ref("reader-context-v1", context.user_public_id,
+                                      code, args.get("lesson_public_id"), args.get("material_public_id"))
+            base_ref = activity_ref or book_ref or opaque_ref("page-context-v1", context.user_public_id, code)
+            feedback = inline_context_feedback(ref, code, base_ref, book_title)
+            return {"collecting": True, "feedback": feedback,
                     "config": {"schema_version": context.event_schema_version,
                         "scope_token": issue_collection_scope(current_app.config["SECRET_KEY"],
                             context.user_public_id, context.auth_version, context.configuration_public_id,
                             context.configuration_version, session[SESSION_REF_KEY]),
                         "page_code": code, "context_code": code, "activity_code": code,
                         "device_launch_ref": launch_ref,
+                        "activity_ref": base_ref, "book_ref": book_ref,
                         "locale": ui_language(), "csrf": generate_csrf(),
-                        "batch_url": url_for("collector.events"), "sample_url": url_for("collector.sample"),
+                        "batch_url": url_for("collector.events"),
                         "clock_url": url_for("collector.clock"),
-                        "prompt_url": url_for("collector.prompt_action", prompt_ref="PROMPT", action="ACTION"),
                         "policy": {"batch_size": 30, "max_buffer": 200, "flush_ms": FLUSH_MS}}}
         return None
     except Exception:

@@ -24,7 +24,8 @@ from app.models.research_post_session_feedback import ResearchPostSessionFeedbac
 from app.models.research_post_session_window import ResearchPostSessionWindow as PostWindow
 
 
-def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, group_public_ids=None):
+def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, group_public_ids=None,
+                 *, activity_only=False):
     from app.services.research_exports import _bounds, _csv, ExportTooLarge, ClockAhead
     from app.services.research_scope import export_session_provenances
     provenance = current_app.config["RESEARCH_DATA_PROVENANCE"]
@@ -42,6 +43,8 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
         ResearchSession.provenance.in_(export_session_provenances(provenance)),
         Partition.partition_code.in_(("development", "prospective_monitor")))
     query = query.filter(ResearchSubject.provenance == "study", group_condition(selected_groups))
+    if activity_only:
+        query = query.filter(State.collection_mode == "activity_feedback")
     if lower is not None:
         query = query.filter(ResearchSession.started_at_ms >= lower)
     if upper is not None:
@@ -168,6 +171,15 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
         "post_session_training_label_eligible", "post_session_moderate_or_higher_label", "observed_ms", "training_target_version"], post_labels)
     add("post_session_features.csv", ["feedback_ref", "subject_code", "analysis_partition", "release_ref", "cutoff_ms", "frozen_at_ms", "feature_version", "feature_payload_json"],post_features)
     add("post_session_membership.csv", ["feedback_ref", "event_uid"],post_membership)
+    if activity_only:
+        from app.services.research_activity_exports import add_activity_exports
+        activity_counts, notes = add_activity_exports(add, events, session_map, cutoff_ms,
+                                                       protocol.maximum_clock_uncertainty_ms)
+        files["activity_feedback_notes.json"] = json.dumps(notes, ensure_ascii=False).encode("utf-8")
+        old_prefixes = ("opportunities.csv", "labels.csv", "features.csv", "membership.csv",
+                        "context_features.csv", "assistance_preferences.csv", "post_session_")
+        files = {name: data for name, data in files.items() if not name.startswith(old_prefixes)}
+        dictionary = [row for row in dictionary if row[0] in files]
     files["data_dictionary.csv"] = _csv(["file", "column", "description"], dictionary)
     expiry = min((s.last_seen_at_ms + configuration.retention_days * 86400000 for s, *_ in sessions), default=cutoff_ms + configuration.retention_days * 86400000)
     counts = {"subjects": len({code for _, code, *_ in sessions}), "sessions": len(sessions), "events": len(events),
@@ -227,6 +239,16 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
         "question": "In the two minutes before this question was sent, how frustrated did you feel on this platform?",
         "limitations": ["Viewport class is not physical device identity.", "Browser delivery/render reports do not prove attention.", "Actual device and data-quality verification remains required."],
         "files": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}}
+    if activity_only:
+        from app.services.research_activity_exports import CONTRACT
+        counts.update(activity_counts)
+        manifest["counts"].update(activity_counts)
+        for key in ("post_session_feedback_contract", "question", "render_timing_semantics",
+                    "primary_label_mapping", "time_contract", "missing_label_rule",
+                    "assistance_contract", "protocol_policy", "configuration_policy"):
+            manifest.pop(key)
+        manifest.update(collection_instrumentation_revision="activity-feedback.v1",
+                        protocol_version="activity-feedback.v1", activity_contract=CONTRACT)
     raw_manifest = json.dumps(manifest, sort_keys=True, indent=2, ensure_ascii=True).encode("utf-8")
     files["manifest.json"] = raw_manifest
     buffer = io.BytesIO()

@@ -1,0 +1,32 @@
+<section class="ds-section ds-section--card activity-research-feedback" lang="ar" dir="rtl" data-research-exclude>
+  {% if request.endpoint != 'exit_feedback.activity' %}<h2>تقييم التجربة</h2>{% endif %}
+  <form method="post" action="{{ url_for('exit_feedback.activity', public_id=feedback.attempt_ref) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>
+        {%- if feedback.kind == 'assignment' -%}كيف كان شعورك وأنت تحل واجب «{{ feedback.title }}» وتسليمه؟
+        {%- elif feedback.kind == 'quiz' -%}كيف كان شعورك وأنت تجيب عن أسئلة اختبار «{{ feedback.title }}»؟
+        {%- elif feedback.kind == 'listening' -%}كيف كان شعورك وأنت تستمع إلى المقطع الصوتي في نشاط «{{ feedback.title }}»؟
+        {%- elif feedback.kind == 'speaking' -%}كيف كان شعورك وأنت تسجّل إجابتك في نشاط «{{ feedback.title }}»؟
+        {%- elif feedback.kind == 'navigation' -%}كيف كان شعورك وأنت تتنقّل للوصول إلى قسم «{{ feedback.title }}»؟
+        {%- elif feedback.kind == 'reading' -%}كيف كان شعورك وأنت تقرأ صفحات «{{ feedback.title }}»؟
+        {%- elif feedback.kind == 'messaging' -%}كيف كان شعورك وأنت ترسل رسالتك؟
+        {%- endif -%}
+      </legend>
+      <div class="activity-research-options">
+        {% for rating, label in [(5, 'إحباط شديد جدًا'), (4, 'إحباط كبير'), (3, 'إحباط متوسط'), (2, 'إحباط قليل'), (1, 'لم أشعر بالإحباط')] %}
+        <label class="activity-research-choice" data-rating="{{ rating }}">
+          <input type="radio" name="rating" value="{{ rating }}" required>
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="field activity-research-note">
+      <label for="activity-feedback-note">ملاحظة اختيارية</label>
+      <textarea class="field__input" id="activity-feedback-note" name="note" rows="3" maxlength="500" dir="auto"
+                placeholder="أضف ما تودّ قوله عن تجربتك"></textarea>
+    </div>
+    <button class="btn btn--primary activity-research-submit" type="submit">تم</button>
+  </form>
+</section>

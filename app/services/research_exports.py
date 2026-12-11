@@ -132,7 +132,8 @@ def selection_summary(configuration_public_id, period_from, period_to, tz_name, 
         scope, scope.c.id == ResearchSamplingOpportunity.session_id)).scalar()
     return {"sessions": int(sessions), "subjects": int(subjects), "events": int(events), "prompts": int(prompts)}
 
-def create_export(actor_id, configuration_public_id, period_from, period_to, tz_name, group_public_ids=None):
+def create_export(actor_id, configuration_public_id, period_from, period_to, tz_name, group_public_ids=None,
+                  *, activity_only=False):
     """Build one read snapshot, then recheck authorization/retention under locks."""
     if period_from and period_to and period_to < period_from:
         return BAD_PERIOD, None
@@ -149,7 +150,7 @@ def create_export(actor_id, configuration_public_id, period_from, period_to, tz_
     try:
         from app.services.research_dataset_exports import build_export
         data, manifest, counts, digest = build_export(configuration_id, period_from, period_to, cutoff, tz_name,
-            group_public_ids=group_public_ids)
+            group_public_ids=group_public_ids, activity_only=activity_only)
     except ExportTooLarge:
         db.session.rollback()
         return TOO_LARGE, None

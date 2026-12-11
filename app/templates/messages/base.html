@@ -9,7 +9,7 @@
   {% endif %}
   <p class="ac-status" data-communication-status role="status" hidden></p>
   <div class="ac-recovery" data-communication-recovery hidden><button type="button" class="btn btn--secondary" data-communication-retry>Retry</button><a class="btn btn--secondary" data-communication-fallback>View conversation</a></div>
-  <div data-communication-content data-message-sent="{{ 'true' if message_send_confirmed|default(false) else 'false' }}" data-message-blocked="{{ 'true' if message_send_blocked|default(false) else 'false' }}" data-message-view="{{ 'thread' if thread is defined else mode if mode is defined else 'inbox' }}" data-thread-id="{{ thread.public_id if thread is defined else '' }}" data-person-id="{{ recipient.public_id if recipient is defined else '' }}">{% block message_content %}{% endblock %}</div>
+  <div data-communication-content data-message-sent="{{ 'true' if message_send_confirmed|default(false) else 'false' }}" data-message-blocked="{{ 'true' if message_send_blocked|default(false) else 'false' }}" data-message-view="{{ 'thread' if thread is defined else mode if mode is defined else 'inbox' }}" data-thread-id="{{ thread.public_id if thread is defined else '' }}" data-person-id="{{ recipient.public_id if recipient is defined else '' }}">{% if research and research.feedback %}{% with feedback=research.feedback %}{% include 'student/_activity_feedback_form.html' %}{% endwith %}{% endif %}{% block message_content %}{% endblock %}</div>
 </div>
 {% endblock %}
 {% block research_content %}{{ self.portal_content() }}{% endblock %}

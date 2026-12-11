@@ -1,0 +1,28 @@
+<!doctype html>
+<html class="worksheet-embed-doc" lang="{{ ui_language() }}" dir="{{ 'rtl' if ui_language() == 'ar' else 'ltr' }}" data-theme="{{ ui_theme() }}"{% if g.preview_exit_url %} data-account-preview{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ worksheet.title }}</title>
+  <script src="{{ url_for('static', filename='js/page_scope.js', v='app-1') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='worksheet-notes-1') }}">
+  <script src="{{ url_for('static', filename='js/book_notes.js', v='worksheet-notes-1') }}" defer></script>
+</head>
+<body class="worksheet-embed">
+  {% import 'curriculum/_book_notes.html' as notes with context %}
+  <main class="cb-reader worksheet-note-reader">
+    {{ notes.toolbar(inline=true) }}
+    <div class="worksheet-note-pages">
+      {% for width, height in pages %}
+      <figure class="ce-sheet" data-sheet="{{ loop.index }}">
+        <img src="{{ url_for('student.material_worksheet_page', page_number=loop.index, **page_args) }}"
+             alt="{{ _('Course PDF page %(page)s', page=loop.index) }}" width="{{ width }}" height="{{ height }}"
+             loading="{{ 'eager' if loop.first else 'lazy' }}" decoding="async" draggable="false">
+      </figure>
+      {% endfor %}
+    </div>
+  </main>
+</body>
+</html>
