@@ -9,9 +9,11 @@
   </header>
   <div class="worksheet-reader__pages">
     {% for width, height in pages %}
-    <img src="{{ url_for('student.material_worksheet_page', page_number=loop.index, **page_args) }}"
-         alt="{{ _('Course PDF page %(page)s', page=loop.index) }}" width="{{ width }}" height="{{ height }}"
-         loading="{{ 'eager' if loop.first else 'lazy' }}" decoding="async" draggable="false">
+    <figure class="worksheet-reader__sheet" data-worksheet-sheet>
+      <img src="{{ url_for('student.material_worksheet_page', page_number=loop.index, **page_args) }}"
+           alt="{{ _('Course PDF page %(page)s', page=loop.index) }}" width="{{ width }}" height="{{ height }}"
+           loading="{{ 'eager' if loop.first else 'lazy' }}" decoding="async" draggable="false">
+    </figure>
     {% endfor %}
   </div>
 </section>

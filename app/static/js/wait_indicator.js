@@ -2,15 +2,17 @@
 (() => {
   "use strict";
   const busySelector = '[aria-busy="true"]:not(.workspace-mobile-nav *), [data-recorder-state="uploading"]';
-  const pageImage = '[data-pdf-viewer] .ce-sheet > img, [data-worksheet-sheet] > img';
-  const pendingFiles = new Set();
+  const pageImage = '[data-pdf-viewer] .ce-sheet > img, .cb-reader .ce-sheet > img, [data-worksheet-sheet] > img';
+  const readerPages = '.sf-reader [data-pdf-viewer], .cb-reader .ce-pages, .worksheet-reader__pages';
+  const pendingImages = new Set();
+  const regionWaits = new Map();
   const observedImages = new WeakSet();
   const visibleImages = new WeakSet();
   const topLayer = [
     CSS.supports('selector(:modal)') && 'dialog:modal',
     CSS.supports('selector(:popover-open)') && ':popover-open',
   ].filter(Boolean).join(',');
-  let overlay, frame, delay, nativeTimer, destination, navigating;
+  let overlay, frame, delay, nativeTimer, destination, navigationBody;
   let nativeSource, hasBusyControls;
 
   function visible(node) {
@@ -20,19 +22,53 @@
       box.top < innerHeight && box.left < innerWidth && getComputedStyle(node).visibility === "visible";
   }
 
+  function syncRegionWaits(regions, template) {
+    for (const [region, wait] of regionWaits) {
+      if (regions.has(region)) continue;
+      clearTimeout(wait.timer);
+      wait.indicator?.remove();
+      regionWaits.delete(region);
+    }
+    for (const region of regions) {
+      if (regionWaits.has(region)) continue;
+      const wait = {};
+      regionWaits.set(region, wait);
+      wait.timer = setTimeout(() => {
+        if (!region.isConnected) return;
+        const indicator = template.content.firstElementChild.cloneNode(true);
+        indicator.classList.add('app-wait--region');
+        indicator.querySelector('[role=status]').textContent = template.dataset.label;
+        indicator.hidden = false;
+        wait.indicator = indicator;
+        region.append(indicator);
+      }, 150);
+    }
+  }
+
   function update() {
     frame = 0;
     const template = document.querySelector('[data-app-wait-template]');
     if (!template) return;
     const controls = document.querySelectorAll(busySelector);
     hasBusyControls = controls.length > 0;
-    const busy = Array.from(controls).filter(node =>
-      node !== nativeSource && !node.querySelector('.workspace-submitting') && visible(node));
-    const files = Array.from(pendingFiles).filter(visible);
-    const inTopLayer = topLayer && [...busy, ...files].find(node => node.closest(topLayer));
+    const regions = new Set();
+    for (const image of pendingImages) {
+      const sheet = image.closest('[data-worksheet-sheet], .ce-sheet');
+      if (sheet && visible(image)) regions.add(sheet);
+    }
+    const busy = Array.from(controls).filter(node => {
+      if (node === nativeSource || node.closest('[data-course-media], audio, video') ||
+          node.querySelector('.workspace-submitting') || !visible(node)) return false;
+      const worksheet = node.closest('[data-player-worksheet]');
+      if (worksheet) regions.add(worksheet);
+      return !worksheet;
+    });
+    syncRegionWaits(regions, template);
+    const navigating = navigationBody && (navigationBody === document.body || !document.querySelector(readerPages));
+    const inTopLayer = topLayer && busy.find(node => node.closest(topLayer));
     const source = (navigating && destination?.isConnected && destination) ||
       (nativeTimer && nativeSource?.isConnected && nativeSource) ||
-      inTopLayer || busy[0] || files[0];
+      inTopLayer || busy[0];
     if (!navigating && !nativeTimer && !source) {
       clearTimeout(delay);
       delay = 0;
@@ -66,7 +102,7 @@
   }
 
   function startNative(source, url) {
-    if (navigating || url.origin !== location.origin ||
+    if (navigationBody || url.origin !== location.origin ||
         /\.(pdf|csv|zip|mp3|mp4|wav|webm|xlsx|docx)$/i.test(url.pathname) ||
         /\/(download|file|audio|photo|stream)(\/|$)/.test(url.pathname)) return;
     clearTimeout(nativeTimer);
@@ -76,12 +112,12 @@
   }
 
   document.addEventListener('aelms:navigation-start', event => {
-    navigating = true;
+    navigationBody = document.body;
     destination = event.detail?.source;
     finishNative();
   });
   document.addEventListener('aelms:navigation-end', () => {
-    navigating = false;
+    navigationBody = null;
     destination = null;
     schedule();
   });
@@ -104,16 +140,16 @@
     });
   });
   window.addEventListener('pageshow', event => {
-    if (!navigating || event.persisted) {
+    if (!navigationBody || event.persisted) {
       nativeSource = null;
       finishNative();
     }
   });
 
-  // Wait on requested playback and visible book pages, without reacting to preloads.
-  function trackFile(file, pending) {
-    if (pending) pendingFiles.add(file);
-    else pendingFiles.delete(file);
+  function trackImage(image, pending) {
+    if (pendingImages.has(image) === pending) return;
+    if (pending) pendingImages.add(image);
+    else pendingImages.delete(image);
     schedule();
   }
   const images = window.IntersectionObserver && new IntersectionObserver(entries => {
@@ -121,7 +157,7 @@
       const image = entry.target;
       if (entry.isIntersecting) visibleImages.add(image);
       else visibleImages.delete(image);
-      trackFile(image, entry.isIntersecting && image.hasAttribute('src') && !image.complete);
+      trackImage(image, entry.isIntersecting && image.hasAttribute('src') && !image.complete);
     }
   }, {threshold: .15});
   function observeImages(root) {
@@ -133,27 +169,23 @@
       images.observe(image);
     }
   }
-  for (const event of ['play', 'waiting', 'playing', 'canplay', 'pause', 'ended', 'emptied', 'abort', 'load', 'error']) {
+  for (const event of ['load', 'error']) {
     document.addEventListener(event, ({target}) => {
-      if (target instanceof HTMLMediaElement) {
-        trackFile(target, !target.paused && (event === 'waiting' || (event === 'play' && target.readyState < 3)));
-      } else if (target instanceof HTMLImageElement && (event === 'load' || event === 'error')) {
-        if (pendingFiles.has(target)) trackFile(target, false);
-      }
+      if (pendingImages.has(target)) trackImage(target, false);
     }, true);
   }
 
   new MutationObserver(records => {
     for (const record of records) {
       if (record.attributeName === 'src' && visibleImages.has(record.target)) {
-        trackFile(record.target, record.target.hasAttribute('src') && !record.target.complete);
+        trackImage(record.target, record.target.hasAttribute('src') && !record.target.complete);
       }
       for (const node of record.addedNodes) {
         if (node.nodeType === Node.ELEMENT_NODE && node !== overlay) observeImages(node);
       }
       for (const node of record.removedNodes) {
         if (node.nodeType !== Node.ELEMENT_NODE || node.isConnected) continue;
-        for (const file of pendingFiles) if (node.contains(file)) pendingFiles.delete(file);
+        for (const image of pendingImages) if (node.contains(image)) pendingImages.delete(image);
         if (images) {
           const removedImages = node.matches(pageImage) ? [node] : node.querySelectorAll('img');
           for (const image of removedImages) {
@@ -170,7 +202,7 @@
     attributeFilter: ['aria-busy', 'data-recorder-state', 'hidden', 'open', 'src'],
   });
   function layoutChanged() {
-    if (hasBusyControls || pendingFiles.size || navigating || nativeTimer) schedule();
+    if (hasBusyControls || pendingImages.size || navigationBody || nativeTimer) schedule();
   }
   window.addEventListener('resize', layoutChanged);
   window.addEventListener('scroll', layoutChanged, {capture:true, passive:true});

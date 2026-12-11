@@ -4,6 +4,15 @@
   background:color-mix(in srgb,var(--st-glass,var(--ui-page,#f5f8fb)) 22%,transparent);
   -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
 }
+:where(.ce-sheet,[data-player-worksheet],[data-worksheet-sheet]):has(> .app-wait--region) {
+  position:relative;
+}
+.worksheet-reader__pages > .worksheet-reader__sheet { margin:0; }
+.app-wait--region:not([hidden]) {
+  position:absolute; z-index:4; background:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.app-wait--region .app-wait__emblem { scale:.72; }
 .app-wait__emblem {
   width:64px; height:64px; display:grid; place-items:center; isolation:isolate;
   animation:yc-mobile-logo-in 420ms cubic-bezier(.16,.8,.24,1) both;
@@ -11,7 +20,10 @@
 .app-wait__emblem img,.app-wait__emblem::before,.app-wait__emblem::after {
   width:56px; height:56px; grid-area:1/1;
 }
-.app-wait__emblem img { display:block; object-fit:contain; }
+.app-wait .app-wait__emblem img {
+  display:block; width:56px; height:56px; object-fit:contain;
+  border:0; border-radius:0; background:none;
+}
 .app-wait__emblem::before,.app-wait__emblem::after {
   content:""; z-index:-1; mask:url('../pwa/icon-clear-180.png') center/contain no-repeat;
   background:#31c9e6; animation:yc-mobile-logo-ink 820ms ease-in-out infinite;
