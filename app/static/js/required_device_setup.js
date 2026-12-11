@@ -135,7 +135,6 @@
       let guide = '', title, description, status = '', button = 'check';
       action = 'recheck';
       const waiting = inApp && !push.checked && push.message === 'Checking this device…';
-      const canInstall = app.canPrompt && p.guide !== 'ios-other' && p.browser !== 'in_app';
       if (!inApp) {
         title = app.installed && student ? 'open_title' : 'install_title';
         description = app.installed && student ? 'open_description' : 'install_description';
@@ -143,9 +142,12 @@
           description = 'secure_description';
         } else if (app.installed && student) {
           status = 'return_icon';
+        } else if (app.canPrompt || app.busy) {
+          action = 'install';
+          button = 'install';
+          description = 'install_direct_description';
         } else {
           guide = p.guide;
-          if (canInstall) { action = 'install'; button = 'install'; }
         }
       } else if (!push.supported) {
         title = 'unsupported_title';
@@ -180,7 +182,6 @@
       primary.setAttribute('aria-busy', String(waiting || app.busy || push.busy));
       const copyButton = dialog.querySelector('[data-setup-copy-link]');
       copyButton.hidden = !window.isSecureContext || !(guide.endsWith('-other') || guide.endsWith('-unsupported'));
-      dialog.querySelector('[data-setup-recheck]').hidden = action !== 'install';
       if (!dialog.hasAttribute('open') && document.visibilityState === 'visible') {
         document.querySelectorAll('audio,video').forEach(media => media.pause());
         if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -201,7 +202,7 @@
     if (event.target.id !== 'required-device-setup' || event.target.dataset.complete !== 'true') refresh();
   }, true);
   document.addEventListener('click', event => {
-    const button = event.target.closest('[data-setup-primary],[data-setup-recheck],[data-setup-copy-link]');
+    const button = event.target.closest('[data-setup-primary],[data-setup-copy-link]');
     const dialog = button?.closest('[data-required-device-setup]');
     if (!dialog || button.disabled) return;
     const status = dialog.querySelector('[data-setup-status]');

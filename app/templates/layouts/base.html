@@ -18,7 +18,7 @@
   {% set require_device_setup = config.get('DEVICE_PUSH_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') %}
   {% if require_device_setup %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/required_device_setup.css', v='student-setup-3') }}">
-  <script src="{{ url_for('static', filename='js/required_device_setup.js', v='student-setup-3') }}" data-app-runtime defer></script>
+  <script src="{{ url_for('static', filename='js/required_device_setup.js', v='student-setup-4') }}" data-app-runtime defer></script>
   {% endif %}
   {% else %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/account_preview.css') }}">

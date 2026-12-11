@@ -35,7 +35,6 @@
   <p class="device-setup-status" data-setup-status role="status" aria-live="polite"></p>
   <div class="device-setup-actions">
     <button type="button" class="btn btn--primary" data-setup-primary disabled>تحقّق مجددًا</button>
-    <button type="button" class="btn btn--secondary" data-setup-recheck hidden>تحقّق مجددًا</button>
     <button type="button" class="btn btn--secondary" data-setup-copy-link hidden>نسخ رابط المنصة</button>
   </div>
   <form method="post" action="{{ url_for('auth.logout') }}" class="device-setup-signout">
@@ -44,6 +43,7 @@
   <template data-setup-copy>{% for key,text in {
     'install_title':'ثبّت تطبيق Youth Learn',
     'install_description':'ثبّت التطبيق على هذا الجهاز وافتحه من أيقونته للمتابعة.',
+    'install_direct_description':'بعد التثبيت، افتح Youth Learn من أيقونته للمتابعة.',
     'open_title':'افتح التطبيق المثبّت',
     'open_description':'افتح Youth Learn من أيقونته على هذا الجهاز لإكمال الإعداد.',
     'secure_description':'افتح المنصة عبر اتصال HTTPS موثوق لإتاحة تثبيت التطبيق.',
