@@ -28,7 +28,7 @@
   <meta name="aelms-workspace-scope" content="{{ request.script_root ~ '|' if g.preview_exit_url else '' }}{{ workspace_navigation().scope if current_user.is_authenticated else '' }}">
   <script src="{{ url_for('static', filename='js/page_scope.js', v='app-1') }}" data-app-runtime></script>
   <script src="{{ url_for('static', filename='js/workspace_navigation.js', v='mobile-section-motion-1') }}" data-app-runtime></script>
-  <script src="{{ url_for('static', filename='js/ui_boot.js', v='sidebar-1') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui_boot.js', v='light-default-1') }}"></script>
   {% if not g.preview_exit_url and config.get('ENGAGEMENT_REMINDERS_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') and request.blueprint != 'exit_feedback' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/engagement_reminders.css', v='1') }}">
   <script src="{{ url_for('static', filename='js/engagement_reminders.js', v='student-setup-2') }}" data-presence-url="{{ url_for('engagement.presence') }}" data-logout-path="{{ url_for('auth.logout') }}" data-role="{{ current_user.role }}" data-app-runtime defer></script>

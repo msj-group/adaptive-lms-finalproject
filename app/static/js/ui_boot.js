@@ -5,7 +5,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   "use strict";
   var root = document.documentElement;
   var match = document.cookie.match(/(?:^|;\s*)aelms\.theme=(system|light|dark)(?:;|$)/);
-  var preference = match ? match[1] : "system";
+  var preference = match ? match[1] : "light";
   var dark = window.matchMedia("(prefers-color-scheme: dark)");
   var labelAliases;
   var labelCatalog;

@@ -31,7 +31,7 @@ def ui_language():
 
 def ui_theme():
     value = request.cookies.get(THEME_COOKIE) if has_request_context() else None
-    return value if value in THEMES else "system"
+    return value if value in THEMES else "light"
 
 
 def normalize(text):
