@@ -131,7 +131,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       } finally {
         pageScope.clearTimeout(deadline); pending = false;
         if (!stopped && !pageScope.signal.aborted && !document.hidden)
-          timer = pageScope.setTimeout(poll, Math.min(30000, 3000 * Math.max(1, failures)));
+          timer = pageScope.setTimeout(poll, Math.min(60000, 12000 * Math.max(1, failures)));
       }
     };
     pageScope.listen(document, 'visibilitychange', function () {

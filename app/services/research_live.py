@@ -11,7 +11,7 @@ from sqlalchemy import func
 from app.extensions import db
 from app.i18n import gettext as _
 from app.models import Enrollment, Group, ResearchSession, ResearchSubject, ResearchSubjectLink
-from app.models.research_observations import ResearchEvaluationGroup, ResearchObservation
+from app.models.research_observations import ResearchEvaluationGroup, ResearchObservation, ResearchSamplingState
 from app.services.research_scope import utcnow_naive, within_period
 from app.services.research_workspace_queries import active_configuration
 
@@ -52,9 +52,11 @@ def snapshot(moment):
                   students=[], activities=[], recent_students=[], capped=False, active_seconds=ACTIVE_MS // 1000)
     if config is None:
         return result
+    current_sessions = ResearchSession.id.in_(db.select(ResearchSamplingState.session_id).where(
+        ResearchSamplingState.collection_mode == "activity_feedback"))
     latest = db.session.query(ResearchSession.subject_id.label('subject_id'),
         func.max(ResearchSession.last_seen_at_ms).label('last_seen')).filter(
-            ResearchSession.configuration_id == config.id,
+            ResearchSession.configuration_id == config.id, current_sessions,
             ResearchSession.provenance == 'study', ResearchSession.ended_at_ms.is_(None),
             ResearchSession.last_seen_at_ms >= moment - ACTIVE_MS).group_by(
                 ResearchSession.subject_id).subquery()
@@ -69,7 +71,7 @@ def snapshot(moment):
     retention_floor = moment - config.retention_days * 86400000
     recent = db.session.query(ResearchSession.subject_id.label('subject_id'),
         func.max(ResearchSession.started_at_ms).label('opened_at')).filter(
-            ResearchSession.configuration_id == config.id, ResearchSession.provenance == 'study',
+            ResearchSession.configuration_id == config.id, current_sessions, ResearchSession.provenance == 'study',
             ResearchSession.last_seen_at_ms >= retention_floor).group_by(
                 ResearchSession.subject_id).order_by(func.max(ResearchSession.started_at_ms).desc(),
                     ResearchSession.subject_id).limit(RECENT_STUDENT_CAP).subquery()
@@ -99,7 +101,7 @@ def snapshot(moment):
         func.row_number().over(partition_by=ResearchSession.subject_id,
             order_by=(ResearchObservation.occurred_at_ms.desc(), ResearchObservation.id.desc())).label('position')).join(
                 ResearchSession, ResearchSession.id == ResearchObservation.session_id).filter(
-                    ResearchSession.subject_id.in_(allowed), ResearchSession.configuration_id == config.id,
+                    ResearchSession.subject_id.in_(allowed), ResearchSession.configuration_id == config.id, current_sessions,
                     ResearchSession.provenance == 'study',
                     ResearchObservation.event_type.in_(('context_enter', 'visible_interval')),
                     ResearchObservation.received_at_ms >= moment - ACTIVE_MS).subquery()
@@ -117,7 +119,7 @@ def snapshot(moment):
         ResearchObservation.context_code, ResearchObservation.detail_code,
         ResearchObservation.received_at_ms).join(ResearchSession,
             ResearchSession.id == ResearchObservation.session_id).filter(
-                ResearchSession.subject_id.in_(active_allowed), ResearchSession.configuration_id == config.id,
+                ResearchSession.subject_id.in_(active_allowed), ResearchSession.configuration_id == config.id, current_sessions,
                 ResearchSession.provenance == 'study', ResearchObservation.received_at_ms >= moment - ACTIVITY_MS,
                 ResearchObservation.event_type.in_(('context_enter', 'action_intent', 'media_action', 'workflow_outcome'))).order_by(
                     ResearchObservation.received_at_ms.desc(), ResearchObservation.id.desc()).limit(EVENT_CAP).all() if active_allowed else []
@@ -133,7 +135,7 @@ def snapshot(moment):
                     ResearchSession, ResearchSession.id == ResearchObservation.session_id).join(recent,
                         (ResearchSession.subject_id == recent.c.subject_id) &
                         (ResearchSession.started_at_ms == recent.c.opened_at)).filter(
-                        ResearchSession.subject_id.in_(recent_allowed), ResearchSession.configuration_id == config.id,
+                        ResearchSession.subject_id.in_(recent_allowed), ResearchSession.configuration_id == config.id, current_sessions,
                         ResearchSession.provenance == 'study',
                         ResearchObservation.event_type.in_(('context_enter', 'context_leave', 'action_intent', 'media_action', 'workflow_outcome'))).subquery()
         for event in db.session.query(ranking).filter(ranking.c.position <= 4).order_by(ranking.c.position).all():
@@ -141,7 +143,7 @@ def snapshot(moment):
         for subject_id, ended_at in db.session.query(ResearchSession.subject_id, ResearchSession.ended_at_ms).join(
             recent, (ResearchSession.subject_id == recent.c.subject_id) &
             (ResearchSession.started_at_ms == recent.c.opened_at)).filter(
-                ResearchSession.configuration_id == config.id, ResearchSession.provenance == 'study',
+                ResearchSession.configuration_id == config.id, current_sessions, ResearchSession.provenance == 'study',
                 ResearchSession.subject_id.in_(recent_allowed), ResearchSession.end_reason == 'logout').all():
             actions = by_student[subject_id]
             actions.append(dict(action=_('Signed out'), detail='', context=_('Platform'), at_ms=ended_at))

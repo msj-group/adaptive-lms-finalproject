@@ -10,6 +10,23 @@
  <div class="rs-live-columns"><section><h3>{{ _('Active students') }} <span class="rs-live-count" data-live-count>0</span></h3><div data-live-students class="rs-live-students"></div><p class="rs-muted" data-live-limit hidden></p></section>
  <section><h3>{{ _('Recent actions') }}</h3><ol data-live-events class="rs-live-events"></ol></section></div>
  <section class="rs-recent-visits"><h3>{{ _('Latest student visits') }}</h3><div data-recent-students class="rs-live-students"></div></section>
+ <section class="rs-recent-visits">
+   <h3>آخر زيارات الأساتذة</h3>
+   {% set staff_actions = {'login':'تسجيل الدخول','logout':'تسجيل الخروج','resumed':'متابعة الزيارة','view':'فتح صفحة','submit':'إرسال إجراء','download':'تنزيل ملف'} %}
+   <div class="rs-live-students">
+   {% for visit in teacher_visits %}
+     <article class="rs-live-student rs-visit-card">
+       <div><strong><bdi>{{ visit.name }}</bdi></strong><time datetime="{{ visit.at.isoformat() }}"><bdi>{{ workspace_local(visit.at).strftime('%d/%m/%Y %H:%M') }}</bdi></time></div>
+       <ol>{% for entry in visit.actions %}
+         <li><span>{% if entry.area %}{{ _(entry.area) }} · {% endif %}{{ staff_actions.get(entry.kind, 'نشاط على المنصة') }}</span>
+         <time datetime="{{ entry.at.isoformat() }}"><bdi>{{ workspace_local(entry.at).strftime('%H:%M') }}</bdi></time></li>
+       {% endfor %}</ol>
+     </article>
+   {% else %}
+     <p class="rs-muted">لا توجد زيارات حديثة للأساتذة.</p>
+   {% endfor %}
+   </div>
+ </section>
  <template data-live-student><article class="rs-live-student"><div><strong data-code dir="ltr"></strong><span data-groups></span></div><p data-context></p><small data-protected-note hidden></small></article></template>
  <template data-live-event><li><div><strong data-code dir="ltr"></strong><time></time></div><p data-action></p><small data-context></small></li></template>
  <template data-recent-student><article class="rs-live-student rs-visit-card"><div><strong data-code dir="ltr"></strong><span data-groups></span><time></time></div><p data-visit-note hidden></p><ol data-student-actions></ol></article></template>

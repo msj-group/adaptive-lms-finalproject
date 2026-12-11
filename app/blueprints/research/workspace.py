@@ -87,6 +87,7 @@ def dashboard():
     from app.models import ResearchSession
     from app.models.research_activity_feedback import ResearchActivityFeedback
     from app.models.research_observations import ResearchSamplingState
+    from app.services.staff_activity import recent_teacher_visits
 
     active = queries.active_configuration()
     collecting = bool(active and active.is_collecting and current_app.config.get("RESEARCH_COLLECTION_ENABLED")
@@ -105,7 +106,8 @@ def dashboard():
         ResearchActivityFeedback.answered_at_ms.is_not(None),
     ).group_by(ResearchActivityFeedback.kind).all()
     return render_template("research/dashboard.html", collecting=collecting, visits=visits,
-                           responses=sum(count for _, count in responses))
+                           responses=sum(count for _, count in responses),
+                           teacher_visits=recent_teacher_visits())
 
 
 @research_bp.get("/sessions")

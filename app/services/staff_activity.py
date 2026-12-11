@@ -112,11 +112,11 @@ def record_staff_response(response):
     return response
 
 
-def activity(day, role, search, session_id, page, today):
+def activity(day, role, search, session_id, page, today, *, page_size=40):
     """Filter retained log lines; a selected session can span UTC dates."""
     directory = _directory()
     days = (today - timedelta(days=i) for i in range(RETENTION_DAYS)) if session_id or day is None else (day,)
-    offset, limit = (page - 1) * 40, 40
+    offset, limit = (page - 1) * page_size, page_size
     rows, matched, quota = [], 0, False
     session_bytes = session_id.encode("ascii") if session_id else None
     for date in days:
@@ -143,3 +143,28 @@ def activity(day, role, search, session_id, page, today):
             if len(rows) > limit:
                 return rows[:limit], True, quota
     return rows, False, quota
+
+
+def recent_teacher_visits():
+    """The latest observed visit per teacher, with at most four recent actions."""
+    if not current_app.config["STAFF_ACTIVITY_ENABLED"]:
+        return []
+    today = datetime.now(timezone.utc).date()
+    try:
+        rows, _, _ = activity(None, "teacher", "", "", 1, today, page_size=160)
+    except (OSError, RuntimeError) as error:
+        current_app.logger.warning("Could not read recent teacher activity (%s)", type(error).__name__)
+        return []
+
+    visits = {}
+    for row in rows:
+        account = row["account"]
+        if account not in visits and len(visits) < 12:
+            visits[account] = dict(name=row["name"], session=row["session"],
+                                   at=datetime.fromisoformat(row["at"]), actions=[])
+        visit = visits.get(account)
+        if visit is None or visit["session"] != row["session"] or len(visit["actions"]) >= 4:
+            continue
+        visit["actions"].append(dict(kind=row["kind"], area=row.get("area"),
+                                     at=datetime.fromisoformat(row["at"])))
+    return list(visits.values())

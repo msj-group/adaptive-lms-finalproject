@@ -25,7 +25,7 @@ def _is_research_path(path):
 
 @research_bp.before_request
 def collection_workspace():
-    public = {"research.index", "research.dashboard", "research.login", "research.logout",
+    public = {"research.index", "research.dashboard", "research.live", "research.login", "research.logout",
               "research.exports", "research.export_create", "research.export_detail", "research.export_download"}
     if request.endpoint in public:
         return None
