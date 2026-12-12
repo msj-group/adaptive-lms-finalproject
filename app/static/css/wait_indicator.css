@@ -4,9 +4,11 @@
   background:color-mix(in srgb,var(--st-glass,var(--ui-page,#f5f8fb)) 22%,transparent);
   -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
 }
-:where(.ce-sheet,[data-player-worksheet],[data-worksheet-sheet]):has(> .app-wait--region) {
+:where(.ce-sheet,[data-player-worksheet],[data-worksheet-sheet],[data-notification-preview-body]):has(> .app-wait--region) {
   position:relative;
 }
+[data-notification-preview-body][aria-busy="true"]:has(> .app-wait--region) { min-block-size:4rem; }
+[data-notification-preview-body][aria-busy="true"]:has(> .app-wait--region) > p.notif-preview-empty { visibility:hidden; }
 .worksheet-reader__pages > .worksheet-reader__sheet { margin:0; }
 .app-wait--region:not([hidden]) {
   position:absolute; z-index:4; background:none;

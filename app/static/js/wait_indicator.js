@@ -59,9 +59,9 @@
     const busy = Array.from(controls).filter(node => {
       if (node === nativeSource || node.closest('[data-course-media], audio, video') ||
           node.querySelector('.workspace-submitting') || !visible(node)) return false;
-      const worksheet = node.closest('[data-player-worksheet]');
-      if (worksheet) regions.add(worksheet);
-      return !worksheet;
+      const region = node.closest('[data-player-worksheet], [data-notification-preview-body]');
+      if (region) regions.add(region);
+      return !region;
     });
     syncRegionWaits(regions, template);
     const navigating = navigationBody && (navigationBody === document.body || !document.querySelector(readerPages));
