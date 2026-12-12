@@ -17,8 +17,8 @@
   <script src="{{ url_for('static', filename='js/device_push.js', v='student-setup-2') }}" data-status-url="{{ url_for('device_push.status') }}" data-restore-url="{{ url_for('device_push.restore') }}" data-renew-url="{{ url_for('device_push.renew') }}" data-subscribe-url="{{ url_for('device_push.subscribe') }}" data-language-url="{{ url_for('device_push.language') }}" data-remember-url="{{ url_for('auth.remember_device') }}" data-app-runtime defer></script>
   {% set require_device_setup = config.get('DEVICE_PUSH_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') %}
   {% if require_device_setup %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/required_device_setup.css', v='student-setup-4') }}">
-  <script src="{{ url_for('static', filename='js/required_device_setup.js', v='student-setup-4') }}" data-app-runtime defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/required_device_setup.css', v='project-welcome-1') }}">
+  <script src="{{ url_for('static', filename='js/required_device_setup.js', v='project-welcome-1') }}" data-app-runtime defer></script>
   {% endif %}
   {% else %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/account_preview.css') }}">
@@ -88,6 +88,16 @@
   {% if not g.preview_exit_url %}{% include 'pwa/_install.html' %}{% endif %}
   {% if require_device_setup %}{% include 'pwa/_required_setup.html' %}{% endif %}
   {% if require_device_setup and current_user.role == 'student' %}
+  {% if request.endpoint != 'student.project_welcome' %}
+  <dialog id="project-welcome" class="required-device-setup project-welcome" lang="ar" dir="rtl"
+          data-welcome-url="{{ url_for('student.project_welcome') }}" aria-labelledby="project-welcome-title">
+    <h2 id="project-welcome-title">ساعدونا في تطوير Youth Learn</h2>
+    {% include 'student/_project_welcome.html' %}
+    <form method="dialog" class="device-setup-actions">
+      <button class="btn btn--primary" autofocus>تم</button>
+    </form>
+  </dialog>
+  {% endif %}
   <noscript><section class="required-device-setup device-setup-legacy" open lang="ar" dir="rtl" aria-label="تثبيت التطبيق">
     <h2>فعّل JavaScript في المتصفح</h2><p>أعد فتح المنصة بعد تفعيله لتثبيت التطبيق وإعداد الإشعارات.</p>
     <form method="post" action="{{ url_for('auth.logout') }}" class="device-setup-signout">

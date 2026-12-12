@@ -52,6 +52,7 @@
   }
 
   let action = '', refreshing = false, unsupportedTeacher = null;
+  let welcomeCheck;
   const actor = () => document.querySelector('meta[name="aelms-device-account"]')?.content;
   const copy = (dialog, key) => dialog.querySelector('template[data-setup-copy]').content
     .querySelector(`[data-copy="${key}"]`)?.textContent || '';
@@ -89,6 +90,33 @@
       !!document.querySelector('dialog[open]:not(#required-device-setup)');
   }
 
+  function showProjectWelcome() {
+    const dialog = document.getElementById('project-welcome');
+    const account = actor();
+    if (!dialog || !account || document.visibilityState !== 'visible' || critical()) return;
+    if (welcomeCheck?.account !== account) welcomeCheck = {account, state:'ready'};
+    const check = welcomeCheck;
+    if (check.state === 'show') {
+      dialog.showModal();
+      check.state = 'done';
+      return;
+    }
+    if (check.state !== 'ready' || Date.now() < (check.retryAfter || 0)) return;
+    check.state = 'pending';
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    fetch(dialog.dataset.welcomeUrl, {method:'POST', cache:'no-store', credentials:'same-origin',
+      headers:{'X-CSRFToken':token}, signal:AbortSignal.timeout(8000)})
+      .then(response => {
+        if (!response.ok) throw new Error('Welcome announcement unavailable');
+        return response.json();
+      })
+      .then(result => {
+        check.state = result.show ? 'show' : 'done';
+        refresh();
+      })
+      .catch(() => { check.state = 'ready'; check.retryAfter = Date.now() + 15000; });
+  }
+
   function complete(dialog, value) {
     const previous = dialog.dataset.complete === 'true';
     dialog.dataset.complete = String(value);
@@ -113,6 +141,7 @@
       const inApp = student ? app.running : app.installed;
       if (inApp && (push.subscribed || !student && !push.supported && unsupportedTeacher === actor())) {
         complete(dialog, true);
+        if (student) showProjectWelcome();
         return;
       }
       if (!student && (critical() || !inApp && app.checking && !app.canPrompt ||

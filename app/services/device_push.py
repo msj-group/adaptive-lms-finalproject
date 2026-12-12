@@ -276,7 +276,8 @@ def deliver_device(device_id):
         db.session.rollback()
         return
     last_id = notices[-1].id
-    unread = [row for row in notices if row.read_at is None]
+    from app.services.project_welcome import TARGET as PROJECT_WELCOME_TARGET
+    unread = [row for row in notices if row.read_at is None or row.target_path == PROJECT_WELCOME_TARGET]
     from app.services.reminder_settings import is_survey_target, queued_notice_allowed, read as reminder_settings
     if any(row.kind == "engagement_reminder" for row in unread):
         from app.services.engagement_reminders import student_has_operational_group
@@ -298,7 +299,12 @@ def deliver_device(device_id):
     launch = URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='push-launch').dumps([device.public_id, str(uuid4())])
     launch_url = ('/engagement/open/' + latest.public_id if latest.kind == 'engagement_reminder'
                   else '/notifications?device_launch=' + launch)
-    payload = json.dumps(dict(preview(latest.title, latest.message, device.language),
+    if latest.target_path == PROJECT_WELCOME_TARGET:
+        launch_url = '/engagement/open/' + latest.public_id
+        copy = dict(title=latest.title, body=latest.message, lang="ar", dir="rtl")
+    else:
+        copy = preview(latest.title, latest.message, device.language)
+    payload = json.dumps(dict(copy,
                              url=launch_url, tag='youth-notice-' + latest.public_id,
                              survey=latest.kind == 'engagement_reminder' and is_survey_target(latest.target_path),
                              survey_action=gettext_in_language('Answer survey', device.language)), ensure_ascii=False)

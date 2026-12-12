@@ -44,6 +44,11 @@
 .device-setup-signout { margin-block-start: .7rem; text-align: center; }
 .device-setup-signout .btn { font-size: .85rem; color: var(--ui-muted); }
 
+.project-welcome h2 { margin-block-start: 0; }
+.project-welcome p + p { margin-block-start: .75rem; }
+article.project-welcome { max-inline-size: 42rem; margin: 1rem auto; padding: clamp(1rem, 5vw, 2rem); }
+article.project-welcome .btn { margin-block-start: 1rem; }
+
 [data-student-device-content][inert] { pointer-events: none; }
 @media (scripting: none) {
   [data-student-device-content] { visibility: hidden; }

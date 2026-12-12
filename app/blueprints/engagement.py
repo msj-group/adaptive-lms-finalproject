@@ -53,9 +53,12 @@ def presence():
 def open_reminder(public_id):
     from app.models import Notification
     from app.services.notification_targets import validate_notification_target
-    row = db.session.query(Notification.target_path).filter_by(
-        public_id=public_id, recipient_id=current_user.id, kind="engagement_reminder").first()
-    target = validate_notification_target(current_user.role, row.target_path) if row else None
+    from app.services.project_welcome import TARGET as PROJECT_WELCOME_TARGET
+    row = db.session.query(Notification.target_path, Notification.kind).filter_by(
+        public_id=public_id, recipient_id=current_user.id).first()
+    allowed = row and (row.kind == "engagement_reminder" or
+                       row.kind == "announcement_published" and row.target_path == PROJECT_WELCOME_TARGET)
+    target = validate_notification_target(current_user.role, row.target_path) if allowed else None
     from app.services.reminder_settings import activity_feedback_ref, is_survey_target
     if target and is_survey_target(target) and not activity_feedback_ref(target):
         abort(410)

@@ -1,10 +1,12 @@
 from app.services.query_presentation import render_query_page
 from datetime import datetime, timezone
 
-from flask import current_app, make_response, redirect, render_template
+from flask import abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.blueprints.student import student_bp
+from app.extensions import db
 from app.models import UserRole
 from app.security.decorators import roles_required
 from app.services.assignment_queries import DASHBOARD_DEADLINE_CAP
@@ -48,6 +50,36 @@ def private_no_store(template, **context):
     response.headers["Cache-Control"] = "private, no-store"
     response.vary.add("Cookie")
     return response
+
+
+@student_bp.route("/project-welcome", methods=["GET", "POST"])
+@roles_required(UserRole.STUDENT.value)
+def project_welcome():
+    from app.security.account_preview import is_preview_request
+    from app.services import project_welcome as welcome
+    from app.services.device_push import current_device, now
+
+    if is_preview_request():
+        abort(404)
+    user_id = current_user.id
+    if request.method == "GET":
+        if not welcome.eligible(user_id) or not welcome.notice(user_id):
+            return private_redirect(url_for("student.dashboard"))
+        return private_no_store("student/project_welcome.html", welcome_title=welcome.TITLE)
+
+    try:
+        device = current_device(user_id) if current_app.config.get("DEVICE_PUSH_ENABLED") else None
+        if not (device and device.enabled and device.auth_version == current_user.auth_version
+                and device.expires_at > now()):
+            return jsonify(show=False), 409
+        show = welcome.eligible(user_id) and not welcome.notice(user_id) and welcome.create_once(user_id)
+        response = jsonify(show=show)
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.warning("Project welcome announcement could not be queued")
+        return jsonify(show=False), 503
 
 
 @student_bp.get("/dashboard")
