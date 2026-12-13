@@ -1,0 +1,39 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ _('Audit log') }}{% endblock %}
+{% block admin_content %}
+<div class="ad-page">
+  <header class="ad-page-head"><h1 data-workspace-page-heading>{{ _('Audit log') }}</h1></header>
+  <section class="ad-card">
+    <form method="get" action="{{ url_for('admin.audit_log') }}" class="yc-form">
+      <div class="yc-grid yc-grid--two">
+        <div class="field"><label class="field__label" for="audit-q">{{ _('Search') }}</label><input class="field__input" id="audit-q" type="search" name="q" maxlength="120" value="{{ search }}" placeholder="{{ _('Name, email or action') }}"></div>
+        <div class="field"><label class="field__label" for="audit-category">{{ _('Category') }}</label><select class="field__input" id="audit-category" name="category">
+          <option value="">{{ _('All categories') }}</option>
+          {% for key, label in categories.items() %}<option value="{{ key }}"{% if key == category %} selected{% endif %}>{{ _(label) }}</option>{% endfor %}
+        </select></div>
+        <div class="field"><label class="field__label" for="audit-from">{{ _('From date') }}</label><input class="field__input" id="audit-from" type="date" name="from" value="{{ start or '' }}"></div>
+        <div class="field"><label class="field__label" for="audit-to">{{ _('To date') }}</label><input class="field__input" id="audit-to" type="date" name="to" value="{{ stop or '' }}"></div>
+      </div>
+      <div class="yc-actions"><button type="submit" class="btn btn--primary">{{ _('Apply filters') }}</button><a class="btn" href="{{ url_for('admin.audit_log') }}">{{ _('Clear filters') }}</a></div>
+    </form>
+  </section>
+  <section class="ad-card" aria-label="{{ _('Audit log') }}">
+    <div class="ad-timeline">
+      {% for entry in entries %}
+      <article>
+        <h2>{{ _(entry.action.replace('_', ' ').capitalize()) }}</h2>
+        <p>{{ _(categories[entry.category]) }} · {{ local_moment(entry.at) }} · <bdi>{{ entry.actor or _('System') }}</bdi></p>
+        <p><bdi>{{ entry.subject }}</bdi>{% if entry.identity %} · <bdi>{{ entry.identity }}</bdi>{% endif %}{% if entry.renamed_to and entry.renamed_to != entry.identity %} → <bdi>{{ entry.renamed_to }}</bdi>{% endif %}</p>
+      </article>
+      {% else %}<div class="ad-empty"><h2>{{ _('No recorded changes match your filters.') }}</h2></div>{% endfor %}
+    </div>
+  </section>
+  {% if page > 1 or has_next %}
+  {% set filters = {'q': search, 'category': category, 'from': start, 'to': stop} %}
+  <nav class="yc-actions" aria-label="{{ _('Audit pages') }}">
+    {% if page > 1 %}<a class="btn" href="{{ url_for('admin.audit_log', page=page - 1, **filters) }}">{{ _('Previous') }}</a>{% endif %}
+    {% if has_next %}<a class="btn" href="{{ url_for('admin.audit_log', page=page + 1, **filters) }}">{{ _('Next') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

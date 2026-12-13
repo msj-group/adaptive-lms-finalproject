@@ -144,6 +144,7 @@
         if (student) showProjectWelcome();
         return;
       }
+      if (inApp && push.permission === 'granted' && !push.checked && push.message === 'Checking this device…') return;
       if (!student && (critical() || !inApp && app.checking && !app.canPrompt ||
           inApp && !push.checked && push.message === 'Checking this device…')) {
         if (critical()) complete(dialog, true);

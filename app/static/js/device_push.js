@@ -10,6 +10,7 @@
   let state;
   let stateActor;
   let refreshId = 0;
+  let pendingRefresh;
   let lastStatus = {checked:false, message:'Checking this device…', subscribed:false, disabled:true};
   const account = () => document.querySelector('meta[name="aelms-device-account"]');
   const installed = () => window.aelmsInstallApp?.getStatus().running === true;
@@ -68,17 +69,27 @@
     }
     paint(subscribed ? 'Notifications are enabled on this device.' : 'Turn on device notifications to receive your updates.', subscribed);
   }
-  async function refresh(force = false) {
+  function refresh(force = false) {
     if (busy) return;
-    if (force === true) synced.delete(account()?.content);
+    const actor = account()?.content;
+    if (pendingRefresh && pendingRefresh.actor === actor) return pendingRefresh.promise;
+    if (force === true) synced.delete(actor);
+    const check = {actor};
+    pendingRefresh = check;
+    check.promise = inspect(actor).finally(() => {
+      if (pendingRefresh === check) pendingRefresh = undefined;
+    });
+    return check.promise;
+  }
+  async function inspect(actor) {
     const requestId = ++refreshId;
     const checkbox = document.querySelector('[data-remember-device]');
     if (checkbox && installed() && preference()) checkbox.checked = true;
     remember();
     if (!supported()) { paint('Device notifications are not supported in this browser.', false, true); return; }
-    const actor = account()?.content;
     if (!actor) { state = undefined; stateActor = undefined; return; }
     const isCurrent = () => requestId === refreshId && actor === account()?.content;
+    const verified = stateActor === actor && lastStatus.subscribed;
     const language = document.documentElement.lang === 'ar' ? 'ar' : 'en';
     if (synced.get(actor) === language && stateActor === actor && state && !state.renew) {
       paintSubscription(state.subscribed);
@@ -93,8 +104,9 @@
       if (!state.enabled) { paint('Device notifications are not available yet.', false, true); return; }
       let subscription;
       if (Notification.permission === 'granted') {
-        const registration = await navigator.serviceWorker.getRegistration('/');
-        subscription = await registration?.pushManager.getSubscription();
+        let registration = await bounded(navigator.serviceWorker.getRegistration('/'));
+        if (!registration?.active && state.optedIn) registration = await bounded(navigator.serviceWorker.ready);
+        subscription = await bounded(registration?.pushManager.getSubscription());
         if (!isCurrent()) return;
         if (subscription && !state.optedIn) {
           const restored = await send(urls.restoreUrl, subscription.toJSON());
@@ -109,10 +121,10 @@
           try {
             const worker = await readyWorker();
             if (!isCurrent() || Notification.permission !== 'granted') return;
-            if (subscription && !config.subscribed) await subscription.unsubscribe();
+            if (subscription && !config.subscribed) await bounded(subscription.unsubscribe());
             if (!isCurrent()) return;
-            subscription = await worker.pushManager.getSubscription();
-            subscription ||= await worker.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(config.publicKey)});
+            subscription = await bounded(worker.pushManager.getSubscription());
+            subscription ||= await bounded(worker.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(config.publicKey)}));
             if (!isCurrent()) return;
             state = await send(urls.renewUrl, subscription.toJSON());
           } catch (_) {
@@ -135,16 +147,23 @@
       paintSubscription(state.subscribed);
     } catch (_) {
       if (isCurrent()) paint('Could not check notifications. Reopen this page to try again.',
-        stateActor === actor && !!state?.subscribed, true);
+        verified, true);
     }
   }
   function publicKey(value) {
     const raw = atob(value.replace(/-/g,'+').replace(/_/g,'/') + '='.repeat((4-value.length%4)%4));
     return Uint8Array.from(raw, char => char.charCodeAt(0));
   }
+  function bounded(work) {
+    let timer;
+    return Promise.race([work, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Device subscription check timed out')), 6000);
+    })]).finally(() => clearTimeout(timer));
+  }
   async function readyWorker() {
-    const registration = await Promise.race([navigator.serviceWorker.ready,
-      new Promise((_, reject) => setTimeout(() => reject(new Error(t('Close all Youth Learn windows and reopen the app to finish this update.'))), 6000))]);
+    const registration = await bounded(navigator.serviceWorker.ready).catch(() => {
+      throw new Error(t('Close all Youth Learn windows and reopen the app to finish this update.'));
+    });
     const ready = await new Promise(resolve => {
       const channel = new MessageChannel();
       const timer = setTimeout(() => { channel.port1.close(); resolve(false); }, 2000);
@@ -166,6 +185,7 @@
       if (actor !== account()?.content) throw new DOMException('Account changed', 'AbortError');
     };
     refreshId += 1;
+    pendingRefresh = undefined;
     busy = true;
     paint('Preparing device notifications…');
     try {
@@ -174,13 +194,13 @@
       if (permission !== 'granted') throw new Error(t('Notifications were not enabled. You can choose again in device settings.'));
       const registration = await readyWorker();
       checkActor();
-      let subscription = await registration.pushManager.getSubscription();
+      let subscription = await bounded(registration.pushManager.getSubscription());
       if (subscription && state.optedIn && !state.subscribed) {
-        await subscription.unsubscribe();
+        await bounded(subscription.unsubscribe());
         checkActor();
         subscription = null;
       }
-      subscription ||= await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)});
+      subscription ||= await bounded(registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)}));
       checkActor();
       const destination = state.optedIn ? urls.renewUrl : urls.subscribeUrl;
       let result;
@@ -188,8 +208,8 @@
       catch (error) {
         if (error.code !== 'renew_subscription') throw error;
         checkActor();
-        await subscription.unsubscribe();
-        subscription = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)});
+        await bounded(subscription.unsubscribe());
+        subscription = await bounded(registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:publicKey(state.publicKey)}));
         checkActor();
         result = await send(destination, subscription.toJSON(), token);
       }
