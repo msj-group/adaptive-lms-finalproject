@@ -1,11 +1,14 @@
 {% extends "layouts/activity_base.html" %}
 {% from '_file_input.html' import file_input %}
 {% from "student/template/_result_panels.html" import submission_summary %}
+{% import 'student/_saved_moments.html' as moments %}
 {% set activity_kind = 'assignment' %}
 {% set activity_phase = 'overview' %}
 {% block title %}{{ assignment.title }}{% endblock %}
 {% block portal_nav %}{% set active_nav = 'assignments' %}{% include "student/_portal_nav.html" %}{% endblock %}
+{% block protected_styles %}{{ super() }}{% if submission and not g.preview_exit_url %}{{ moments.styles() }}{% endif %}{% endblock %}
 {% block portal_content %}
+{% if submission and not g.preview_exit_url %}{{ moments.save_dialog(current_user.public_id) }}{% endif %}
 <div class="activity-surface atlas-activity-detail" data-assignment-draft-scope
      data-draft-student="{{ current_user.public_id }}" data-draft-group="{{ assignment.group_public_id }}"
      data-draft-assignment="{{ assignment.public_id }}" data-draft-context="{{ assignment_draft_context }}"
@@ -168,4 +171,5 @@
 
 </div>
 {% endblock %}
-{% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/assignment_draft.js', v='platform-navigation-20261011') }}" defer></script>{% endblock %}
+{% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/assignment_draft.js', v='platform-navigation-20261011') }}" defer></script>
+{% if submission and not g.preview_exit_url %}{{ moments.script() }}{% endif %}{% endblock %}

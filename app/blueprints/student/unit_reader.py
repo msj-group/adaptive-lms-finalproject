@@ -20,7 +20,7 @@ def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_publ
         abort(404)
     if book == 'workbook':
         from app.blueprints.student.books import workbook_context, _workbook_media
-        group, workbook_document, outline, mappings, _ = workbook_context(student_id, group_public_id)
+        group, workbook_document, outline, mappings, workbook_allowed = workbook_context(student_id, group_public_id)
         if not mappings.get(lesson_public_id):
             abort(404)
     else:
@@ -106,10 +106,34 @@ def unit_reader_context(student_id, group_public_id, unit_public_id, lesson_publ
         lesson_units=reader_outline, unit_page_numbers=numbers, unit_page_args=owners, unit_page_pins=pins,
         reader_book_sizes=pdf_page_sizes(document) if document else None,
         unit_book_links=reference_links, unit_book_targets=reference_targets, unit_page_resources=resources,
+        book_device_plan=_book_device_plan(document, group_public_id, book, reader_outline,
+                                           workbook_allowed if book == 'workbook' else ()),
         reader_entry_page=entry_page, reader_entry_material=entry_material,
         next_unit=next_link, unit_complete=all(page.progress.completed_at is not None for page in pages),
         unit_progress_state=make_unit_progress_token(actor_public_id, group_public_id, unit_public_id, book, versions),
         tz_name=current_app.config.get('APP_TIMEZONE', 'UTC'))
+
+
+def _book_device_plan(document, group_public_id, book, outline, workbook_allowed):
+    """Compact download plan from the same visible contents as the Reader.
+
+    The image endpoints still authorize every missing page under its native
+    lesson or Workbook scope, even if access changes after this render.
+    """
+    if document is None:
+        return []
+    args = dict(group_public_id=group_public_id, document_id=document.uploaded_file.public_id,
+                page_number=0)
+    if book == 'workbook':
+        return [{"path": url_for('student.workbook_page', **args), "pages": sorted(workbook_allowed)}]
+    return [
+        {"path": url_for('student.lesson_document_page', **args,
+                         unit_public_id=unit['public_id'], lesson_public_id=lesson['public_id']),
+         "first": lesson['page_start'], "last": lesson['page_end']}
+        for unit in outline for lesson in unit['lessons']
+        if lesson['page_start'] is not None
+        and 1 <= lesson['page_start'] <= lesson['page_end'] <= document.page_count
+    ]
 
 
 def _reference_links(student_id, group_public_id, kind, document, numbers,

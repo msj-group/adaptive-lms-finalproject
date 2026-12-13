@@ -20,6 +20,11 @@ def page_code(endpoint):
         return "course"
     if page == "account.settings":
         return "settings"
+    if page == "student.notebook":
+        # The installed observation schema has no Notebook code. Keep it in
+        # the existing unclassified bucket and label its navigation survey
+        # separately, without borrowing the Reader or Activities semantics.
+        return "unknown"
     if page.startswith("messages."):
         return "messaging"
     if page.startswith("notifications."):

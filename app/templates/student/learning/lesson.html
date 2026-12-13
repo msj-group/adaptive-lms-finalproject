@@ -5,18 +5,60 @@
 {% import 'curriculum/_media.html' as custom_media %}
 {% import 'curriculum/_book_notes.html' as notes with context %}
 {% import 'curriculum/_reader_header.html' as reader_header with context %}
+{% import 'student/_saved_moments.html' as moments %}
 {% set reader_lesson_endpoint = reader_lesson_endpoint|default('student.lesson_detail') %}
+{% set save_moments = course_document and not g.preview_exit_url %}
+{% set save_book = save_moments and book_device_plan and unit_page_numbers %}
 {% block title %}{{ unit_title }} — {{ course_title }}{% endblock %}
 {% block body_class %}{{ super() }} sf-focused{% endblock %}
-{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/curriculum_editor.css', v='focus-reader-1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/student_focus.css', v='reader-header-13') }}">{% if course_document %}<link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='shared-book-pen-1') }}">{% endif %}{% endblock %}
-{% block body_scripts %}{{ super() }}{{ custom_media.assets() }}<script src="{{ url_for('static', filename='js/curriculum_editor.js', v='empower-documentary-shared-wait-1') }}" defer></script><script src="{{ url_for('static', filename='js/student_reader.js', v='visible-reading-page-2') }}" defer></script>{% if course_document %}<script src="{{ url_for('static', filename='js/book_notes.js', v='notes-on-demand-1') }}" defer></script>{% endif %}{% endblock %}
+{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/curriculum_editor.css', v='focus-reader-1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/student_focus.css', v='book-device-1') }}">{% if course_document %}<link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='shared-book-pen-1') }}">{% endif %}
+{% if save_moments %}{{ moments.styles() }}{% endif %}{% endblock %}
+{% block body_scripts %}{{ super() }}{{ custom_media.assets() }}<script src="{{ url_for('static', filename='js/curriculum_editor.js', v='reader-saved-media-1') }}" defer></script>
+{% if save_book %}<script src="{{ url_for('static', filename='js/student_book_storage.js', v='2') }}" defer></script>{% endif %}
+<script src="{{ url_for('static', filename='js/student_reader.js', v='reader-device-1') }}" defer></script>{% if course_document %}<script src="{{ url_for('static', filename='js/book_notes.js', v='notes-on-demand-1') }}" defer></script>{% endif %}
+{% if save_moments %}{{ moments.script() }}{% endif %}{% endblock %}
 {% block content %}
 <a class="figma-skip-link" href="#workspace-content">{{ _('Skip to content') }}</a>
-<div class="sf-reader" data-student-reader data-reader-group="{{ group_public_id }}" data-reader-entry-page="{{ reader_entry_page if reader_entry_page is not none else '' }}" data-reader-entry-material="{{ reader_entry_material or '' }}" data-workspace-history='{{ workspace_navigation()|tojson }}'>
+<div class="sf-reader" data-student-reader data-reader-group="{{ group_public_id }}"
+     {% if course_document and reader_book|default('main') == 'main' and not g.preview_exit_url %}
+     data-reader-resume-key="{{ current_user.public_id }}/{{ group_public_id }}/{{ unit_public_id }}/{{ lesson_public_id }}/{{ course_document.uploaded_file.sha256 }}"
+     {% if request.args.get('resume') == '1' %}data-reader-resume{% endif %}
+     {% endif %}
+     {% if save_moments %}
+     data-moment-reader="{{ current_user.public_id }}" data-moment-unit="{{ unit_title }}"
+     data-moment-course="{{ course_title }}"
+     data-moment-path="{{ url_for(reader_lesson_endpoint, group_public_id=group_public_id, unit_public_id=unit_public_id, lesson_public_id=lesson_public_id) }}"
+     data-moment-document="{{ course_document.uploaded_file.sha256 }}" data-moment-page-label="{{ _('Page %(page)s') }}"
+     {% endif %}
+     data-reader-entry-page="{{ reader_entry_page if reader_entry_page is not none else '' }}" data-reader-entry-material="{{ reader_entry_material or '' }}" data-workspace-history='{{ workspace_navigation()|tojson }}'>
   {% set course_context %}<bdi>{{ course_title }}</bdi>{% if teacher_names %} · {{ teacher_label(teacher_names) }}{% endif %}{% endset %}
   {% call reader_header.bar(url_for('student.dashboard'),url_for('workspace.student_courses'),_('My courses'),unit_title,course_document,subtitle=course_context,workspace_heading=true) %}
+    {% if save_moments %}<button class="sf-fullscreen sf-moment-save" type="button" data-moment-save-page hidden aria-haspopup="dialog" aria-label="{{ _('Save this page') }}" title="{{ _('Save this page') }}">{{ ui.icon('bookmark', 18) }}<span>{{ _('Save page') }}</span></button>{% endif %}
     <details class="sf-outline" data-focus-outline><summary aria-label="{{ _('Course contents') }}">{{ ui.icon('book',18) }}<span class="sf-header-label">{{ _('Course contents') }}</span></summary>
         <aside class="sf-outline-panel"><header><h2>{{ _('Course contents') }}</h2><button type="button" data-close-outline aria-label="{{ _('Close') }}">{{ ui.icon('close',18) }}</button></header><div class="sf-unit-list">
+          {% if save_book %}
+          <section class="sf-book-device" data-book-device data-reader-owner="{{ current_user.public_id }}.{{ current_user.auth_version }}"
+                   data-book-group="{{ group_public_id }}" data-book-kind="{{ reader_book|default('main') }}"
+                   data-book-version="{{ course_document.uploaded_file.sha256 }}" aria-labelledby="book-device-title" hidden>
+            <div class="sf-book-device__heading"><span>{{ ui.icon('download', 19) }}</span><div>
+              <h3 id="book-device-title">{{ _('Book on this device') }}</h3>
+              <p>{{ _('Save available book pages for faster reading. Open the platform while connected.') }}</p>
+            </div></div>
+            <progress data-book-device-progress aria-label="{{ _('Book pages saved') }}" hidden></progress>
+            <p data-book-device-status role="status" data-count="{{ _('%(saved)s of %(total)s pages saved') }}"
+               data-ready="{{ _('All available book pages are saved') }}"
+               data-paused="{{ _('Download paused. Saved pages are still available.') }}"
+               data-incomplete="{{ _('Some pages could not be saved. Try again when connected and storage is available.') }}"
+               data-removed="{{ _('Saved pages removed from this browser.') }}"></p>
+            <div class="sf-book-device__actions">
+              <button class="btn btn--primary" type="button" data-book-device-save>{{ _('Save book pages') }}</button>
+              <button class="btn btn--secondary" type="button" data-book-device-pause hidden>{{ _('Pause download') }}</button>
+              <button class="btn btn--text" type="button" data-book-device-remove hidden>{{ _('Remove saved pages') }}</button>
+            </div>
+            <script type="application/json" data-book-device-plan>{{ book_device_plan|tojson }}</script>
+          </section>
+          {% endif %}
+          {% if save_moments %}<a class="sf-notebook-link" href="{{ url_for('student.notebook') }}">{{ ui.icon('bookmark', 17) }} {{ _('My notebook') }}</a>{% endif %}
           {% for unit in lesson_units %}
           <details class="sf-outline-unit"{% if unit.public_id == unit_public_id %} open{% endif %}>
             <summary><span dir="auto">{{ unit.title }}</span>{{ ui.icon('chevron-down',16) }}</summary>
@@ -26,6 +68,7 @@
         </div></aside>
       </details>
     {% endcall %}
+  {% if save_moments %}{{ moments.save_dialog() }}{% endif %}
   {% if course_document %}{{ notes.toolbar() }}{% endif %}
   <div class="sf-scroll" id="workspace-content" tabindex="-1" data-image-scroll>
     <div class="sf-flashes">{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="alert alert--{{ category }}">{{ message }}</div>{% endfor %}{% endwith %}</div>
@@ -34,9 +77,9 @@
     {% if course_document %}
       {% set page_args = {'group_public_id':group_public_id,'unit_public_id':unit_public_id,'lesson_public_id':lesson_public_id} %}
       {% if reader_book|default('main') == 'workbook' %}
-      {{ reader.pages(course_document, page_start, page_end, [], 'student.workbook_page', {'group_public_id':group_public_id}, 'student.workbook_media', {'group_public_id':group_public_id, 'document_id':course_document.uploaded_file.public_id}, book_sizes=reader_book_sizes, page_pins=unit_page_pins, page_numbers=unit_page_numbers, collect=true, show_page_numbers=false, reference_links=unit_book_links, reference_targets=unit_book_targets) }}
+      {{ reader.pages(course_document, page_start, page_end, [], 'student.workbook_page', {'group_public_id':group_public_id}, 'student.workbook_media', {'group_public_id':group_public_id, 'document_id':course_document.uploaded_file.public_id}, book_sizes=reader_book_sizes, page_pins=unit_page_pins, page_numbers=unit_page_numbers, collect=true, show_page_numbers=false, reference_links=unit_book_links, reference_targets=unit_book_targets, save_moments=save_moments) }}
       {% else %}
-      {{ reader.pages(course_document, page_start, page_end, course_materials, 'student.lesson_document_page', page_args, 'student.material_open', page_args, book_sizes=reader_book_sizes, page_pins=unit_page_pins, page_numbers=unit_page_numbers, page_args_by_number=unit_page_args, page_resources=unit_page_resources, collect=true, show_page_numbers=false, reference_links=unit_book_links, reference_targets=unit_book_targets) }}
+      {{ reader.pages(course_document, page_start, page_end, course_materials, 'student.lesson_document_page', page_args, 'student.material_open', page_args, book_sizes=reader_book_sizes, page_pins=unit_page_pins, page_numbers=unit_page_numbers, page_args_by_number=unit_page_args, page_resources=unit_page_resources, collect=true, show_page_numbers=false, reference_links=unit_book_links, reference_targets=unit_book_targets, save_moments=save_moments) }}
       {% endif %}
     {% endif %}
     {% set separate_materials = (course_materials|selectattr('pin_page', 'none')|rejectattr('placed_in_book')|list) if course_document else course_materials %}

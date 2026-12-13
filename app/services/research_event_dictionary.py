@@ -60,6 +60,7 @@ class EventSpec:
 #: absent: they are not pages, and their requests are never observed.
 PAGE_IDS = (
     "student.dashboard",
+    "student.notebook",
     "workspace.student_courses",
     "workspace.student_course",
     "account.settings",

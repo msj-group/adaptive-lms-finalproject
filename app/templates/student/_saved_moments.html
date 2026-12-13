@@ -1,0 +1,258 @@
+{% import '_figma_ui.html' as ui %}
+{% macro save_dialog(account=none) -%}
+<dialog class="moment-dialog" data-moment-dialog data-research-exclude aria-labelledby="moment-dialog-title" aria-describedby="moment-dialog-description">
+  {% if account %}<span data-moment-feedback-account="{{ account }}" hidden></span>{% endif %}
+  <header class="moment-dialog__top">
+    <span class="moment-dialog__symbol" data-moment-symbol="bookmark">{{ ui.icon('bookmark', 23) }}</span>
+    <span class="moment-dialog__symbol moment-dialog__symbol--success" data-moment-symbol="success" hidden>{{ ui.icon('check', 25) }}</span>
+    <button class="moment-dialog__close" type="button" data-moment-close aria-label="{{ _('Close') }}">{{ ui.icon('close', 20) }}</button>
+  </header>
+  <h2 id="moment-dialog-title" tabindex="-1"
+      data-page-title="{{ _('Save this page?') }}" data-clip-title="{{ _('Save this moment?') }}"
+      data-feedback-title="{{ _('Save this teacher comment?') }}"
+      data-saved-title="{{ _('Saved to your notebook') }}" data-duplicate-title="{{ _('Already in your notebook') }}"
+      data-unavailable-title="{{ _('Can’t save this moment') }}"></h2>
+  <p id="moment-dialog-description"
+     data-page-description="{{ _('Save your place so you can return to this page.') }}"
+     data-clip-description="{{ _('Save the clip at this time so you can replay it later.') }}"
+     data-feedback-description="{{ _('Save this comment to practise it in your notebook.') }}"
+     data-done-description="{{ _('Find it in My notebook on this device.') }}"
+     data-no-page="{{ _('Open a book page to save it.') }}"
+     data-no-media="{{ _('Wait for the media to load before saving.') }}"
+     data-missing="{{ _('This saved place is unavailable in the current book.') }}"></p>
+  <div class="moment-dialog__reference" data-moment-reference hidden>
+    <span class="moment-dialog__reference-icon" data-moment-reference-icon="page">{{ ui.icon('book', 18) }}</span>
+    <span class="moment-dialog__reference-icon" data-moment-reference-icon="clip" hidden>{{ ui.icon('headphones', 18) }}</span>
+    <span class="moment-dialog__reference-icon" data-moment-reference-icon="feedback" hidden>{{ ui.icon('message', 18) }}</span>
+    <div><strong data-moment-reference-title dir="auto"></strong><span data-moment-reference-source dir="auto"></span></div>
+  </div>
+  <form method="dialog" data-moment-confirm>
+    <label for="moment-private-note">{{ _('Personal note') }} <span class="moment-dialog__optional">{{ _('Optional') }}</span></label>
+    <textarea id="moment-private-note" maxlength="200" rows="2" dir="auto" placeholder="{{ _('What do you want to remember?') }}"
+      data-book-placeholder="{{ _('What do you want to remember?') }}" data-feedback-placeholder="{{ _('Which point do you want to practise?') }}"></textarea>
+    <p class="moment-dialog__error" data-moment-error role="alert"
+       data-limit="{{ _('Your notebook is full. Remove a moment and try again.') }}"
+       data-failed="{{ _('This browser could not save the change.') }}" hidden></p>
+    <div class="moment-dialog__actions">
+      <button class="btn btn--secondary" type="button" data-moment-close>{{ _('Cancel') }}</button>
+      <button class="btn btn--primary" type="submit" data-moment-confirm-button
+        data-page-label="{{ _('Save page') }}" data-clip-label="{{ _('Save moment') }}"
+        data-feedback-label="{{ _('Save teacher comment') }}"></button>
+    </div>
+  </form>
+  <div class="moment-dialog__actions" data-moment-finished hidden>
+    <button class="btn btn--secondary" type="button" data-moment-close>{{ _('Back to teacher feedback') if account else _('Continue reading') }}</button>
+    <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-open-notebook>{{ _('Open notebook') }} {{ ui.icon('arrow-up', 15) }}</a>
+    <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-start-practice hidden>
+      <span data-start-practice-label data-feedback="{{ _('Practise this correction') }}" data-clip="{{ _('Practise this clip') }}"></span> {{ ui.icon('pen', 16) }}
+    </a>
+  </div>
+</dialog>
+{%- endmacro %}
+
+{% macro bookmark_feedback(activity, path) -%}
+<button class="btn btn--secondary feedback-bookmark" type="button" aria-haspopup="dialog"
+        data-moment-save-feedback data-feedback-path="{{ path }}"
+        data-feedback-title="{{ activity.title }}" data-feedback-course="{{ activity.course_title|default('') }}" hidden>
+  {{ ui.icon('bookmark', 18) }} {{ _('Save to notebook') }}
+</button>
+{%- endmacro %}
+
+{% macro styles() -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/saved_moments.css', v='notebook-review-1') }}">
+{%- endmacro %}
+{% macro script() -%}
+<script src="{{ url_for('static', filename='js/saved_moments.js', v='notebook-review-1') }}" defer></script>
+{%- endmacro %}
+
+{% macro notebook(account) -%}
+<section class="saved-moments" id="saved-moments" data-saved-notebook="{{ account }}"
+         data-page-label="{{ _('Page %(page)s') }}"
+         data-limit="{{ _('Your notebook is full. Remove a moment and try again.') }}"
+         data-failed="{{ _('This browser could not save the change.') }}"
+         data-removed="{{ _('Moment removed.') }}"
+         aria-labelledby="saved-moments-title" hidden>
+  <header class="saved-moments__heading" data-moment-library-heading>
+    <div class="saved-moments__intro">
+      <span class="saved-moments__icon">{{ ui.icon('bookmark', 23) }}</span>
+      <div><h2 id="saved-moments-title" tabindex="-1">{{ _('Saved moments') }}</h2>
+      <p>{{ _('Pages, clips and teacher comments you saved on this device.') }}</p></div>
+    </div>
+    <details class="saved-moments__help">
+      <summary>{{ ui.icon('help', 18) }} {{ _('How to use your notebook') }}</summary>
+      <ol>
+        <li>{{ _('In a book, use the bookmark button to save the page you’re reading.') }}</li>
+        <li>{{ _('In the player, save a clip at the part you want to hear again.') }}</li>
+        <li>{{ _('Save teacher feedback from a submitted assignment or recording to practise it later.') }}</li>
+        <li>{{ _('Practise with a saved clip or a teacher comment from your notebook.') }}</li>
+      </ol>
+    </details>
+  </header>
+  <section class="notebook-review" data-notebook-queue aria-labelledby="notebook-review-title" hidden>
+    <div class="notebook-review__main">
+      <span class="saved-moments__icon">{{ ui.icon('clock', 23) }}</span>
+      <div>
+        <h3 id="notebook-review-title">{{ _('Review today') }}</h3>
+        <p data-notebook-queue-count data-one="{{ _('One example is ready to review.') }}" data-many="{{ _('Examples ready to review: %(count)s') }}"></p>
+      </div>
+      <button class="btn btn--primary" type="button" data-notebook-review-start data-research-action="start">{{ _('Start review') }} {{ ui.icon('arrow-up', 16) }}</button>
+    </div>
+    <ol data-notebook-queue-list></ol>
+    <template data-notebook-queue-row>
+      <li>
+        <button type="button" data-queue-open data-research-action="open">
+          <span class="notebook-review__symbol" data-queue-icon="feedback">{{ ui.icon('message', 18) }}</span>
+          <span class="notebook-review__symbol" data-queue-icon="clip" hidden>{{ ui.icon('headphones', 18) }}</span>
+          <strong data-queue-title dir="auto"></strong>
+          {{ ui.icon('arrow-up', 15) }}
+        </button>
+      </li>
+    </template>
+  </section>
+  <div class="saved-moments__tools" data-moment-tools hidden>
+    <div class="saved-moments__filters" role="group" aria-label="{{ _('Filter saved moments') }}">
+      <button type="button" data-moment-filter="all" aria-pressed="true">{{ _('All') }}</button>
+      <button type="button" data-moment-filter="page" aria-pressed="false">{{ _('Pages') }}</button>
+      <button type="button" data-moment-filter="clip" aria-pressed="false">{{ _('Clips') }}</button>
+      <button type="button" data-moment-filter="feedback" aria-pressed="false">{{ _('Teacher feedback') }}</button>
+    </div>
+    <label class="saved-moments__search" data-research-exclude>
+      {{ ui.icon('search', 17) }}
+      <input type="search" data-moment-search aria-label="{{ _('Search saved moments') }}" placeholder="{{ _('Search saved moments') }}">
+    </label>
+  </div>
+  <div class="saved-moments__empty" data-moment-empty>
+    <span class="saved-moments__icon">{{ ui.icon('bookmark', 23) }}</span>
+    <p>{{ _('Save a page, a clip or a teacher comment to find it here.') }}</p>
+    <a class="btn btn--secondary" href="{{ url_for('workspace.student_courses') }}">{{ _('Open my courses') }}</a>
+  </div>
+  <p class="saved-moments__no-results" data-moment-no-results role="status" hidden>{{ _('No saved moments match your filters.') }}</p>
+  <ul class="saved-moments__list" data-moment-list></ul>
+  <section class="notebook-practice" data-example-panel data-research-exclude aria-labelledby="example-title" hidden>
+    <header class="notebook-practice__heading">
+      <span class="saved-moments__icon" data-example-icon="feedback">{{ ui.icon('pen', 22) }}</span>
+      <span class="saved-moments__icon" data-example-icon="clip" hidden>{{ ui.icon('headphones', 22) }}</span>
+      <div>
+        <h3 id="example-title" tabindex="-1" data-feedback="{{ _('Practise this correction') }}" data-clip="{{ _('Practise this clip') }}"></h3>
+        <p dir="auto" data-example-title></p>
+      </div>
+      <button class="btn btn--text" type="button" data-example-back>{{ _('Back to notebook') }}</button>
+    </header>
+    <div class="notebook-practice__reference">
+      <p class="notebook-practice__note" dir="auto" data-example-note hidden></p>
+      <a href="#" target="_blank" rel="noopener" data-example-source>
+        <span data-example-source-label data-feedback="{{ _('Open teacher feedback') }}" data-clip="{{ _('Replay from %(time)s') }}"></span> {{ ui.icon('arrow-up', 15) }}
+        <span class="notebook-practice__new-tab">{{ _('Opens in a new tab') }}</span>
+      </a>
+      <details data-example-previous hidden>
+        <summary>{{ _('Your last example') }}</summary>
+        <p dir="auto"></p>
+      </details>
+      <div class="notebook-practice__review-actions">
+        <button class="btn btn--secondary" type="button" data-example-review-done hidden>{{ ui.icon('check', 16) }} {{ _('Mark as reviewed') }}</button>
+        <button class="btn btn--secondary" type="button" data-example-review-next hidden>{{ _('Review next example') }} {{ ui.icon('arrow-up', 16) }}</button>
+        <p data-example-review-status role="status" tabindex="-1" data-reviewed="{{ _('Review complete. Your example is still in your notebook.') }}"></p>
+      </div>
+    </div>
+    <details class="notebook-practice__conversation" data-moment-conversation hidden>
+      <summary id="moment-conversation-heading">{{ ui.icon('message', 17) }} {{ _('Try in a conversation') }}</summary>
+      <div lang="en" dir="ltr">
+        <h4 data-moment-situation></h4>
+        <p data-moment-prompt></p>
+        <div class="saved-moments__choices" data-moment-choices role="group" aria-labelledby="moment-conversation-heading"></div>
+        <p class="saved-moments__reply" data-moment-reply role="status"></p>
+      </div>
+    </details>
+    <form data-example-form>
+      <label for="example-sentence" data-example-label data-feedback="{{ _('Your new example') }}" data-clip="{{ _('Your reply or example') }}"></label>
+      <p id="example-instructions"
+         data-feedback="{{ _('Write a new sentence using one point from your teacher’s feedback.') }}"
+         data-clip="{{ _('Reply in English, or use a phrase you heard in a new sentence.') }}"></p>
+      <textarea id="example-sentence" rows="3" maxlength="200" dir="auto" aria-describedby="example-instructions" required></textarea>
+      <label class="notebook-practice__schedule"><input type="checkbox" data-example-tomorrow> {{ _('Show this example for review tomorrow') }}</label>
+      <p class="notebook-practice__error" role="alert" data-example-error
+         data-empty="{{ _('Write a sentence before saving.') }}"
+         data-missing="{{ _('This saved moment is no longer in your notebook.') }}" hidden></p>
+      <button class="btn btn--primary" type="submit">{{ ui.icon('check', 17) }} {{ _('Save example') }}</button>
+    </form>
+    <div class="notebook-practice__saved" data-example-saved tabindex="-1" hidden>
+      <span class="saved-moments__icon">{{ ui.icon('check', 21) }}</span>
+      <div>
+        <strong>{{ _('Example saved to this device') }}</strong>
+        <p dir="auto" data-example-saved-sentence></p>
+        <p data-example-scheduled>{{ _('You’ll find it in your notebook and on your home page tomorrow.') }}</p>
+      </div>
+    </div>
+  </section>
+  <div class="saved-moments__footer">
+    <p data-notebook-status role="status"></p>
+    <button type="button" class="btn btn--text" data-moment-undo hidden>{{ _('Undo') }}</button>
+  </div>
+  <template data-moment-row>
+    <li class="saved-moments__entry">
+      <span class="saved-moments__entry-icon" data-note-kind="page">{{ ui.icon('book', 19) }}</span>
+      <span class="saved-moments__entry-icon saved-moments__entry-icon--clip" data-note-kind="clip" hidden>{{ ui.icon('headphones', 19) }}</span>
+      <span class="saved-moments__entry-icon" data-note-kind="feedback" hidden>{{ ui.icon('message', 19) }}</span>
+      <div class="saved-moments__copy">
+        <a data-moment-link dir="auto"></a>
+        <p data-moment-source></p>
+        <p class="saved-moments__note" dir="auto" data-moment-note hidden></p>
+        <p class="notebook-practice__due" data-example-due hidden>{{ ui.icon('clock', 15) }} {{ _('Ready to review') }}</p>
+        <div class="saved-moments__entry-actions">
+          <a class="btn btn--secondary" data-moment-open>{{ ui.icon('arrow-up', 15) }} <span data-open-kind="page">{{ _('Open page') }}</span><span data-open-kind="clip" hidden>{{ _('Open clip') }}</span><span data-open-kind="feedback" hidden>{{ _('Open teacher feedback') }}</span></a>
+          <button class="btn btn--primary saved-moments__try" type="button" data-moment-practice data-research-action="start" hidden>
+            {{ ui.icon('pen', 15) }} <span data-practice-label data-feedback="{{ _('Practise this correction') }}" data-clip="{{ _('Practise this clip') }}" data-review="{{ _('Review your example') }}"></span>
+          </button>
+        </div>
+      </div>
+      <details class="saved-moments__edit" data-moment-edit>
+        <summary>{{ ui.icon('pen', 16) }} <span>{{ _('Edit note') }}</span></summary>
+        <form data-moment-note-form data-research-exclude>
+          <label>{{ _('Personal note') }}
+            <textarea maxlength="200" rows="2" dir="auto" data-moment-note-input></textarea></label>
+          <div><button class="btn btn--primary" type="submit">{{ _('Save') }}</button>
+          <button class="btn btn--text" type="button" data-moment-remove>{{ _('Remove') }}</button></div>
+        </form>
+      </details>
+    </li>
+  </template>
+</section>
+{%- endmacro %}
+
+{% macro practice_cards() -%}
+<script type="application/json" data-moment-practice-cards>{{ [
+  {
+    'phrase': 'I’m running late',
+    'situation': 'A friend is waiting for you',
+    'prompt': '“I’m at the café. Are you nearly here?”',
+    'choices': [
+      ['I made it on time.', 'Your friend needs to know you will arrive later than planned.'],
+      ['Sorry, I’m running late. Can we meet at ten past six?', '“No problem. I’ll see you then.”'],
+      ['I’m leaving early.', 'Say that you will arrive late. Leaving early has a different meaning.']
+    ],
+    'answer': 1
+  },
+  {
+    'phrase': 'Can we meet at six thirty instead',
+    'situation': 'You need to change the time',
+    'prompt': '“See you at six, then?” You have a call that ends at six fifteen.',
+    'choices': [
+      ['Can we meet at six thirty instead?', '“Sure, that gives you time to finish your call.”'],
+      ['See you at six, too.', 'Suggest a time after your call ends.'],
+      ['Can we meet a little earlier?', 'An earlier time would make it harder to finish your call.']
+    ],
+    'answer': 0
+  },
+  {
+    'phrase': 'That works for me',
+    'situation': 'A classmate suggests a time to practise',
+    'prompt': '“How about practising together on Thursday?” Thursday suits you.',
+    'choices': [
+      ['I wish I could.', 'That usually means you cannot make it. Try accepting the suggestion.'],
+      ['What time was it?', 'Your classmate just made a suggestion. Let them know Thursday suits you.'],
+      ['That works for me. What time shall we meet?', '“Great. Shall we say four?”']
+    ],
+    'answer': 2
+  }
+] | tojson }}</script>
+{%- endmacro %}

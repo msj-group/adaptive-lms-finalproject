@@ -3,12 +3,12 @@
 {% set endpoint = request.endpoint or '' %}
 {% for heading, links in [
   ('Overview', [('Dashboard','student.dashboard','dashboard','nav_dashboard')]),
-  ('Learning', [('My courses','workspace.student_courses','book','nav_courses'), ('Activities','student.activities','activity','nav_activities')]),
+  ('Learning', [('My courses','workspace.student_courses','book','nav_courses'), ('My notebook','student.notebook','bookmark',none), ('Activities','student.activities','activity','nav_activities')]),
   ('My record', [('My records','student.records','file','nav_records'), ('Attendance','student.attendance_list','check','nav_attendance'), ('Grades','student.grades_list','chart','nav_grades'), ('Calendar','student.calendar','calendar','nav_calendar')]),
   ('Communication', [('Announcements','student.announcements_list','megaphone','nav_announcements'), ('Discussions','student.discussions_overview','users','nav_discussions'), ('Messages','messages.inbox','message','nav_messages')])] %}
 <p class="st-nav-label">{{ heading }}</p>
 {% for label, target, symbol, research_id in links %}
-{% if not mobile_more|default(false) or target not in primary_targets|default([]) %}
+{% if (target != 'student.notebook' or not g.preview_exit_url) and (not mobile_more|default(false) or target not in primary_targets|default([])) %}
 {{ s.nav(label, target, symbol, workspace_nav_active(target), research_id) }}
 {% endif %}
 {% endfor %}

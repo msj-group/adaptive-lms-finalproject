@@ -60,6 +60,7 @@ from app.blueprints.student.routes import private_no_store
 from app.extensions import db
 from app.models import Lesson, UserRole
 from app.security.decorators import roles_required
+from app.security.account_preview import is_preview_request
 from app.services import lesson_progress_transactions as progress_tx
 from app.services.course_pdf import lesson_document, serve_pdf_page
 from app.services.lesson_progress_queries import (
@@ -153,7 +154,8 @@ def lesson_document_page(group_public_id, unit_public_id, lesson_public_id, docu
     if (document is None or document.uploaded_file.public_id != document_id
             or not lesson.page_start <= page_number <= lesson.page_end):
         abort(404)
-    return serve_pdf_page(document, page_number, allow_notes=True)
+    return serve_pdf_page(document, page_number, allow_notes=True,
+                          device_copy=not is_preview_request())
 
 
 @student_bp.post(

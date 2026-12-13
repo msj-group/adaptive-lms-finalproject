@@ -1,10 +1,14 @@
 {% extends "layouts/activity_base.html" %}
 {% from "student/template/_result_panels.html" import submission_summary %}
+{% import 'student/_saved_moments.html' as moments %}
 {% set activity_kind = 'speaking' %}
 {% set activity_phase = 'receipt' %}
 {% block title %}Your recording — {{ activity.title }}{% endblock %}
 {% block portal_nav %}{% set active_nav = 'speaking' %}{% include "student/_portal_nav.html" %}{% endblock %}
+{% block protected_styles %}{{ super() }}{% if not g.preview_exit_url %}{{ moments.styles() }}{% endif %}{% endblock %}
+{% block body_scripts %}{{ super() }}{% if not g.preview_exit_url %}{{ moments.script() }}{% endif %}{% endblock %}
 {% block portal_content %}
+{% if not g.preview_exit_url %}{{ moments.save_dialog(current_user.public_id) }}{% endif %}
 <div class="activity-surface">
 
 {#- Phase 4 / M06, the immutable receipt. `activity`, `submission` and

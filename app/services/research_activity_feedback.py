@@ -203,10 +203,11 @@ def inline_context_feedback(browser_ref, code, context_ref, book_title):
     if not previous or len(previous) != 6 or previous[0] != browser_ref or moment - previous[3] > 5 * 60 * 1000:
         return None
     _, old_code, old_ref, old_at, old_book, old_group = previous
+    area = 'دفتر التعلّم' if request.endpoint == 'student.notebook' else AREA_LABELS.get(code)
     if old_book and not book_title:
         kind, title, scope_group = "reading", old_book, old_group
-    elif not old_book and not book_title and code != old_code and code in AREA_LABELS:
-        kind, title, scope_group = "navigation", AREA_LABELS[code], group_public_id or old_group
+    elif not old_book and not book_title and code != old_code and area:
+        kind, title, scope_group = "navigation", area, group_public_id or old_group
     else:
         return None
     offered_path = feedback_destination(kind, f"{browser_ref}/{old_ref}/{old_at}", title, "observed",

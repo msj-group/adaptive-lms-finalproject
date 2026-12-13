@@ -697,6 +697,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     let drag = null;
     let resize = null;
     let playing = null;
+    let pendingSeek = null;
     function movementBounds() {
       return {x:Math.max(0,innerWidth-dialog.offsetWidth-20),y:Math.max(0,innerHeight-dialog.offsetHeight-20)};
     }
@@ -879,6 +880,8 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     }
     function stopPlayback() {
       resetWorksheet();
+      pendingSeek = null;
+      delete dialog.dataset.activePin;
       if (!playing) return;
       const media = playing;
       playing = null;
@@ -908,9 +911,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       choice.open = false;
       choice.querySelector("summary").focus({preventScroll:true});
     });
-    pageScope.listen(viewer, "click", (event) => {
-      const pin = event.target.closest("[data-play-pin]");
-      if (!pin) return;
+    function openMedia(pin, savedTime = null) {
       const choice = pin.closest("[data-media-choice]");
       if (choice) {
         choice.open = false;
@@ -919,6 +920,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       stopPlayback();
       const media = pin.dataset.category === "video" ? video : audio;
       playing = media;
+      dialog.dataset.activePin = pin.id;
       media.hidden = false;
       error.hidden = true;
       dialog.querySelector("[data-player-title]").textContent = pin.dataset.mediaTitle;
@@ -926,14 +928,34 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       if (pin.dataset.category === "video") openWorksheet(pin);
       if (!dialog.open) dialog.show();
       restoreDialog();
+      if (savedTime !== null) {
+        pendingSeek = {media, time:savedTime};
+        media.load();
+        return;
+      }
       media.play().catch((failure) => {
         if (dialog.open && playing === media && !["AbortError", "NotAllowedError"].includes(failure.name)) {
           error.hidden = false;
         }
       });
+    }
+    pageScope.listen(viewer, "click", event => {
+      const pin = event.target.closest("[data-play-pin]");
+      if (pin) openMedia(pin);
+    });
+    pageScope.listen(viewer, "aelms:open-saved-media", event => {
+      const pin = event.target.closest("[data-play-pin]");
+      if (pin && dialog.querySelector("[data-moment-save-media]") &&
+          Number.isFinite(event.detail) && event.detail >= 0) openMedia(pin, event.detail);
     });
     for (const media of [audio, video]) {
       pageScope.listen(media, "error", () => { if (dialog.open && playing === media) error.hidden = false; });
+      pageScope.listen(media, "loadedmetadata", () => {
+        if (media !== playing || pendingSeek?.media !== media) return;
+        const time = pendingSeek.time;
+        pendingSeek = null;
+        if (Number.isFinite(media.duration)) media.currentTime = Math.min(time, Math.max(0, media.duration - 0.1));
+      });
     }
     pageScope.listen(dialog.querySelector("[data-close-player]"), "click", () => dialog.close());
     pageScope.listen(dialog, "keydown", event => {

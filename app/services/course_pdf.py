@@ -99,7 +99,7 @@ def _page_jpeg(path, checksum, page_number, max_edge):
     return output.getvalue()
 
 
-def serve_pdf_page(document, page_number, *, thumbnail=False, allow_notes=False):
+def serve_pdf_page(document, page_number, *, thumbnail=False, allow_notes=False, device_copy=False):
     if not 1 <= page_number <= document.page_count:
         abort(404)
     if allow_notes and request.args.get("notes") == "1":
@@ -118,5 +118,7 @@ def serve_pdf_page(document, page_number, *, thumbnail=False, allow_notes=False)
     response = send_file(output, mimetype="image/jpeg", conditional=False)
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
+    if device_copy and not thumbnail:
+        response.headers["X-AELMS-Book-Page"] = uploaded.sha256
     response.vary.add("Cookie")
     return response

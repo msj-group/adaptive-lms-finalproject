@@ -130,7 +130,7 @@ from calendar import monthrange
 from collections import namedtuple
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, func, or_
 
 from app.extensions import db
 from app.models import (
@@ -150,6 +150,7 @@ from app.models import (
     ListeningActivity,
     Quiz,
     QuizStatus,
+    Room,
     Schedule,
     User,
     UserRole,
@@ -576,24 +577,26 @@ def schedule_source_rows(a_range, student_id=None, teacher_id=None):
     effective_end_date >= range.start``), so a Schedule that produces no
     occurrence in this range is never fetched and never expanded.
     """
-    query = _membership(
-        _operational_chain(
-            db.session.query(
-                Schedule.public_id.label("public_id"),
-                Schedule.day_of_week,
-                Schedule.start_time,
-                Schedule.end_time,
-                Schedule.effective_start_date,
-                Schedule.effective_end_date,
-                Schedule.location,
-                *_GROUP_CONTEXT_COLUMNS,
-            )
-            .select_from(Schedule)
-            .join(Group, Schedule.group_id == Group.id)
-        ),
-        student_id,
-        teacher_id,
+    location = Schedule.location
+    if student_id is not None:
+        location = func.coalesce(func.nullif(Schedule.location, ""), Room.name).label("location")
+    query = (
+        db.session.query(
+            Schedule.public_id.label("public_id"),
+            Schedule.day_of_week,
+            Schedule.start_time,
+            Schedule.end_time,
+            Schedule.effective_start_date,
+            Schedule.effective_end_date,
+            location,
+            *_GROUP_CONTEXT_COLUMNS,
+        )
+        .select_from(Schedule)
+        .join(Group, Schedule.group_id == Group.id)
     )
+    if student_id is not None:
+        query = query.outerjoin(Room, Schedule.room_id == Room.id)
+    query = _membership(_operational_chain(query), student_id, teacher_id)
     return _bounded_source_rows(
         query.filter(
             Schedule.status == _ACTIVE,

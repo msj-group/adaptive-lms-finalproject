@@ -1,7 +1,7 @@
 from app.services.query_presentation import render_query_page
 from datetime import datetime, timezone
 
-from flask import abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
+from flask import abort, current_app, g, jsonify, make_response, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -22,6 +22,7 @@ from app.services.lesson_progress_queries import (
     student_group_progress,
 )
 from app.services.schedule_occurrences import app_now, utc_reference_now
+from app.services.student_home_feedback import recent_student_feedback
 
 
 def private_redirect(target):
@@ -82,6 +83,14 @@ def project_welcome():
         return jsonify(show=False), 503
 
 
+@student_bp.get("/notebook")
+@roles_required(UserRole.STUDENT.value)
+def notebook():
+    if g.get("preview_exit_url"):
+        abort(404)
+    return private_no_store("student/notebook.html")
+
+
 @student_bp.get("/dashboard")
 @roles_required(UserRole.STUDENT.value)
 def dashboard():
@@ -98,7 +107,6 @@ def dashboard():
     data = student_dashboard(current_user.id, now)
     # The Activities hub's bounded four-type union uses the same reference
     # moment and SQL visibility rules. Submitted/final work is excluded here.
-    from flask import url_for
     from app.services.activity_queries import activities_page, activity_view
     activity_rows, _ = activities_page(current_user.id, reference_utc, upcoming=True, cap=DASHBOARD_DEADLINE_CAP)
     upcoming_deadlines = activity_view(activity_rows, tz_name, url_for)
@@ -117,9 +125,12 @@ def dashboard():
     # not open right now.
     progress_groups, progress_truncated = [], False
     continue_lesson = None
+    recent_feedback = []
     if data["cards"]:
         progress_groups, progress_truncated = student_group_progress(current_user.id)
         continue_lesson = continue_learning(current_user.id)
+        if not g.get("preview_exit_url"):
+            recent_feedback = recent_student_feedback(current_user.id, reference_utc, tz_name, url_for)
     return private_no_store(
         "student/dashboard.html",
         tz_name=tz_name,
@@ -132,5 +143,6 @@ def dashboard():
         progress_truncated=progress_truncated,
         progress_group_cap=DASHBOARD_GROUP_LIMIT,
         continue_lesson=continue_lesson,
+        recent_feedback=recent_feedback,
         **data,
     )

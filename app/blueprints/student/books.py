@@ -10,6 +10,7 @@ from app.extensions import db
 from app.models import UploadedFile
 from app.models.teaching_asset import TeachingAsset, TeachingAssetPin
 from app.security.decorators import roles_required
+from app.security.account_preview import is_preview_request
 from app.services.course_pdf import serve_pdf_page
 from app.services.material_serving import serve_uploaded_file
 from app.services.student_lessons import student_outline_group
@@ -76,7 +77,8 @@ def workbook_page(group_public_id, document_id, page_number):
     _, book, _, _, allowed = workbook_context(current_user.id, group_public_id, document_id)
     if page_number not in allowed:
         abort(404)
-    return serve_pdf_page(book, page_number, allow_notes=True)
+    return serve_pdf_page(book, page_number, allow_notes=True,
+                          device_copy=not is_preview_request())
 
 
 @student_bp.get("/groups/<group_public_id>/workbook/<document_id>/media/<material_public_id>")

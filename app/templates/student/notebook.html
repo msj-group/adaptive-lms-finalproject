@@ -1,0 +1,15 @@
+{% extends 'layouts/portal_base.html' %}
+{% import 'student/_saved_moments.html' as moments %}
+{% block title %}{{ _('My notebook') }}{% endblock %}
+{% block protected_styles %}
+  {{ super() }}
+  {{ moments.styles() }}
+{% endblock %}
+{% block body_scripts %}
+  {{ super() }}
+  {{ moments.script() }}
+{% endblock %}
+{% block portal_content %}
+  {{ moments.notebook(current_user.public_id) }}
+  {{ moments.practice_cards() }}
+{% endblock %}

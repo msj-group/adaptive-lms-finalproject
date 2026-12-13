@@ -62,7 +62,7 @@ _USER_ACTIVE = UserStatus.ACTIVE.value
 # ---------------------------------------------------------------------------
 
 
-def _schedule_context(schedule, group):
+def _schedule_context(schedule, group, *, use_room=False):
     """A plain dict of everything a dashboard template needs to describe
     one class occurrence -- so templates never touch the ORM. `group`
     must be an already eager-loaded row (``group.course.level`` and
@@ -73,7 +73,7 @@ def _schedule_context(schedule, group):
         "course_title": group.course.title,
         "level_name": group.course.level.name,
         "term_name": group.academic_term.name,
-        "location": schedule.location,
+        "location": schedule.location or (schedule.room.name if use_room and schedule.room else None),
         "day_of_week": schedule.day_of_week,
         "start_time": schedule.start_time,
         "end_time": schedule.end_time,
@@ -102,19 +102,18 @@ def _archived_ancestor_labels(group):
     ]
 
 
-def _active_schedules_by_group(group_ids):
+def _active_schedules_by_group(group_ids, *, use_room=False):
     """`{group_id: [Schedule, ...]}` for every ACTIVE Schedule of the
     given groups, one query, ordered for display."""
     out = {}
     if not group_ids:
         return out
-    rows = (
-        Schedule.query.filter(
-            Schedule.group_id.in_(group_ids), Schedule.status == _ACTIVE
-        )
-        .order_by(Schedule.day_of_week, Schedule.start_time, Schedule.id)
-        .all()
+    query = Schedule.query.filter(
+        Schedule.group_id.in_(group_ids), Schedule.status == _ACTIVE
     )
+    if use_room:
+        query = query.options(joinedload(Schedule.room))
+    rows = query.order_by(Schedule.day_of_week, Schedule.start_time, Schedule.id).all()
     for row in rows:
         out.setdefault(row.group_id, []).append(row)
     return out
@@ -366,7 +365,7 @@ def student_dashboard(student_id, now):
         .all()
     )
     group_ids = [e.group_id for e in enrollments]
-    schedules_by_group = _active_schedules_by_group(group_ids)
+    schedules_by_group = _active_schedules_by_group(group_ids, use_room=True)
     teacher_names = eligible_teacher_names_by_group(
         [e.group_id for e in enrollments if _group_is_operational(e.group)]
     )
@@ -377,6 +376,7 @@ def student_dashboard(student_id, now):
         now=now,
         schedules_by_group=schedules_by_group,
         extra=lambda e: {"teacher_names": teacher_names.get(e.group_id, ()), "enrollment_public_id": e.public_id},
+        use_room=True,
     )
     # The same own-enrollment cards feed Home and Courses. Resolve book
     # availability once, with no per-card lookup or change to file access.
@@ -393,7 +393,7 @@ def student_dashboard(student_id, now):
     }
 
 
-def _build_membership_cards(rows, group_of, now, schedules_by_group, extra):
+def _build_membership_cards(rows, group_of, now, schedules_by_group, extra, *, use_room=False):
     """Shared assembly for the Teacher/Student per-membership cards.
 
     Returns ``(cards, operational_specs)`` where each card is a plain
@@ -409,7 +409,7 @@ def _build_membership_cards(rows, group_of, now, schedules_by_group, extra):
         operational = _group_is_operational(group)
         group_schedules = schedules_by_group.get(group.id, [])
         specs = (
-            [slot_spec(s, ref=_schedule_context(s, group)) for s in group_schedules]
+            [slot_spec(s, ref=_schedule_context(s, group, use_room=use_room)) for s in group_schedules]
             if operational
             else []
         )

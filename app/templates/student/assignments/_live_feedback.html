@@ -1,4 +1,5 @@
-<section data-live-part="teacher-feedback" data-live-url="{{ request.full_path.rstrip('?') }}">
+{% import 'student/_saved_moments.html' as moments %}
+<section id="teacher-feedback" data-live-part="teacher-feedback" data-live-url="{{ request.full_path.rstrip('?') }}">
   <h2>Teacher Feedback</h2>
   {% if feedback and feedback.state == "present" %}
   <div class="alert alert--info" style="margin-bottom: var(--space-4)">
@@ -10,6 +11,7 @@
        feedback is Teacher-typed text, never stored HTML or Markdown. #}
     <div dir="auto" style="white-space: pre-wrap; word-break: break-word;">{{ feedback.text }}</div>
   </div>
+  {% if not g.preview_exit_url %}{{ moments.bookmark_feedback(assignment, request.path) }}{% endif %}
 
   {% elif feedback and feedback.state == "invalid" %}
   {#- Fails closed: the stored text is deliberately NOT rendered, and this

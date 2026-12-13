@@ -190,6 +190,56 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     scope.listen(document, 'aelms:reader-display-change', fit);
     resizePages(1, null);
   }
+  const resumeKey = reader.dataset.readerResumeKey;
+  const bookPages = resumeKey && pages ? [...pages.querySelectorAll('[data-book-page]')] : [];
+  const resumeStorage = 'aelms.student-reading-positions.v1';
+  function readingPositions() {
+    try {
+      const positions = JSON.parse(localStorage.getItem(resumeStorage));
+      return Array.isArray(positions) ? positions : [];
+    } catch (_) {
+      return [];
+    }
+  }
+  if (bookPages.length) {
+    let lastScrollInput = -Infinity;
+    let frame = 0;
+    let rememberedPage = readingPositions().find(position => position?.key === resumeKey)?.page;
+    const markScrollInput = () => { lastScrollInput = performance.now(); };
+    scope.listen(scroller, 'wheel', event => {
+      if (!event.ctrlKey) markScrollInput();
+    }, {passive:true});
+    scope.listen(scroller, 'touchmove', event => {
+      if (event.touches.length === 1) markScrollInput();
+    }, {passive:true});
+    scope.listen(scroller, 'pointerdown', event => {
+      if (event.target === scroller) markScrollInput();
+    }, {passive:true});
+    scope.listen(scroller, 'keydown', event => {
+      if (!event.target.closest('button,a,input,select,textarea,summary,dialog') &&
+          ['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key)) markScrollInput();
+    });
+    scope.listen(scroller, 'scroll', () => {
+      if (frame || zooming || performance.now() - lastScrollInput > 1200) return;
+      frame = scope.requestAnimationFrame(() => {
+        frame = 0;
+        const viewport = scroller.getBoundingClientRect();
+        const readingLine = viewport.top + viewport.height / 3;
+        const current = bookPages.find(sheet => {
+          const bounds = sheet.getBoundingClientRect();
+          return bounds.top <= readingLine && bounds.bottom > readingLine;
+        });
+        const page = current?.dataset.bookPage;
+        if (!page || page === rememberedPage || document.visibilityState !== 'visible') return;
+        try {
+          const other = readingPositions().filter(position => position?.key && position.key !== resumeKey);
+          localStorage.setItem(resumeStorage, JSON.stringify([{key:resumeKey, page}, ...other.slice(0, 23)]));
+          rememberedPage = page;
+        } catch (_) { /* The default Lesson entry remains available. */ }
+      });
+    }, {passive:true});
+  }
+
   // A deliberate Lesson choice still uses its scoped native route. The Unit
   // stays continuous, then opens at that Lesson's authorized book position.
   scope.requestAnimationFrame(() => {
@@ -198,6 +248,14 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     if (pageAnchor) {
       document.getElementById(pageAnchor[0].slice(1))?.scrollIntoView({block:'start', behavior:'instant'});
       return;
+    }
+    if (bookPages.length && reader.hasAttribute('data-reader-resume')) {
+      const saved = readingPositions().find(position => position?.key === resumeKey);
+      const previous = bookPages.find(sheet => sheet.dataset.bookPage === saved?.page);
+      if (previous) {
+        previous.scrollIntoView({block:'start', behavior:'instant'});
+        return;
+      }
     }
     const number = Number(reader.dataset.readerEntryPage);
     let target = Number.isInteger(number) && number > 0
@@ -213,8 +271,9 @@ window.aelmsModules.register(document.currentScript, function (scope) {
   if (deferredPages.size) {
     let frame = 0;
     function showImage(image) {
-      deferredPages.delete(image);
-      image.src = image.dataset.pdfSrc;
+      if (!deferredPages.delete(image)) return;
+      if (reader.aelmsDisplayBookPage) reader.aelmsDisplayBookPage(image);
+      else image.src = image.dataset.pdfSrc;
     }
     function loadReadingImages(firstOnly = false) {
       frame = 0;
@@ -230,7 +289,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
       if (!frame && deferredPages.size) frame = scope.requestAnimationFrame(() => loadReadingImages());
     };
     // Wait for deep links and saved reading positions to settle before fetching.
-    scope.listen(document, 'DOMContentLoaded', () => {
+    function startLoading() {
       scope.requestAnimationFrame(() => scope.requestAnimationFrame(() => {
         loadReadingImages(true);
         if (!window.IntersectionObserver) {
@@ -250,7 +309,9 @@ window.aelmsModules.register(document.currentScript, function (scope) {
           deferredPages.forEach(image => lazy.observe(image));
         }, {once:true, passive:true});
       }));
-    }, {once:true});
+    }
+    if (document.readyState === 'loading') scope.listen(document, 'DOMContentLoaded', startLoading, {once:true});
+    else startLoading();
   }
   const fullscreen = reader.querySelector('[data-reader-fullscreen]');
   if (!fullscreen) return;
