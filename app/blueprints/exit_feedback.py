@@ -7,7 +7,7 @@ from app.extensions import db, limiter
 from app.models import now_ms
 from app.security.account_preview import is_preview_request
 from app.security.decorators import roles_required
-from app.services.research_activity_feedback import RESPONSE_WINDOW_MS, owned_feedback
+from app.services.research_activity_feedback import owned_feedback, response_has_expired
 from app.services.research_collection import lock_collection_chain
 from app.services.research_dictionary import EVENT_SCHEMA_VERSION, is_opaque_ref
 
@@ -46,7 +46,7 @@ def activity(public_id):
         if row is None:
             abort(404)
         destination = row.return_path
-        if row.answered_at_ms is not None or moment - row.completed_at_ms >= RESPONSE_WINDOW_MS:
+        if row.answered_at_ms is not None or response_has_expired(row, moment):
             db.session.rollback()
             return redirect(destination, code=303)
         if request.method == "POST":

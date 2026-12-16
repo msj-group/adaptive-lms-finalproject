@@ -127,7 +127,7 @@ def collector_view(book_title=None):
             if not current_app.config.get("RESEARCH_COLLECTION_ENABLED", False):
                 return None
             from app.services.research_activity_feedback import activity_context, inline_context_feedback, opaque_ref
-            from app.services.research_pages import page_code
+            from app.services.research_pages import notebook_context_ref, page_code
             from app.services.research_delivery_scope import issue_collection_scope
             from app.i18n import ui_language
             code = page_code(request.endpoint)
@@ -149,14 +149,19 @@ def collector_view(book_title=None):
             if code in {"reader", "lesson"} and (args.get("lesson_public_id") or args.get("material_public_id")):
                 book_ref = opaque_ref("reader-context-v1", context.user_public_id,
                                       code, args.get("lesson_public_id"), args.get("material_public_id"))
-            base_ref = activity_ref or book_ref or opaque_ref("page-context-v1", context.user_public_id, code)
+            if code == "notebook":
+                base_ref = notebook_context_ref(ref)
+                storage_code = "unknown"
+            else:
+                base_ref = activity_ref or book_ref or opaque_ref("page-context-v1", context.user_public_id, code)
+                storage_code = code
             feedback = inline_context_feedback(ref, code, base_ref, book_title)
             return {"collecting": True, "feedback": feedback,
                     "config": {"schema_version": context.event_schema_version,
                         "scope_token": issue_collection_scope(current_app.config["SECRET_KEY"],
                             context.user_public_id, context.auth_version, context.configuration_public_id,
                             context.configuration_version, session[SESSION_REF_KEY]),
-                        "page_code": code, "context_code": code, "activity_code": code,
+                        "page_code": storage_code, "context_code": storage_code, "activity_code": storage_code,
                         "device_launch_ref": launch_ref,
                         "activity_ref": base_ref, "book_ref": book_ref,
                         "locale": ui_language(), "csrf": generate_csrf(),

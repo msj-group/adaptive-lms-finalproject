@@ -70,6 +70,19 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     }
     return null;
   }
+  // The feedback POST redirects back to the Student route. Keep the local
+  // bookmark in the browser fragment only, never in form fields or telemetry.
+  const feedbackForm = document.querySelector('.activity-research-feedback form');
+  if (feedbackForm && (notebook || reader)) {
+    scope.listen(feedbackForm, 'submit', () => {
+      const id = notebook ? linkedExampleId() :
+        location.hash.startsWith('#moment-') ? location.hash.slice('#moment-'.length) : null;
+      if (!id || !idPattern.test(id)) return;
+      const action = new URL(feedbackForm.action);
+      action.hash = location.hash;
+      feedbackForm.action = action.href;
+    });
+  }
   function localDay(offset = 0) {
     const day = new Date();
     day.setDate(day.getDate() + offset);
@@ -185,7 +198,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
         choices.append(choice);
       }
     }
-    function openExample(entry) {
+    function openExample(entry, fromLink = false) {
       exampleId = entry.id;
       if (linkedExampleId() !== exampleId) {
         history.replaceState(history.state, '', location.pathname + location.search + practiceHash + exampleId);
@@ -225,7 +238,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
       prepareConversation(entry);
       panel.hidden = false;
       render();
-      heading.focus();
+      if (!fromLink || !feedbackForm) heading.focus();
     }
     function closeExample() {
       const previous = exampleId;
@@ -243,7 +256,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
       const id = linkedExampleId();
       if (id === null || exampleId === id) return;
       const entry = readMoments().find(item => item.id === id && canPractise(item));
-      if (entry) openExample(entry);
+      if (entry) openExample(entry, true);
       else status.textContent = exampleError.dataset.missing;
     }
     function renderQueue(entries) {

@@ -24,10 +24,44 @@ from app.models.research_post_session_feedback import ResearchPostSessionFeedbac
 from app.models.research_post_session_window import ResearchPostSessionWindow as PostWindow
 
 
+def _export_sessions(configuration_id, provenance, *, activity_only):
+    """Shared scope for the export and its aggregate preview, before optional filters."""
+    from app.services.research_scope import export_session_provenances
+    query = db.session.query(ResearchSession, ResearchSubject.subject_code, State.release_ref,
+                             Partition.partition_code).select_from(ResearchSession).join(
+        ResearchSubject, ResearchSubject.id == ResearchSession.subject_id).join(
+        State, State.session_id == ResearchSession.id).join(Partition, Partition.subject_id == ResearchSession.subject_id).filter(
+        ResearchSession.configuration_id == configuration_id,
+        ResearchSession.provenance.in_(export_session_provenances(provenance)),
+        ResearchSubject.provenance == "study",
+        Partition.partition_code.in_(("development", "prospective_monitor")))
+    if activity_only:
+        query = query.filter(State.collection_mode == "activity_feedback")
+    return query
+
+
+def activity_answer_counts(configuration):
+    """Count answered records only. Never read ratings or infer training eligibility."""
+    from sqlalchemy import func
+    from app.models.research_activity_feedback import ResearchActivityFeedback as Feedback
+
+    if configuration is None:
+        return 0, 0
+    provenance = current_app.config["RESEARCH_DATA_PROVENANCE"]
+    included = _export_sessions(configuration.id, provenance, activity_only=True).with_entities(
+        ResearchSession.id.label("session_id")).subquery()
+    return db.session.query(func.count(), func.count(included.c.session_id)).select_from(
+        Feedback).join(ResearchSession, ResearchSession.id == Feedback.session_id).outerjoin(
+        included, included.c.session_id == Feedback.session_id).filter(
+        ResearchSession.configuration_id == configuration.id,
+        ResearchSession.provenance == provenance,
+        Feedback.answered_at_ms.is_not(None),
+    ).one()
+
+
 def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, group_public_ids=None,
                  *, activity_only=False):
     from app.services.research_exports import _bounds, _csv, ExportTooLarge, ClockAhead
-    from app.services.research_scope import export_session_provenances
     provenance = current_app.config["RESEARCH_DATA_PROVENANCE"]
     from app.services.research_export_groups import normalize_groups, group_condition
     selected_groups = normalize_groups(group_public_ids)
@@ -36,15 +70,8 @@ def build_export(configuration_id, period_from, period_to, cutoff_ms, tz_name, g
     if configuration is None or protocol is None:
         raise ValueError("Select a prepared collection configuration.")
     lower, upper = _bounds(period_from, period_to, tz_name)
-    query = db.session.query(ResearchSession, ResearchSubject.subject_code, State.release_ref,
-                             Partition.partition_code).join(ResearchSubject, ResearchSubject.id == ResearchSession.subject_id).join(
-        State, State.session_id == ResearchSession.id).join(Partition, Partition.subject_id == ResearchSession.subject_id).filter(
-        ResearchSession.configuration_id == configuration_id,
-        ResearchSession.provenance.in_(export_session_provenances(provenance)),
-        Partition.partition_code.in_(("development", "prospective_monitor")))
-    query = query.filter(ResearchSubject.provenance == "study", group_condition(selected_groups))
-    if activity_only:
-        query = query.filter(State.collection_mode == "activity_feedback")
+    query = _export_sessions(configuration_id, provenance, activity_only=activity_only).filter(
+        group_condition(selected_groups))
     if lower is not None:
         query = query.filter(ResearchSession.started_at_ms >= lower)
     if upper is not None:

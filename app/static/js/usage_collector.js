@@ -42,7 +42,9 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   var sending = false, memoryOutbox = [], storageAvailable = true;
   var inFlightBatches = new Set();
   var pageRef = uuid(), tabRef = uuid();
-  var baseRef = [config.activity_ref, config.book_ref].find(function (ref) { return UUID.test(ref); }) || uuid();
+  // Server contexts can also be session-scoped UUIDv5 references.
+  var contextUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  var baseRef = [config.activity_ref, config.book_ref].find(function (ref) { return contextUUID.test(ref); }) || uuid();
   var contextRef = baseRef, navigationRequest = null, readerObserver;
   var readerPages = new WeakSet();
   var page = code(config.page_code, CONTEXTS), context = code(config.context_code, CONTEXTS);
@@ -317,8 +319,8 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     if (node.matches('form')) return 'submit';
     return null;
   }
-  function activate(action) {
-    var ref = uuid(); record("action_intent", {action_ref: ref, action_code: action});
+  function activate(action, detail) {
+    var ref = uuid(); record("action_intent", {action_ref: ref, action_code: action, detail_code: detail});
     if (action === "help") record("ordinary_help", {action_ref: ref, action_code: "help", detail_code: "opened"});
     return {action_ref: ref, action_code: action, at: Date.now()};
   }
@@ -369,7 +371,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     if (!target || target.disabled) return;
     var action = actionCode(target);
     if (!action) return;
-    var logical = activate(action);
+    var logical = activate(action, target.hasAttribute("data-research-learning") ? "started" : null);
     var form = target.form;
     if (form) formActions.set(form, logical);
   }

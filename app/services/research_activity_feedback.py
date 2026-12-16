@@ -5,7 +5,7 @@ import uuid
 from datetime import timezone
 
 from flask import current_app, request, session, url_for
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.mysql import insert
 
 from app.extensions import db
@@ -25,7 +25,7 @@ TRAINING_RESPONSE_MS = 15 * 60 * 1000
 CONTEXT_FEEDBACK_INTERVAL_MS = 24 * 60 * 60 * 1000
 CONTEXT_KINDS = {'navigation', 'reading', 'messaging'}
 AREA_LABELS = {
-    'dashboard': 'الرئيسية', 'course_list': 'كورساتي', 'course': 'الكورس',
+    'notebook': 'دفتر التعلّم', 'dashboard': 'الرئيسية', 'course_list': 'كورساتي', 'course': 'الكورس',
     'activity_list': 'الأنشطة', 'records': 'السجلات', 'calendar': 'التقويم',
     'messaging': 'الرسائل', 'notifications': 'الإشعارات', 'grades': 'الدرجات',
     'attendance': 'الحضور', 'announcement': 'الإعلانات', 'discussion': 'النقاشات',
@@ -80,11 +80,42 @@ def _survey_group(user_id, completed_at_ms, group_public_id):
     return row[0] if row else None
 
 
+def _recovered_speaking_offer():
+    # Staff recovery queues the reminder at the same time as the new offer.
+    return and_(ResearchActivityFeedback.kind == "speaking",
+                ResearchActivityFeedback.completion == "submitted",
+                ResearchActivityFeedback.reminded_at_ms == ResearchActivityFeedback.offered_at_ms)
+
+
 def _survey_access(user_id):
     return _survey_groups(user_id).filter(
         ResearchGroupSurveyActivation.group_id == ResearchActivityFeedback.survey_group_id,
-        ResearchGroupSurveyActivation.activated_at_ms <= ResearchActivityFeedback.completed_at_ms,
+        or_(ResearchGroupSurveyActivation.activated_at_ms <= ResearchActivityFeedback.completed_at_ms,
+            and_(_recovered_speaking_offer(),
+                 ResearchGroupSurveyActivation.activated_at_ms <= ResearchActivityFeedback.offered_at_ms)),
     ).exists()
+
+
+def _recovered_offer_can_stay_open():
+    completed_before_activation = select(ResearchGroupSurveyActivation.group_id).where(
+        ResearchGroupSurveyActivation.group_id == ResearchActivityFeedback.survey_group_id,
+        ResearchGroupSurveyActivation.activated_at_ms > ResearchActivityFeedback.completed_at_ms,
+        ResearchGroupSurveyActivation.activated_at_ms <= ResearchActivityFeedback.offered_at_ms,
+    ).correlate(ResearchActivityFeedback).exists()
+    return and_(_recovered_speaking_offer(), completed_before_activation)
+
+
+def response_has_expired(row, moment):
+    if row.completed_at_ms > moment - RESPONSE_WINDOW_MS:
+        return False
+    # A reminder sent after the normal window records a deliberate reopening.
+    if row.reminded_at_ms is not None and row.reminded_at_ms >= row.completed_at_ms + RESPONSE_WINDOW_MS:
+        return False
+    if row.kind != "speaking" or row.reminded_at_ms != row.offered_at_ms:
+        return True
+    return db.session.scalar(select(ResearchActivityFeedback.attempt_ref).where(
+        ResearchActivityFeedback.attempt_ref == row.attempt_ref, _recovered_offer_can_stay_open()
+    )) is None
 
 
 def _research_session(chain, ref):
@@ -203,11 +234,10 @@ def inline_context_feedback(browser_ref, code, context_ref, book_title):
     if not previous or len(previous) != 6 or previous[0] != browser_ref or moment - previous[3] > 5 * 60 * 1000:
         return None
     _, old_code, old_ref, old_at, old_book, old_group = previous
-    area = 'دفتر التعلّم' if request.endpoint == 'student.notebook' else AREA_LABELS.get(code)
     if old_book and not book_title:
         kind, title, scope_group = "reading", old_book, old_group
-    elif not old_book and not book_title and code != old_code and area:
-        kind, title, scope_group = "navigation", area, group_public_id or old_group
+    elif not old_book and not book_title and code != old_code and code in AREA_LABELS:
+        kind, title, scope_group = "navigation", AREA_LABELS[code], group_public_id or old_group
     else:
         return None
     offered_path = feedback_destination(kind, f"{browser_ref}/{old_ref}/{old_at}", title, "observed",
@@ -225,7 +255,9 @@ def pending_feedback(user_id, ref, moment):
     ).filter(
         ResearchSubjectLink.user_id == user_id, ResearchActivityFeedback.attempt_ref == ref,
         _survey_access(user_id), ResearchActivityFeedback.answered_at_ms.is_(None),
-        ResearchActivityFeedback.completed_at_ms > moment - RESPONSE_WINDOW_MS,
+        or_(ResearchActivityFeedback.completed_at_ms > moment - RESPONSE_WINDOW_MS,
+            ResearchActivityFeedback.reminded_at_ms >= ResearchActivityFeedback.completed_at_ms + RESPONSE_WINDOW_MS,
+            _recovered_offer_can_stay_open()),
     ).first())
 
 

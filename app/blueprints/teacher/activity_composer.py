@@ -237,6 +237,8 @@ def compose_activity():
                 if blockers:
                     raise ValueError(" ".join(blockers))
             item.status = "published"; item.published_at = now
+            from app.services.research_activity_feedback import activate_group_surveys
+            activate_group_surveys(group.id)
         commit_unknown = True
         db.session.commit(); committed = True; commit_unknown = False
         endpoint,key = _ENDPOINTS[kind]

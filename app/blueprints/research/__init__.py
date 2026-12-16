@@ -27,7 +27,11 @@ def _is_research_path(path):
 def collection_workspace():
     public = {"research.index", "research.dashboard", "research.live", "research.login", "research.logout",
               "research.exports", "research.export_create", "research.export_detail", "research.export_download"}
-    if request.endpoint in public:
+    # Keep other management, quality and collection controls closed.
+    groups_view = (request.endpoint == "research.manage" and request.method in {"GET", "HEAD"}
+                   and request.args.get("section") == "groups")
+    group_assignment = (request.endpoint == "research.assign_evaluation_group" and request.method == "POST")
+    if request.endpoint in public or groups_view or group_assignment:
         return None
     if not current_user.is_authenticated:
         return redirect(url_for("auth.login", next=request.path))

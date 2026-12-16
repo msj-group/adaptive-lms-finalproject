@@ -7,7 +7,18 @@
 {{ rs.heading('Exports','Create a Study dataset or download a saved copy.') }}
 <section class="rs-card"><form method="post" action="{{ url_for('research.exports') }}" class="rs-simple-export">{{ form.csrf_token }}
 <div lang="ar" dir="rtl"><h2>بيانات الجمع الحالية</h2><p>ملف البيانات المصرّح بها للتصدير بحسب خطة الدراسة.</p></div>
-<button class="btn btn--primary" type="submit"{% if not active %} disabled{% endif %}>تصدير البيانات</button>
+{% if export_enabled %}
+<div class="rs-simple-export">
+  <p><strong>{{ _('The export currently includes %(included)s of %(total)s answers.', included=included_answers, total=responses) }}</strong></p>
+  {% if responses and not included_answers %}
+  <p class="alert alert--warning" role="status">{{ _('No recorded answers are in scope. A new export can still contain sessions and events.') }}</p>
+  {% endif %}
+  <p>{{ _('Only model training and future monitoring groups are included. Training eligibility is checked separately.') }}
+     {{ _('Counts are checked again when you export. Saved files stay unchanged.') }}</p>
+  <a class="btn btn--secondary" href="{{ url_for('research.manage', section='groups') }}">{{ _('Evaluation groups') }}</a>
+</div>
+{% endif %}
+<button class="btn btn--primary" type="submit"{% if not export_enabled %} disabled{% endif %}>تصدير البيانات</button>
 </form></section>
 <section class="rs-card"><header class="rs-card-head"><h2>{{ _('Saved exports') }}</h2><span>{{ pagination.total }}</span></header>
 {% if rows %}<div class="rs-export-list">{% for row in rows %}<article class="rs-export-item"><div><strong>{{ workspace_local(row[1]).strftime('%d %b %Y · %H:%M') }}</strong><p>{{ _('%(sessions)s sessions · %(events)s events',sessions=row[6],events=row[7]) }}</p></div><div class="rs-actions">{% if row[10] %}<a class="btn btn--primary" href="{{ url_for('research.export_download',export_public_id=row[0]) }}">{{ icons.icon('download',17) }}{{ _('Download ZIP') }}</a>{% else %}<span>{{ _('File expired') }}</span>{% endif %}<a class="btn btn--secondary" href="{{ url_for('research.export_detail',export_public_id=row[0]) }}">{{ _('Details') }}</a></div></article>{% endfor %}</div>{{ pager(pagination,'Exports') }}{% else %}{{ rs.empty('No exports yet','Create an export above when real Study data is available.','file') }}{% endif %}

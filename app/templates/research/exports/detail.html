@@ -5,7 +5,8 @@
 {% block research_content %}
 {% call rs.heading('Export archive','Saved snapshot, exact counts and verification digest.','Export detail') %}<button type="button" class="btn btn--secondary" data-rs-dialog="export-manifest" hidden>{{ icons.icon('file',17) }} Manifest</button>{% endcall %}
 {{ rs.scope(provenance,provenance_labels) }}
-<div class="rs-metrics">{{ rs.metric('Subjects',export.subjects_count,'Saved snapshot','users') }}{{ rs.metric('Sessions',export.sessions_count,'Saved snapshot','activity') }}{{ rs.metric('Events',export.events_count,'Saved snapshot','layers') }}{{ rs.metric('Prompts',export.prompts_count,'Saved snapshot','message') }}</div>
+<div class="rs-metrics">{{ rs.metric('Subjects',export.subjects_count,'Saved snapshot','users') }}{{ rs.metric('Sessions',export.sessions_count,'Saved snapshot','activity') }}{{ rs.metric('Events',export.events_count,'Saved snapshot','layers') }}{{ rs.metric('Legacy prompts',export.prompts_count,'Excludes activity surveys.', 'message') }}</div>
+<p class="workspace-meta">{{ _('For activity exports, check answered_at_ms in activity_feedback.csv for recorded answers and training_label_eligible for training eligibility.') }}</p>
 <section class="rs-card"><header class="rs-card-head"><h2>Snapshot details</h2><span class="badge {{ 'badge--success' if available else 'badge--neutral' }}">{{ 'ZIP available' if available else 'ZIP unavailable' }}</span></header>
 <table class="dash-table" style="width:100%">
   <tbody>
@@ -15,7 +16,7 @@
     <tr><th scope="row" style="text-align:left">Session start period ({{ export.timezone }})</th><td>{{ export.period_from or "unbounded" }} &ndash; {{ export.period_to or "unbounded" }}</td></tr>
     <tr><th scope="row" style="text-align:left">Provenance</th><td>{{ provenance_labels[provenance] }}</td></tr>
     <tr><th scope="row" style="text-align:left">Snapshot cutoff</th><td>{{ to_local(export.cutoff_ms).strftime("%d %b %Y, %H:%M:%S") }}</td></tr>
-    <tr><th scope="row" style="text-align:left">Rows</th><td>{{ export.subjects_count }} subjects, {{ export.sessions_count }} sessions, {{ export.events_count }} events, {{ export.prompts_count }} prompts</td></tr>
+    <tr><th scope="row" style="text-align:left">Rows</th><td>{{ export.subjects_count }} subjects, {{ export.sessions_count }} sessions, {{ export.events_count }} events, {{ export.prompts_count }} {{ _('Legacy prompts') }}</td></tr>
     <tr><th scope="row" style="text-align:left">Manifest SHA-256</th><td><details><summary>Show verification digest</summary><code class="workspace-digest">{{ export.manifest_digest }}</code><p><button class="btn btn--secondary" type="button" data-copy="{{ export.manifest_digest }}">Copy SHA-256</button></p></details></td></tr>
     <tr><th scope="row" style="text-align:left">Created</th><td>{{ workspace_local(export.created_at).strftime("%d %b %Y, %H:%M:%S") }}</td></tr>
   </tbody>

@@ -12,6 +12,7 @@
     {{ rs.metric('جلسات فيها استخدام مسجّل', visits[0], '', 'activity') }}
     {{ rs.metric('أحداث استخدام', visits[1], '', 'layers') }}
     {{ rs.metric('إجابات الاستبيان', responses, '', 'message') }}
+    {{ rs.metric('Answers in export scope', included_answers, 'Training eligibility is checked separately.', 'file') }}
   </div>
   {% include 'research/_live.html' %}
 </div>

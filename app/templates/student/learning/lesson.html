@@ -33,7 +33,7 @@
      data-reader-entry-page="{{ reader_entry_page if reader_entry_page is not none else '' }}" data-reader-entry-material="{{ reader_entry_material or '' }}" data-workspace-history='{{ workspace_navigation()|tojson }}'>
   {% set course_context %}<bdi>{{ course_title }}</bdi>{% if teacher_names %} · {{ teacher_label(teacher_names) }}{% endif %}{% endset %}
   {% call reader_header.bar(url_for('student.dashboard'),url_for('workspace.student_courses'),_('My courses'),unit_title,course_document,subtitle=course_context,workspace_heading=true) %}
-    {% if save_moments %}<button class="sf-fullscreen sf-moment-save" type="button" data-moment-save-page hidden aria-haspopup="dialog" aria-label="{{ _('Save this page') }}" title="{{ _('Save this page') }}">{{ ui.icon('bookmark', 18) }}<span>{{ _('Save page') }}</span></button>{% endif %}
+    {% if save_moments %}<button class="sf-fullscreen sf-moment-save" type="button" data-moment-save-page data-research-action="save" data-research-learning hidden aria-haspopup="dialog" aria-label="{{ _('Save this page') }}" title="{{ _('Save this page') }}">{{ ui.icon('bookmark', 18) }}<span>{{ _('Save page') }}</span></button>{% endif %}
     <details class="sf-outline" data-focus-outline><summary aria-label="{{ _('Course contents') }}">{{ ui.icon('book',18) }}<span class="sf-header-label">{{ _('Course contents') }}</span></summary>
         <aside class="sf-outline-panel"><header><h2>{{ _('Course contents') }}</h2><button type="button" data-close-outline aria-label="{{ _('Close') }}">{{ ui.icon('close',18) }}</button></header><div class="sf-unit-list">
           {% if save_book %}
@@ -51,8 +51,8 @@
                data-incomplete="{{ _('Some pages could not be saved. Try again when connected and storage is available.') }}"
                data-removed="{{ _('Saved pages removed from this browser.') }}"></p>
             <div class="sf-book-device__actions">
-              <button class="btn btn--primary" type="button" data-book-device-save>{{ _('Save book pages') }}</button>
-              <button class="btn btn--secondary" type="button" data-book-device-pause hidden>{{ _('Pause download') }}</button>
+              <button class="btn btn--primary" type="button" data-book-device-save data-research-action="download" data-research-learning>{{ _('Save book pages') }}</button>
+              <button class="btn btn--secondary" type="button" data-book-device-pause data-research-action="pause" data-research-learning hidden>{{ _('Pause download') }}</button>
               <button class="btn btn--text" type="button" data-book-device-remove hidden>{{ _('Remove saved pages') }}</button>
             </div>
             <script type="application/json" data-book-device-plan>{{ book_device_plan|tojson }}</script>

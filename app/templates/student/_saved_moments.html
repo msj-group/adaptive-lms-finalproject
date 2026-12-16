@@ -1,8 +1,8 @@
 {% import '_figma_ui.html' as ui %}
 {% macro save_dialog(account=none) -%}
-<dialog class="moment-dialog" data-moment-dialog data-research-exclude aria-labelledby="moment-dialog-title" aria-describedby="moment-dialog-description">
+<dialog class="moment-dialog" data-moment-dialog aria-labelledby="moment-dialog-title" aria-describedby="moment-dialog-description">
   {% if account %}<span data-moment-feedback-account="{{ account }}" hidden></span>{% endif %}
-  <header class="moment-dialog__top">
+  <header class="moment-dialog__top" data-research-exclude>
     <span class="moment-dialog__symbol" data-moment-symbol="bookmark">{{ ui.icon('bookmark', 23) }}</span>
     <span class="moment-dialog__symbol moment-dialog__symbol--success" data-moment-symbol="success" hidden>{{ ui.icon('check', 25) }}</span>
     <button class="moment-dialog__close" type="button" data-moment-close aria-label="{{ _('Close') }}">{{ ui.icon('close', 20) }}</button>
@@ -28,22 +28,22 @@
   </div>
   <form method="dialog" data-moment-confirm>
     <label for="moment-private-note">{{ _('Personal note') }} <span class="moment-dialog__optional">{{ _('Optional') }}</span></label>
-    <textarea id="moment-private-note" maxlength="200" rows="2" dir="auto" placeholder="{{ _('What do you want to remember?') }}"
+    <textarea id="moment-private-note" data-research-exclude maxlength="200" rows="2" dir="auto" placeholder="{{ _('What do you want to remember?') }}"
       data-book-placeholder="{{ _('What do you want to remember?') }}" data-feedback-placeholder="{{ _('Which point do you want to practise?') }}"></textarea>
     <p class="moment-dialog__error" data-moment-error role="alert"
        data-limit="{{ _('Your notebook is full. Remove a moment and try again.') }}"
        data-failed="{{ _('This browser could not save the change.') }}" hidden></p>
     <div class="moment-dialog__actions">
-      <button class="btn btn--secondary" type="button" data-moment-close>{{ _('Cancel') }}</button>
-      <button class="btn btn--primary" type="submit" data-moment-confirm-button
+      <button class="btn btn--secondary" type="button" data-moment-close data-research-exclude>{{ _('Cancel') }}</button>
+      <button class="btn btn--primary" type="submit" data-moment-confirm-button data-research-action="submit" data-research-learning
         data-page-label="{{ _('Save page') }}" data-clip-label="{{ _('Save moment') }}"
         data-feedback-label="{{ _('Save teacher comment') }}"></button>
     </div>
   </form>
   <div class="moment-dialog__actions" data-moment-finished hidden>
-    <button class="btn btn--secondary" type="button" data-moment-close>{{ _('Back to teacher feedback') if account else _('Continue reading') }}</button>
-    <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-open-notebook>{{ _('Open notebook') }} {{ ui.icon('arrow-up', 15) }}</a>
-    <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-start-practice hidden>
+    <button class="btn btn--secondary" type="button" data-moment-close data-research-exclude>{{ _('Back to teacher feedback') if account else _('Continue reading') }}</button>
+    <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-open-notebook data-research-action="open" data-research-learning>{{ _('Open notebook') }} {{ ui.icon('arrow-up', 15) }}</a>
+    <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-start-practice data-research-action="start" data-research-learning hidden>
       <span data-start-practice-label data-feedback="{{ _('Practise this correction') }}" data-clip="{{ _('Practise this clip') }}"></span> {{ ui.icon('pen', 16) }}
     </a>
   </div>
@@ -52,7 +52,7 @@
 
 {% macro bookmark_feedback(activity, path) -%}
 <button class="btn btn--secondary feedback-bookmark" type="button" aria-haspopup="dialog"
-        data-moment-save-feedback data-feedback-path="{{ path }}"
+        data-moment-save-feedback data-research-action="save" data-research-learning data-feedback-path="{{ path }}"
         data-feedback-title="{{ activity.title }}" data-feedback-course="{{ activity.course_title|default('') }}" hidden>
   {{ ui.icon('bookmark', 18) }} {{ _('Save to notebook') }}
 </button>
@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student/saved_moments.css', v='notebook-review-1') }}">
 {%- endmacro %}
 {% macro script() -%}
-<script src="{{ url_for('static', filename='js/saved_moments.js', v='notebook-review-1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/saved_moments.js', v='notebook-review-2') }}" defer></script>
 {%- endmacro %}
 
 {% macro notebook(account) -%}
@@ -95,12 +95,12 @@
         <h3 id="notebook-review-title">{{ _('Review today') }}</h3>
         <p data-notebook-queue-count data-one="{{ _('One example is ready to review.') }}" data-many="{{ _('Examples ready to review: %(count)s') }}"></p>
       </div>
-      <button class="btn btn--primary" type="button" data-notebook-review-start data-research-action="start">{{ _('Start review') }} {{ ui.icon('arrow-up', 16) }}</button>
+      <button class="btn btn--primary" type="button" data-notebook-review-start data-research-action="start" data-research-learning>{{ _('Start review') }} {{ ui.icon('arrow-up', 16) }}</button>
     </div>
     <ol data-notebook-queue-list></ol>
     <template data-notebook-queue-row>
       <li>
-        <button type="button" data-queue-open data-research-action="open">
+        <button type="button" data-queue-open data-research-action="start" data-research-learning>
           <span class="notebook-review__symbol" data-queue-icon="feedback">{{ ui.icon('message', 18) }}</span>
           <span class="notebook-review__symbol" data-queue-icon="clip" hidden>{{ ui.icon('headphones', 18) }}</span>
           <strong data-queue-title dir="auto"></strong>
@@ -111,10 +111,10 @@
   </section>
   <div class="saved-moments__tools" data-moment-tools hidden>
     <div class="saved-moments__filters" role="group" aria-label="{{ _('Filter saved moments') }}">
-      <button type="button" data-moment-filter="all" aria-pressed="true">{{ _('All') }}</button>
-      <button type="button" data-moment-filter="page" aria-pressed="false">{{ _('Pages') }}</button>
-      <button type="button" data-moment-filter="clip" aria-pressed="false">{{ _('Clips') }}</button>
-      <button type="button" data-moment-filter="feedback" aria-pressed="false">{{ _('Teacher feedback') }}</button>
+      <button type="button" data-research-action="search" data-moment-filter="all" aria-pressed="true">{{ _('All') }}</button>
+      <button type="button" data-research-action="search" data-moment-filter="page" aria-pressed="false">{{ _('Pages') }}</button>
+      <button type="button" data-research-action="search" data-moment-filter="clip" aria-pressed="false">{{ _('Clips') }}</button>
+      <button type="button" data-research-action="search" data-moment-filter="feedback" aria-pressed="false">{{ _('Teacher feedback') }}</button>
     </div>
     <label class="saved-moments__search" data-research-exclude>
       {{ ui.icon('search', 17) }}
@@ -128,7 +128,7 @@
   </div>
   <p class="saved-moments__no-results" data-moment-no-results role="status" hidden>{{ _('No saved moments match your filters.') }}</p>
   <ul class="saved-moments__list" data-moment-list></ul>
-  <section class="notebook-practice" data-example-panel data-research-exclude aria-labelledby="example-title" hidden>
+  <section class="notebook-practice" data-example-panel aria-labelledby="example-title" hidden>
     <header class="notebook-practice__heading">
       <span class="saved-moments__icon" data-example-icon="feedback">{{ ui.icon('pen', 22) }}</span>
       <span class="saved-moments__icon" data-example-icon="clip" hidden>{{ ui.icon('headphones', 22) }}</span>
@@ -136,11 +136,11 @@
         <h3 id="example-title" tabindex="-1" data-feedback="{{ _('Practise this correction') }}" data-clip="{{ _('Practise this clip') }}"></h3>
         <p dir="auto" data-example-title></p>
       </div>
-      <button class="btn btn--text" type="button" data-example-back>{{ _('Back to notebook') }}</button>
+      <button class="btn btn--text" type="button" data-example-back data-research-action="close" data-research-learning>{{ _('Back to notebook') }}</button>
     </header>
     <div class="notebook-practice__reference">
       <p class="notebook-practice__note" dir="auto" data-example-note hidden></p>
-      <a href="#" target="_blank" rel="noopener" data-example-source>
+      <a href="#" target="_blank" rel="noopener" data-example-source data-research-action="open" data-research-learning>
         <span data-example-source-label data-feedback="{{ _('Open teacher feedback') }}" data-clip="{{ _('Replay from %(time)s') }}"></span> {{ ui.icon('arrow-up', 15) }}
         <span class="notebook-practice__new-tab">{{ _('Opens in a new tab') }}</span>
       </a>
@@ -149,12 +149,12 @@
         <p dir="auto"></p>
       </details>
       <div class="notebook-practice__review-actions">
-        <button class="btn btn--secondary" type="button" data-example-review-done hidden>{{ ui.icon('check', 16) }} {{ _('Mark as reviewed') }}</button>
-        <button class="btn btn--secondary" type="button" data-example-review-next hidden>{{ _('Review next example') }} {{ ui.icon('arrow-up', 16) }}</button>
+        <button class="btn btn--secondary" type="button" data-example-review-done data-research-action="complete" data-research-learning hidden>{{ ui.icon('check', 16) }} {{ _('Mark as reviewed') }}</button>
+        <button class="btn btn--secondary" type="button" data-example-review-next data-research-action="next" data-research-learning hidden>{{ _('Review next example') }} {{ ui.icon('arrow-up', 16) }}</button>
         <p data-example-review-status role="status" tabindex="-1" data-reviewed="{{ _('Review complete. Your example is still in your notebook.') }}"></p>
       </div>
     </div>
-    <details class="notebook-practice__conversation" data-moment-conversation hidden>
+    <details class="notebook-practice__conversation" data-moment-conversation data-research-exclude hidden>
       <summary id="moment-conversation-heading">{{ ui.icon('message', 17) }} {{ _('Try in a conversation') }}</summary>
       <div lang="en" dir="ltr">
         <h4 data-moment-situation></h4>
@@ -168,12 +168,12 @@
       <p id="example-instructions"
          data-feedback="{{ _('Write a new sentence using one point from your teacher’s feedback.') }}"
          data-clip="{{ _('Reply in English, or use a phrase you heard in a new sentence.') }}"></p>
-      <textarea id="example-sentence" rows="3" maxlength="200" dir="auto" aria-describedby="example-instructions" required></textarea>
-      <label class="notebook-practice__schedule"><input type="checkbox" data-example-tomorrow> {{ _('Show this example for review tomorrow') }}</label>
+      <textarea id="example-sentence" data-research-exclude rows="3" maxlength="200" dir="auto" aria-describedby="example-instructions" required></textarea>
+      <label class="notebook-practice__schedule" data-research-exclude><input type="checkbox" data-example-tomorrow> {{ _('Show this example for review tomorrow') }}</label>
       <p class="notebook-practice__error" role="alert" data-example-error
          data-empty="{{ _('Write a sentence before saving.') }}"
          data-missing="{{ _('This saved moment is no longer in your notebook.') }}" hidden></p>
-      <button class="btn btn--primary" type="submit">{{ ui.icon('check', 17) }} {{ _('Save example') }}</button>
+      <button class="btn btn--primary" type="submit" data-research-action="save" data-research-learning>{{ ui.icon('check', 17) }} {{ _('Save example') }}</button>
     </form>
     <div class="notebook-practice__saved" data-example-saved tabindex="-1" hidden>
       <span class="saved-moments__icon">{{ ui.icon('check', 21) }}</span>
@@ -194,13 +194,13 @@
       <span class="saved-moments__entry-icon saved-moments__entry-icon--clip" data-note-kind="clip" hidden>{{ ui.icon('headphones', 19) }}</span>
       <span class="saved-moments__entry-icon" data-note-kind="feedback" hidden>{{ ui.icon('message', 19) }}</span>
       <div class="saved-moments__copy">
-        <a data-moment-link dir="auto"></a>
+        <a data-moment-link data-research-action="open" data-research-learning dir="auto"></a>
         <p data-moment-source></p>
         <p class="saved-moments__note" dir="auto" data-moment-note hidden></p>
         <p class="notebook-practice__due" data-example-due hidden>{{ ui.icon('clock', 15) }} {{ _('Ready to review') }}</p>
         <div class="saved-moments__entry-actions">
-          <a class="btn btn--secondary" data-moment-open>{{ ui.icon('arrow-up', 15) }} <span data-open-kind="page">{{ _('Open page') }}</span><span data-open-kind="clip" hidden>{{ _('Open clip') }}</span><span data-open-kind="feedback" hidden>{{ _('Open teacher feedback') }}</span></a>
-          <button class="btn btn--primary saved-moments__try" type="button" data-moment-practice data-research-action="start" hidden>
+          <a class="btn btn--secondary" data-moment-open data-research-action="open" data-research-learning>{{ ui.icon('arrow-up', 15) }} <span data-open-kind="page">{{ _('Open page') }}</span><span data-open-kind="clip" hidden>{{ _('Open clip') }}</span><span data-open-kind="feedback" hidden>{{ _('Open teacher feedback') }}</span></a>
+          <button class="btn btn--primary saved-moments__try" type="button" data-moment-practice data-research-action="start" data-research-learning hidden>
             {{ ui.icon('pen', 15) }} <span data-practice-label data-feedback="{{ _('Practise this correction') }}" data-clip="{{ _('Practise this clip') }}" data-review="{{ _('Review your example') }}"></span>
           </button>
         </div>

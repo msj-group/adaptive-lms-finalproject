@@ -1,5 +1,42 @@
 """Closed semantic page/context mapping; never store raw request URLs."""
+from uuid import UUID, uuid5
+
 from app.services.research_event_dictionary import page_id_for_endpoint
+
+
+def notebook_context_ref(session_ref):
+    """Stable for this research session, independent of credentials and LMS identity."""
+    return str(uuid5(UUID(session_ref), "student.notebook.v1"))
+
+
+def section_code(code, context_ref, session_ref):
+    # The installed CHECK uses a closed set. Resolve only the exact reference
+    # issued for this session, including when exporting after a key rotation.
+    if code == "unknown" and context_ref == notebook_context_ref(session_ref):
+        return "notebook"
+    return code
+
+
+def learning_action(event, section):
+    """Resolve explicit Student controls. A click is an intent, never proof of completion."""
+    if event.event_type != "action_intent" or event.detail_code != "started":
+        return None
+    if section in {"reader", "lesson", "speaking", "assignment"}:
+        follow_up = {"submit": "confirm_bookmark", "open": "open_notebook",
+                     "start": "start_review"}.get(event.action_code)
+        if follow_up:
+            return follow_up
+    if section in {"reader", "lesson"}:
+        return {"download": "download_book_pages", "pause": "pause_book_download",
+                "save": "bookmark_book_item"}.get(event.action_code)
+    if section in {"speaking", "assignment"} and event.action_code == "save":
+        return "bookmark_teacher_feedback"
+    if section == "notebook" and event.action_code == "save":
+        return "save_example"
+    if section in {"notebook", "dashboard"}:
+        return {"open": "open_saved_item", "start": "start_review", "next": "next_review",
+                "complete": "mark_reviewed", "close": "leave_review"}.get(event.action_code)
+    return None
 
 
 def page_code(endpoint):
@@ -21,10 +58,7 @@ def page_code(endpoint):
     if page == "account.settings":
         return "settings"
     if page == "student.notebook":
-        # The installed observation schema has no Notebook code. Keep it in
-        # the existing unclassified bucket and label its navigation survey
-        # separately, without borrowing the Reader or Activities semantics.
-        return "unknown"
+        return "notebook"
     if page.startswith("messages."):
         return "messaging"
     if page.startswith("notifications."):

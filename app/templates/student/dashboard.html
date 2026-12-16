@@ -38,8 +38,8 @@
           <div>
             <h2 id="home-notebook">{{ _('My notebook') }}</h2>
             <p>{{ _('Pages, clips and teacher comments you saved on this device.') }}</p>
-            <a data-notebook-latest dir="auto" hidden></a>
-            <a class="notebook-shortcut__review" href="{{ url_for('student.notebook') }}" data-notebook-review data-research-action="open" hidden>
+            <a data-notebook-latest data-research-action="open" data-research-learning dir="auto" hidden></a>
+            <a class="notebook-shortcut__review" href="{{ url_for('student.notebook') }}" data-notebook-review data-research-action="start" data-research-learning hidden>
               {{ ui.icon('clock', 16) }}
               <span data-notebook-review-label data-one="{{ _('Review a saved example') }}" data-many="{{ _('Review your examples (%(count)s)') }}">{{ _('Review a saved example') }}</span>
             </a>

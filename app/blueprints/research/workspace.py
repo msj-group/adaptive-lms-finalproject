@@ -85,7 +85,7 @@ def dashboard():
     from sqlalchemy import func
     from app.extensions import db
     from app.models import ResearchSession
-    from app.models.research_activity_feedback import ResearchActivityFeedback
+    from app.services.research_dataset_exports import activity_answer_counts
     from app.models.research_observations import ResearchSamplingState
     from app.services.staff_activity import recent_teacher_visits
 
@@ -100,13 +100,9 @@ def dashboard():
         ResearchSamplingState.collection_mode == "activity_feedback",
         ResearchSession.events_accepted > 0,
     ).one()
-    responses = db.session.query(ResearchActivityFeedback.kind, func.count()).join(ResearchSession).filter(
-        ResearchSession.configuration_id == (active.id if active else None),
-        ResearchSession.provenance == deployment_provenance(),
-        ResearchActivityFeedback.answered_at_ms.is_not(None),
-    ).group_by(ResearchActivityFeedback.kind).all()
+    responses, included_answers = activity_answer_counts(active)
     return render_template("research/dashboard.html", collecting=collecting, visits=visits,
-                           responses=sum(count for _, count in responses),
+                           responses=responses, included_answers=included_answers,
                            teacher_visits=recent_teacher_visits())
 
 

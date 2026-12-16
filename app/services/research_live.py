@@ -12,6 +12,7 @@ from app.extensions import db
 from app.i18n import gettext as _
 from app.models import Enrollment, Group, ResearchSession, ResearchSubject, ResearchSubjectLink
 from app.models.research_observations import ResearchEvaluationGroup, ResearchObservation, ResearchSamplingState
+from app.services.research_pages import learning_action, section_code
 from app.services.research_scope import utcnow_naive, within_period
 from app.services.research_workspace_queries import active_configuration
 
@@ -21,7 +22,7 @@ STUDENT_CAP = 200
 EVENT_CAP = 60
 RECENT_STUDENT_CAP = 12
 CONTEXTS = {
-    'dashboard': 'Home', 'course_list': 'Courses', 'course': 'Course',
+    'notebook': 'My notebook', 'dashboard': 'Home', 'course_list': 'Courses', 'course': 'Course',
     'settings': 'Settings', 'activity_list': 'Activities', 'records': 'Records',
     'lesson': 'Lesson', 'reader': 'Book', 'search': 'Search',
     'assignment': 'Assignment', 'quiz': 'Quiz', 'listening': 'Listening',
@@ -39,6 +40,17 @@ ACTIONS = {
     'play': 'Played media', 'pause': 'Paused media', 'replay': 'Replayed media',
     'seek': 'Moved in media', 'record': 'Recorded', 'send': 'Sent',
     'help': 'Opened help', 'revise': 'Edited', 'unknown': 'Interacted',
+}
+
+
+LEARNING_ACTIONS = {
+    "confirm_bookmark": "Confirm bookmark", "open_notebook": "Open notebook",
+    "save_example": "Save example",
+    "open_saved_item": "Open saved item", "start_review": "Start review",
+    "next_review": "Review next example", "mark_reviewed": "Mark as reviewed",
+    "leave_review": "Back to notebook", "bookmark_book_item": "Save to notebook",
+    "bookmark_teacher_feedback": "Save to notebook", "download_book_pages": "Save book pages",
+    "pause_book_download": "Pause download",
 }
 
 
@@ -98,6 +110,7 @@ def snapshot(moment):
     # feed limits and repeated heartbeat/media-interval events.
     recent_context = db.session.query(ResearchSession.subject_id.label('subject_id'),
         ResearchObservation.context_code.label('context'),
+        ResearchObservation.context_ref, ResearchSession.public_id.label('session_ref'),
         func.row_number().over(partition_by=ResearchSession.subject_id,
             order_by=(ResearchObservation.occurred_at_ms.desc(), ResearchObservation.id.desc())).label('position')).join(
                 ResearchSession, ResearchSession.id == ResearchObservation.session_id).filter(
@@ -105,8 +118,10 @@ def snapshot(moment):
                     ResearchSession.provenance == 'study',
                     ResearchObservation.event_type.in_(('context_enter', 'visible_interval')),
                     ResearchObservation.received_at_ms >= moment - ACTIVE_MS).subquery()
-    contexts = dict(db.session.query(recent_context.c.subject_id, recent_context.c.context).filter(
-        recent_context.c.position == 1).all()) if allowed else {}
+    contexts = {}
+    if allowed:
+        for row in db.session.query(recent_context).filter(recent_context.c.position == 1):
+            contexts[row.subject_id] = section_code(row.context, row.context_ref, row.session_ref)
     codes = {row.id: row.subject_code for row in cohort.values()}
     for row in rows:
         review = row.id in allowed
@@ -115,6 +130,7 @@ def snapshot(moment):
             detail_available=review))
     active_allowed = [row.id for row in rows if row.id in allowed]
     events = db.session.query(ResearchObservation.event_uid, ResearchSession.subject_id,
+        ResearchObservation.context_ref, ResearchSession.public_id.label("session_ref"),
         ResearchObservation.event_type, ResearchObservation.action_code,
         ResearchObservation.context_code, ResearchObservation.detail_code,
         ResearchObservation.received_at_ms).join(ResearchSession,
@@ -128,6 +144,7 @@ def snapshot(moment):
     by_student = defaultdict(list)
     if recent_allowed:
         ranking = db.session.query(ResearchObservation.event_uid, ResearchSession.subject_id,
+            ResearchObservation.context_ref, ResearchSession.public_id.label("session_ref"),
             ResearchObservation.event_type, ResearchObservation.action_code, ResearchObservation.context_code,
             ResearchObservation.detail_code, ResearchObservation.received_at_ms,
             func.row_number().over(partition_by=ResearchSession.subject_id,
@@ -165,14 +182,17 @@ def _display_event(event, codes):
         action = 'Action saved' if event.detail_code == 'committed' else 'Action result received'
     else:
         action = 'Media interaction' if event.event_type == 'media_action' else 'Action requested'
-    detail = _(ACTIONS.get(event.action_code, 'Interacted')) if event.action_code else ''
+    section = section_code(event.context_code, event.context_ref, event.session_ref)
+    label = LEARNING_ACTIONS.get(learning_action(event, section))
+    detail = _(label or ACTIONS.get(event.action_code, 'Interacted')) if event.action_code else ''
     return dict(id=event.event_uid, code=codes[event.subject_id], action=_(action), detail=detail,
-                context=_(CONTEXTS.get(event.context_code, 'Platform')), at_ms=event.received_at_ms)
+                context=_(CONTEXTS.get(section, 'Platform')), at_ms=event.received_at_ms)
 
 
 def session_activity(session_id, subject_id, subject_code):
     """Operational summary for an unassigned session, with no measurements."""
     events = db.session.query(ResearchObservation.event_uid, ResearchSession.subject_id,
+        ResearchObservation.context_ref, ResearchSession.public_id.label("session_ref"),
         ResearchObservation.event_type, ResearchObservation.action_code, ResearchObservation.context_code,
         ResearchObservation.detail_code, ResearchObservation.received_at_ms).join(
             ResearchSession, ResearchSession.id == ResearchObservation.session_id).outerjoin(

@@ -4,3 +4,4 @@
 ('Overview','research.dashboard','dashboard',endpoint == 'research.dashboard'),
 ('Exports','research.exports','file',endpoint in ['research.exports','research.export_create','research.export_detail'])
 ] %}<a class="st-nav-link rs-nav-link" href="{{ url_for(target) }}"{% if selected %} aria-current="page"{% endif %}>{{ ui.icon(symbol,18) }}<span>{{ _(label) }}</span></a>{% endfor %}
+<a class="st-nav-link rs-nav-link" href="{{ url_for('research.manage', section='groups') }}"{% if endpoint == 'research.manage' and request.args.get('section') == 'groups' %} aria-current="page"{% endif %}>{{ ui.icon('users',18) }}<span>{{ _('Groups') }}</span></a>

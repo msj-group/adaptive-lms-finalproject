@@ -26,6 +26,7 @@ from app.models import UserRole
 from app.security.decorators import roles_required
 from app.services import research_exports as exporter
 from app.services import research_workspace_queries as queries
+from app.services.research_dataset_exports import activity_answer_counts
 
 _RESEARCHER = UserRole.RESEARCHER.value
 
@@ -57,10 +58,13 @@ def exports():
         queries.normalize_page(request.args.get("page")), provenance)
     first = (page - 1) * queries.PAGE_SIZE + 1 if rows else 0
     last = (page - 1) * queries.PAGE_SIZE + len(rows)
+    responses, included_answers = activity_answer_counts(active)
     return render_template(
         "research/exports/list.html",
         active_nav="exports",
         form=form, active=active,
+        responses=responses, included_answers=included_answers,
+        export_enabled=bool(active and current_app.config.get("RESEARCH_COLLECTION_ENABLED")),
         rows=rows,
         tz_name=_tz_name(),
         provenance=provenance,
