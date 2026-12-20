@@ -3,41 +3,71 @@
 {% import '_dashboard_macros.html' as dash %}
 {% import 'student/_learning_cards.html' as learning %}
 {% import 'student/_saved_moments.html' as moments %}
+{% import 'student/_feature_guide.html' as guide %}
+{% import 'student/_empower.html' as empower %}
 {% block title %}{{ _('My learning') }}{% endblock %}
-{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/learning_cards.css', v='student-home-2') }}">
-{% if not g.preview_exit_url %}{{ moments.styles() }}{% endif %}{% endblock %}
+{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/learning_cards.css', v='learning-cards-2') }}">
+{% if not g.preview_exit_url %}{{ moments.styles() }}{{ guide.styles() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/daily_words.css', v='account-2') }}">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/home.css', v='empower-1') }}">
+{{ empower.styles() }}
+{% endblock %}
 {% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/student_progress.js', v='learning-cards-1') }}" defer></script>
-{% if not g.preview_exit_url %}{{ moments.script() }}{% endif %}{% endblock %}
+{% if not g.preview_exit_url %}{{ moments.script() }}{{ guide.script() }}
+<script src="{{ url_for('static', filename='js/word_account.js', v='account-3') }}" defer></script>
+<script src="{{ url_for('static', filename='js/daily_words.js', v='account-2') }}" defer></script>{% endif %}{% endblock %}
 {% block portal_content %}
-<div class="learn-home">
+<div class="learn-home student-day">
+  {% set first_name = current_user.full_name.split()|first|default('') %}
+  <header class="day-heading">
+    <p>{{ _('Good morning') if 5 <= now.hour < 12 else (_('Good afternoon') if 12 <= now.hour < 17 else _('Good evening')) }}{% if first_name %}{{ '،' if ui_language() == 'ar' else ',' }} <bdi>{{ first_name }}</bdi>{% endif %}</p>
+    <div class="day-guide-tools">
+      <time datetime="{{ now.date().isoformat() }}">{{ ui_date(now.strftime('%A, %d %B')) }}</time>
+      {% if not g.preview_exit_url %}{{ guide.launcher() }}{% endif %}
+    </div>
+  </header>
+  {% set selected=namespace(card=none, progress=none) %}
+  {% if continue_lesson %}
+    {% for card in cards if card.group_public_id == continue_lesson.group_public_id %}{% set selected.card=card %}{% endfor %}
+    {% for item in progress_groups if item.group_public_id == continue_lesson.group_public_id %}{% set selected.progress=item %}{% endfor %}
+  {% endif %}
+  <section class="day-course" aria-labelledby="current-course">
+    {% set slug = selected.card.course_title|empower_cover(selected.card.level_name, selected.card.course_code) if selected.card else none %}
+    {% if slug %}
+      <div class="emp-feature">{{ empower.single(slug, priority=true) }}</div>
+    {% else %}
+      {{ empower.series() }}
+    {% endif %}
+    <div class="day-course-copy">
+      {% if selected.card %}
+        {% set course = selected.card %}
+        <div class="day-course-context">{{ ui.icon('book',18) }} <bdi>{{ course.course_title }}</bdi> <span aria-hidden="true">/</span> <bdi>{{ course.group_name }}</bdi></div>
+        <h2 id="current-course"><bdi>{{ continue_lesson.lesson_title }}</bdi></h2>
+        <p class="day-unit"><bdi>{{ continue_lesson.unit_title }}</bdi>{% if course.teacher_names %} <span aria-hidden="true">·</span> {{ learning.teacher_label(course.teacher_names) }}{% endif %}</p>
+        {{ learning.progress_bar(selected.progress, course.group_name) }}
+        {{ learning.course_actions(course, continue_lesson) }}
+      {% elif cards %}
+        <h2 id="current-course">{{ _('My courses') }}</h2>
+        <a class="btn btn--primary" href="{{ url_for('workspace.student_courses') }}">{{ _('Open my courses') }} {{ ui.icon('arrow-up',16) }}</a>
+      {% else %}
+        <h2 id="current-course">{{ _('No active enrollments') }}</h2>
+        <a class="btn btn--primary" href="{{ url_for('student.records') }}">{{ _('View your records') }} {{ ui.icon('arrow-up',16) }}</a>
+      {% endif %}
+    </div>
+  </section>
+  {% if not g.preview_exit_url %}{% include 'student/_daily_words.html' %}{% endif %}
   <div class="learn-home-grid">
     <div class="learn-home-column">
-      {% if continue_lesson %}
-        {% set selected=namespace(card=none, progress=none) %}
-        {% for card in cards if card.group_public_id == continue_lesson.group_public_id %}{% set selected.card=card %}{% endfor %}
-        {% for item in progress_groups if item.group_public_id == continue_lesson.group_public_id %}{% set selected.progress=item %}{% endfor %}
-      {% endif %}
-      {% if continue_lesson and selected.card %}
-        {{ learning.course_card(selected.card, selected.progress, continue_lesson) }}
-      {% elif cards %}
-        <section class="learn-course-card learn-home-empty">
-          <span class="learn-course-symbol">{{ ui.icon('book', 22) }}</span>
-          <h2>{{ _('My courses') }}</h2>
-          <a class="btn btn--primary" href="{{ url_for('workspace.student_courses') }}">{{ _('Open my courses') }} {{ ui.icon('arrow-up', 16) }}</a>
-        </section>
-      {% else %}
-        <section class="learn-course-card learn-home-empty">
-          <span class="learn-course-symbol">{{ ui.icon('book', 22) }}</span>
-          <h2>{{ _('No active enrollments') }}</h2>
-          <a class="btn btn--secondary" href="{{ url_for('student.records') }}">{{ _('View your records') }} {{ ui.icon('arrow-up', 16) }}</a>
-        </section>
-      {% endif %}
+      {% include 'student/_daily_speaking.html' %}
       {% if not g.preview_exit_url %}
         <section class="notebook-shortcut" data-notebook-summary="{{ current_user.public_id }}" data-page-label="{{ _('Page %(page)s') }}" aria-labelledby="home-notebook">
           <span class="saved-moments__icon">{{ ui.icon('bookmark', 22) }}</span>
           <div>
-            <h2 id="home-notebook">{{ _('My notebook') }}</h2>
-            <p>{{ _('Pages, clips and teacher comments you saved on this device.') }}</p>
+            <div class="learn-tip-heading">
+              <h2 id="home-notebook">{{ _('My notebook') }}</h2>
+              {{ guide.trigger('notebook', _('How to use your notebook')) }}
+            </div>
+            <p>{{ _('Words and daily reviews follow your account. Bookmarks stay on this device.') }}</p>
             <a data-notebook-latest data-research-action="open" data-research-learning dir="auto" hidden></a>
             <a class="notebook-shortcut__review" href="{{ url_for('student.notebook') }}" data-notebook-review data-research-action="start" data-research-learning hidden>
               {{ ui.icon('clock', 16) }}
@@ -107,8 +137,9 @@
     </div>
     <div class="learn-activity-list">
       {% for item in upcoming_deadlines[:2] %}{{ learning.activity_card(item, compact=true) }}
-      {% else %}<p class="learn-activity-empty">{{ _('No upcoming unfinished activities available.') }}</p>{% endfor %}
+      {% else %}<p class="learn-activity-empty">{{ ui.icon('check',18) }} {{ _('No activities due. You can practise at your own pace.') }}</p>{% endfor %}
     </div>
   </section>
 </div>
+{% if not g.preview_exit_url %}{{ guide.dialog(current_user.public_id) }}{% endif %}
 {% endblock %}

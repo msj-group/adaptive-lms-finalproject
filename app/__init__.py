@@ -111,12 +111,14 @@ def create_app(config_name=None, **config_overrides):
     from app.blueprints.account import account_bp, enforce_account_body_limits
     from app.blueprints.device_push import device_push_bp, enforce_push_body_limits
     from app.blueprints.engagement import engagement_bp, enforce_engagement_body_limits
+    from app.blueprints.student.words import enforce_word_body_limit
     from app.blueprints.exit_feedback import exit_feedback_bp
 
     # Bound account bodies before CSRF inspects any uploaded/form fields.
     app.before_request(enforce_account_body_limits)
     app.before_request(enforce_push_body_limits)
     app.before_request(enforce_engagement_body_limits)
+    app.before_request(enforce_word_body_limit)
     csrf.init_app(app)
     limiter.init_app(app)
 

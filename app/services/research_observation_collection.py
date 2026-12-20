@@ -28,6 +28,7 @@ from app.services.research_dictionary import (
     EVENT_SCHEMA_VERSION, CAUSE_BITS, is_integer, is_opaque_ref, validate_client_event,
 )
 from app.services.research_features import build_features, interval_length, render_alignment_code
+from app.services.research_pages import WORD_OUTCOMES, notebook_context_ref
 
 MAX_SNAPSHOT = 10000
 _OFFER_NAMESPACE = uuid.UUID("9bd4c5e2-40cb-4332-a6cb-af13031e677a")
@@ -469,6 +470,7 @@ def prompt_action(user_id, session_ref, prompt_ref, action, body, proof, provena
 
 # Existing workflow routes declare these only AFTER their business transaction.
 _OUTCOMES = {
+    **{name: ("unknown", action) for name, action in WORD_OUTCOMES.items()},
     "lesson_completion": ("lesson", "complete"), "assignment_submission": ("assignment", "submit"),
     "quiz_start": ("quiz", "start"), "quiz_answer": ("quiz", "save"), "quiz_submission": ("quiz", "submit"),
     "listening_start": ("listening", "start"), "listening_answer": ("listening", "save"),
@@ -505,6 +507,11 @@ def record_outcomes(user_id, session_ref, outcomes, provenance, release_ref, hin
         if outcome.event_type not in _OUTCOMES:
             continue
         activity, action = _OUTCOMES[outcome.event_type]
+        context, context_ref = hints.get("context_code", activity), hints.get("context_ref")
+        if outcome.event_type in WORD_OUTCOMES:
+            # Domain of the saved object, including reviews started on the
+            # dashboard. Derive it from the server session, never the payload.
+            context, context_ref = "unknown", notebook_context_ref(ref)
         if unit_completion and outcome.event_type == "lesson_completion":
             # One explicit Unit transaction, never fabricated sibling Lesson events.
             activity = "reader"
@@ -516,10 +523,10 @@ def record_outcomes(user_id, session_ref, outcomes, provenance, release_ref, hin
             action, detail = "undo_complete", "committed"
         db.session.add(Event(event_uid=str(uuid.uuid4()), outcome_ref=str(uuid.uuid4()),
             session_id=session.id, source="server", event_type="workflow_outcome",
-            page_code=activity, context_code=hints.get("context_code", activity), activity_code=activity,
+            page_code=activity, context_code=context, activity_code=activity,
             action_code=action, detail_code=detail, occurred_at_ms=moment, received_at_ms=moment,
             action_ref=hints.get("action_ref"), attempt_ref=hints.get("attempt_ref"),
-            context_ref=hints.get("context_ref"), confirmed_progress=detail == "committed"
+            context_ref=context_ref, confirmed_progress=detail == "committed"
             and (activity, action) in {("lesson", "complete"), ("assignment", "submit"), ("quiz", "submit"), ("listening", "complete"), ("speaking", "submit")}))
         count += 1
     if count:

@@ -1,7 +1,8 @@
 {% extends 'layouts/student_atlas_base.html' %}
 {% import '_figma_ui.html' as ui %}
 {% import 'student/courses/_ui.html' as atlas %}
-{% block title %}{{ group_name }} — Lessons{% endblock %}
+{% block title %}{{ group_name }} — {{ _('Lessons') }}{% endblock %}
+{% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/student_courses.js', v='atlas-20261020') }}" defer></script>{% endblock %}
 {% block portal_nav %}{% include "student/_portal_nav.html" %}{% endblock %}
 {% block portal_content %}
 {% set counts = namespace(total=0, completed=0, current=none) %}{% for unit in units %}{% for lesson in unit.lessons %}{% set counts.total = counts.total + 1 %}{% if lesson.is_completed %}{% set counts.completed = counts.completed + 1 %}{% elif counts.current is none %}{% set counts.current = unit.public_id %}{% endif %}{% endfor %}{% endfor %}

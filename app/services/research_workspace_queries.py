@@ -24,7 +24,7 @@ from app.services.research_storage_contract import COLLECTION_SCHEMA
 from collections import Counter
 from datetime import datetime, timezone
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import func, or_, select
 
 from app.extensions import db
 from app.models import (
@@ -288,8 +288,10 @@ def exports_page(page, provenance):
             ResearchExport.events_count,
             ResearchExport.prompts_count,
             ResearchExport.manifest_digest,
-            exists().where(ResearchExportArchive.export_id == ResearchExport.id).label("archive_available"),
+            ResearchExportArchive.expiry_at_ms.label("archive_expiry"),
         )
+        .select_from(ResearchExport)
+        .outerjoin(ResearchExportArchive, ResearchExportArchive.export_id == ResearchExport.id)
         .outerjoin(ResearchConfiguration,
                    ResearchConfiguration.id == ResearchExport.configuration_id)
         .filter(scope)

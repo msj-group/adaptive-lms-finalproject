@@ -278,12 +278,14 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     function loadReadingImages(firstOnly = false) {
       frame = 0;
       const view = scroller.getBoundingClientRect();
+      const visible = [];
       for (const image of deferredPages) {
         const box = image.getBoundingClientRect();
         if (box.bottom <= view.top || box.top >= view.bottom) continue;
-        showImage(image);
+        visible.push(image);
         if (firstOnly) break;
       }
+      visible.forEach(showImage);
     }
     const loadVisible = () => {
       if (!frame && deferredPages.size) frame = scope.requestAnimationFrame(() => loadReadingImages());
@@ -291,7 +293,8 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     // Wait for deep links and saved reading positions to settle before fetching.
     function startLoading() {
       scope.requestAnimationFrame(() => scope.requestAnimationFrame(() => {
-        loadReadingImages(true);
+        const student = reader.hasAttribute('data-student-reader');
+        loadReadingImages(!student);
         if (!window.IntersectionObserver) {
           scope.listen(scroller, 'scroll', loadVisible, {passive:true});
           scope.listen(window, 'resize', loadVisible, {passive:true});
@@ -304,10 +307,10 @@ window.aelmsModules.register(document.currentScript, function (scope) {
             lazy.unobserve(entry.target);
           }
         }, {root:scroller});
-        // Keep initial loading to one page; scroll and page jumps reveal the rest.
-        scope.listen(scroller, 'scroll', () => {
-          deferredPages.forEach(image => lazy.observe(image));
-        }, {once:true, passive:true});
+        // A phone can already show two pages before the first scroll event.
+        const observeRemaining = () => deferredPages.forEach(image => lazy.observe(image));
+        if (student) observeRemaining();
+        else scope.listen(scroller, 'scroll', observeRemaining, {once:true, passive:true});
       }));
     }
     if (document.readyState === 'loading') scope.listen(document, 'DOMContentLoaded', startLoading, {once:true});

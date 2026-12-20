@@ -2,8 +2,15 @@
 <dialog class="workspace-search-dialog" id="workspace-search-dialog" aria-labelledby="workspace-search-title" data-workspace-search data-search-url="{{ url_for('workspace.search', preview=1) }}">
   <header class="workspace-search-heading"><div>{% if request.blueprint == 'messages' %}<span class="st-eyebrow">FIND YOUR WAY</span>{% endif %}<h2 id="workspace-search-title">Search</h2></div><button type="button" class="st-icon-button" aria-label="Close search" data-search-close>{{ ui.icon('close') }}</button></header>
   <form class="workspace-search-form" role="search" method="get" action="{{ url_for('workspace.search') }}" data-workspace-search-form>
-    <label class="workspace-search-label" for="workspace-search-query">Search your workspace</label>
-    <div class="workspace-search-field">{{ ui.icon('search',22) }}<input type="search" name="q" id="workspace-search-query" autocomplete="off" maxlength="100" placeholder="Search records and content…" aria-controls="workspace-search-results" data-workspace-search-query><button type="submit" class="btn">Search</button></div>
+    {% set learning_search = current_user.role == 'student' %}
+    <label class="workspace-search-label" for="workspace-search-query">{{ _('Courses, units, lessons, materials and announcements' if learning_search else 'Search your workspace') }}</label>
+    <div class="workspace-search-field">
+      {{ ui.icon('search',22) }}
+      <input type="search" name="q" id="workspace-search-query" autocomplete="off" maxlength="100"
+             placeholder="{{ _('Search' if learning_search else 'Search records and content…') }}"
+             aria-controls="workspace-search-results" data-workspace-search-query{% if learning_search %} data-search-min="2"{% endif %}>
+      <button type="submit" class="btn">Search</button>
+    </div>
   </form>
   <div id="workspace-search-results" class="workspace-search-results" data-workspace-search-results aria-live="polite" aria-relevant="additions text"></div>
 </dialog>

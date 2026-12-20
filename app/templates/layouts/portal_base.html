@@ -12,7 +12,7 @@
 {% block body_class %}figma-workspace {{ 'figma-student' if current_user.role == 'student' else 'figma-teacher' }} yc-workspace{{ ' yc-messages' if template_messages else (' st-workspace' if template_student else ' yc-operations yc-teacher') }}{% endblock %}
 {% block extra_head %}
   {# Capture intentions before Quiz's async navigation guards; never block them. #}
-  {% if research %}<script type="application/json" id="research-collector-config">{{ research.config|tojson }}</script><script src="{{ url_for('static', filename='js/usage_collector.js', v='learning-context-2') }}" defer></script>
+  {% if research %}<script type="application/json" id="research-collector-config">{{ research.config|tojson }}</script><script src="{{ url_for('static', filename='js/usage_collector.js', v='activity-delivery-20261217') }}" defer></script>
   {% endif %}
 {% endblock %}
 {% block product_styles %}
@@ -21,13 +21,33 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product/foundation.css', v='compressed-brand-2') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product/shell.css', v='sidebar-layout-1') }}">
   {% if template_messages %}<link rel="stylesheet" href="{{ url_for('static', filename='css/messages.css', v='communication-live-4') }}">
-  {% elif template_student %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/features.css', v='activity-feedback-2') }}">
+  {% elif template_student %}
+    {# Standalone views have their own CSS. Keep the legacy sheet for assessment,
+       discussion, account and search controls that still depend on it. #}
+    {% if request.endpoint not in (
+      'student.dashboard', 'student.notebook', 'workspace.student_courses',
+      'student.lesson_detail', 'student.workbook_lesson', 'student.calendar',
+      'student.records', 'student.attendance_list', 'student.grades_list',
+      'student.group_grades', 'student.announcements_list', 'notifications.inbox'
+    ) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/features.css', v='activity-submit-4') }}">
+    {% endif %}
   {% else %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product/operations.css', v='st2-density-20261010') }}">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product/mobile-navigation.css', v='shared-wait-1') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product/notifications.css', v='preview-toolbar-live-2') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product/search.css', v='st2-density-20261010') }}">
   {% if current_user.role == 'student' and (request.endpoint == 'exit_feedback.activity' or template_messages or (research and research.feedback)) %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/student/activity_feedback.css', v='1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/student/activity_feedback.css', v='2') }}">
+  {% endif %}
+{% endblock %}
+{% block workspace_styles %}
+  {% if current_user.role == 'student' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/navigation.css', v='coast-9') }}">
+    {% block student_styles %}
+      {% if request.endpoint != 'student.dashboard' %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/student/community.css', v='coast-10') }}">
+      {% endif %}
+    {% endblock %}
   {% endif %}
 {% endblock %}
 {% block content %}
@@ -41,4 +61,4 @@
 {% block workspace_context %}{% include "_workspace_context.html" %}{% endblock %}
 {% block portal_content %}{% endblock %}
 {% block workspace_footer %}{% endblock %}
-{% block body_scripts %}<script src="{{ url_for('static', filename='js/query_filters.js', v='quiet-success-20261011') }}" defer></script><script src="{{ url_for('static', filename='js/mobile_navigation.js', v='shared-wait-1') }}" defer></script><script src="{{ url_for('static', filename='js/notifications.js', v='unread-preview-3') }}" defer></script><script src="{{ url_for('static', filename='js/workspace_search.js') }}" defer></script><script src="{{ url_for('static', filename='js/live_query.js', v='shared-wait-1') }}" defer></script><script src="{{ url_for('static', filename='js/workspace.js', v='message-guards-2') }}" defer></script><script src="{{ url_for('static', filename='js/figma_ui.js', v='workspace-theme-20261030') }}" defer></script>{% endblock %}
+{% block body_scripts %}<script src="{{ url_for('static', filename='js/query_filters.js', v='quiet-success-20261011') }}" defer></script><script src="{{ url_for('static', filename='js/mobile_navigation.js', v='shared-wait-1') }}" defer></script><script src="{{ url_for('static', filename='js/notifications.js', v='unread-preview-3') }}" defer></script><script src="{{ url_for('static', filename='js/workspace_search.js', v='learning-search-2') }}" defer></script><script src="{{ url_for('static', filename='js/live_query.js', v='shared-wait-1') }}" defer></script><script src="{{ url_for('static', filename='js/workspace.js', v='student-dialog-5') }}" defer></script><script src="{{ url_for('static', filename='js/figma_ui.js', v='workspace-theme-20261030') }}" defer></script>{% endblock %}

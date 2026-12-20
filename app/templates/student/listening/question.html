@@ -26,9 +26,9 @@
           <p class="quiz-answer-hint">{% if question.is_multiple %}Select all answers that apply. There is no partial credit.{% else %}Select one answer.{% endif %}</p>
           <div class="activity-question-prompt" id="activity-question-prompt" dir="auto" style="white-space:pre-wrap; overflow-wrap:anywhere">{{ question.prompt }}</div>
           <div class="activity-choice-grid" role="group" aria-labelledby="activity-question-prompt">
-            {% for option in question.options %}<label class="activity-choice">
+            {% for option in question.options %}<label class="activity-choice" dir="auto">
               <input type="{{ 'checkbox' if question.is_multiple else 'radio' }}" name="option" value="{{ option.public_id }}" data-research-id="listening_option" {% if option.selected %}checked{% endif %}>
-              <span dir="auto">{{ option.text }}</span>
+              <span>{{ option.text }}</span>
             </label>{% endfor %}
           </div>
           <div class="quiz-save-feedback" data-quiz-save-feedback data-form-ui hidden>
@@ -47,7 +47,10 @@
     <form id="listening-final-submit" method="post" data-quiz-submit data-research-form="listening_submit" action="{{ url_for('student.listening_submit', group_public_id=group_public_id, listening_public_id=activity.public_id, attempt_public_id=attempt.public_id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submit_state" value="{{ submit_token }}"><input type="hidden" name="from_question" value="{{ question.public_id }}">
       <p class="ds-section__desc" data-quiz-unanswered-note {% if not unanswered_count %}hidden{% endif %}>Unanswered questions are marked incorrect. Tick the box below to submit anyway.</p>
-      <p class="ds-section__desc" data-quiz-complete-note {% if unanswered_count %}hidden{% endif %}>You have answered every question. Submitting is final — you cannot change your answers afterwards.</p>
+      <div class="activity-submit-ready" data-quiz-complete-note {% if unanswered_count %}hidden{% endif %}>
+        <p>You have answered every question. Submitting is final — you cannot change your answers afterwards.</p>
+        <button type="submit" class="btn btn--primary" form="listening-final-submit" data-research-id="listening_submit">Submit attempt</button>
+      </div>
       <label class="quiz-unanswered-confirm" data-quiz-unanswered-confirm {% if not unanswered_count %}hidden{% endif %}><input type="checkbox" name="confirm_unanswered" value="yes" data-research-id="listening_submit_confirm" {% if not unanswered_count %}disabled{% endif %}><span data-quiz-confirm-text>{{ _n('Submit with %(count)d unanswered question', 'Submit with %(count)d unanswered questions', unanswered_count) }}</span></label>
     </form>
     {% if transcript %}<section class="st-panel listening-transcript"><h2>Transcript</h2>{% if transcript_note %}<p>{{ transcript_note }}</p>{% endif %}<div dir="auto" style="white-space:pre-wrap; overflow-wrap:anywhere">{{ transcript }}</div></section>{% endif %}
@@ -60,8 +63,7 @@
     </section>
   </aside>
 </div>
-<div class="activity-submit-dock" data-complete-submit {% if unanswered_count %}hidden{% endif %}><span>All questions answered</span><button type="submit" class="btn btn--primary" form="listening-final-submit" data-research-id="listening_submit">Submit attempt</button></div>
-<script src="{{ url_for('static', filename='js/quiz_autosave.js', v='listening-flow-20261013') }}" defer></script>
+<script src="{{ url_for('static', filename='js/quiz_autosave.js', v='inline-submit-1') }}" defer></script>
 <script src="{{ url_for('static', filename='js/quiz_timer.js') }}" defer></script>
 </div>
 {% endblock %}

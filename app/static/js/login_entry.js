@@ -1,6 +1,6 @@
 /* Page resource scope. */
 window.aelmsModules.register(document.currentScript, function (pageScope, pageScript) {
-/* Eclipse presentation only. Credentials use the original native CSRF form;
+/* Sign-in presentation only. Credentials use the original native CSRF form;
    no authentication request, input storage or simulated success is added. */
 (function () {
   "use strict";
@@ -16,17 +16,40 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   var label = page.querySelector("[data-login-label]");
   var spinner = page.querySelector("[data-login-spinner]");
   var status = page.querySelector("[data-login-status]");
+  var passwordToggle = page.querySelector("[data-password-toggle]");
+  var password = document.getElementById(passwordToggle.getAttribute("aria-controls"));
   var previousValid = false;
+
+  // Reflect the current interaction only. No credential values leave the native form.
+  function reflectFocus() {
+    var active = document.activeElement;
+    var stage = "start";
+    if (form.getAttribute("aria-busy") === "true") stage = "busy";
+    else if (active?.getAttribute("aria-invalid") === "true") stage = "error";
+    else if (active === email) stage = email.value ? "address" : "email";
+    else if (active === password || active === passwordToggle) {
+      stage = password.type === "text" ? "visible" : password.value ? "key" : "password";
+    }
+    if (page.dataset.stage !== stage) page.dataset.stage = stage;
+  }
+  pageScope.listen(form, "focusin", reflectFocus);
+  pageScope.listen(form, "focusout", function () { queueMicrotask(reflectFocus); });
+  var firstError = form.querySelector('[aria-invalid="true"]');
+  if (firstError) firstError.focus();
 
   function emailFormat() {
     // A visual format hint only. Flask/WTForms remains authoritative.
-    var valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
-    emailField.dataset.valid = String(valid && emailField.dataset.error !== "true");
-    if (valid && !previousValid && emailField.dataset.error !== "true") emailStatus.textContent = t("Email address format is valid.");
-    else if (!valid || emailField.dataset.error === "true") emailStatus.textContent = "";
+    var valid = emailField.dataset.error !== "true" && email.validity.valid &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
+    if (valid === previousValid) return;
+    emailField.dataset.valid = String(valid);
+    emailStatus.textContent = valid ? t("Email address format is valid.") : "";
     previousValid = valid;
   }
   form.querySelectorAll(".ec-field input").forEach(function (input) {
+    pageScope.listen(input.closest(".ec-shell"), "click", function (event) {
+      if (!event.target.closest("button,input")) input.focus();
+    });
     pageScope.listen(input, "input", function () {
       var field = input.closest(".ec-field");
       if (field.dataset.error === "true") {
@@ -34,22 +57,22 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         field.querySelector("[data-field-errors]").hidden = true;
         input.setAttribute("aria-invalid", "false");
       }
-      emailFormat();
+      if (input === email) emailFormat();
+      reflectFocus();
     });
-    pageScope.listen(input, "change", emailFormat);
-    pageScope.listen(input, "focus", emailFormat);
-    pageScope.listen(input, "animationstart", function (event) { if (event.animationName === "ec-autofill") emailFormat(); });
   });
+  pageScope.listen(email, "change", emailFormat);
+  pageScope.listen(email, "focus", emailFormat);
+  pageScope.listen(email, "animationstart", function (event) { if (event.animationName === "ec-autofill") emailFormat(); });
   emailFormat();
 
-  var passwordToggle = page.querySelector("[data-password-toggle]");
-  var password = document.getElementById(passwordToggle.getAttribute("aria-controls"));
   passwordToggle.hidden = false;
   pageScope.listen(passwordToggle, "click", function () {
     var show = password.type === "password";
     password.type = show ? "text" : "password";
     passwordToggle.setAttribute("aria-pressed", String(show));
     passwordToggle.setAttribute("aria-label", t(show ? "Hide password" : "Show password"));
+    reflectFocus();
   });
 
   function clearBusy() {
@@ -59,8 +82,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     spinner.hidden = true;
     status.textContent = "";
     emailFormat();
+    reflectFocus();
   }
   pageScope.listen(form, "submit", function (event) {
+    if (form.getAttribute("aria-busy") === "true") { event.preventDefault(); return; }
     // Keep native submission, including the existing next path and CSRF value.
     queueMicrotask(function () {
       if (event.defaultPrevented) return;
@@ -68,6 +93,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       label.textContent = t("Signing in…");
       status.textContent = t("Signing in…");
       spinner.hidden = false;
+      reflectFocus();
       // Let the browser capture the named submitter first, as before.
       pageScope.setTimeout(function () { submit.disabled = true; }, 0);
     });
@@ -114,9 +140,6 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     if (event.target === dialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) dialog.close();
   });
   pageScope.listen(dialog, "close", function () { if (previousFocus && previousFocus.isConnected) previousFocus.focus({preventScroll:true}); });
-  function syncVisibility() { page.dataset.pageHidden = String(document.hidden); }
-  pageScope.listen(document, "visibilitychange", syncVisibility);
-  syncVisibility();
 }());
 
 });

@@ -1,0 +1,8 @@
+{# iPhone launch art is matched by logical screen size, scale and orientation. #}
+{% for w,h,dpr in [(320,568,2),(375,667,2),(414,736,3),(375,812,3),(414,896,2),(414,896,3),
+                  (390,844,3),(393,852,3),(402,874,3),(428,926,3),(430,932,3),(440,956,3)] %}
+  {% for mode,x,y in [('portrait',w,h),('landscape',h,w)] %}
+  <link rel="apple-touch-startup-image" media="screen and (device-width: {{ w }}px) and (device-height: {{ h }}px) and (-webkit-device-pixel-ratio: {{ dpr }}) and (orientation: {{ mode }})"
+        href="{{ url_for('static', filename='pwa/start-' ~ (x*dpr) ~ 'x' ~ (y*dpr) ~ '.png') }}">
+  {% endfor %}
+{% endfor %}

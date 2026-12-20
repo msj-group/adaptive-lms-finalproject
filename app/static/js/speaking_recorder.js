@@ -538,10 +538,12 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         }
       }
       event.preventDefault();
-      if (confirmMessage && !(window.aelmsConfirm ? await window.aelmsConfirm(confirmMessage) : window.confirm(confirmMessage))) return;
+      if (confirmMessage && !(window.aelmsConfirm
+        ? await window.aelmsConfirm(confirmMessage, t("Submit Final Recording"), "Cancel")
+        : window.confirm(confirmMessage))) return;
+      if (pageScope.signal.aborted || !form.isConnected) return;
       // Explicit final submission only. The same multipart payload and
       // one-time token are retained, including on a retry after a lost response.
-      event.preventDefault();
       applyState(STATES.UPLOADING);
       if (submitButton) {
         submitButton.disabled = true;

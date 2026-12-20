@@ -1,5 +1,6 @@
 {% extends "layouts/portal_base.html" %}
 {% block title %}Calendar{% endblock %}
+{% block student_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/organiser.css', v='coast-2') }}">{% endblock %}
 {% block portal_nav %}{% set active_nav = 'calendar' %}{% include 'student/_portal_nav.html' %}{% endblock %}
 {% block product_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css', v='calendar-20261015') }}">{% endblock %}
 {% block portal_content %}{% include "calendar/_workspace.html" %}{% endblock %}

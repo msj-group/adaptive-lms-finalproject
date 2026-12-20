@@ -26,24 +26,6 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   var terminal = false;
   var leaving = false;
   var approved = new WeakSet();
-  var completeDocks = Array.from(root.querySelectorAll("[data-complete-submit]"));
-  var allAnswered = links.length > 0 && links.every(function (link) { return link.dataset.answered === "true"; });
-  var inlineSubmitVisible = false;
-  function renderDocks() { completeDocks.forEach(function (dock) { dock.hidden = !allAnswered || inlineSubmitVisible; }); }
-  // The content container uses CSS containment; move the dock out so fixed
-  // positioning follows the viewport while its native form association stays.
-  completeDocks.forEach(function (dock) { document.body.appendChild(dock); });
-  // Quiz already has a finish action in its sidebar. Reveal the shortcut only
-  // when that action is outside the viewport; Listening uses the dock directly.
-  var inlineSubmit = root.querySelector(".quiz-finish-submit");
-  if (inlineSubmit && window.IntersectionObserver) {
-    pageScope.createObserver(IntersectionObserver, function (entries) {
-      inlineSubmitVisible = entries[0].intersectionRatio >= 0.99;
-      renderDocks();
-    }, {threshold:[0,0.99,1],rootMargin:"0px 0px -100px 0px"}).observe(inlineSubmit);
-  }
-  renderDocks();
-
   function selection() {
     return Array.from(form.querySelectorAll("input[name='option']:checked"), function (input) { return input.value; });
   }
@@ -129,8 +111,6 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     // A changed count requires a fresh acknowledgement, never a remembered one.
     if (previousCount !== count) checkbox.checked = false;
     root.querySelector("[data-quiz-confirm-text]").textContent = t(unanswered === 1 ? "Submit with %(count)d unanswered question" : "Submit with %(count)d unanswered questions", {count:unanswered});
-    allAnswered = !unanswered;
-    renderDocks();
     root.querySelectorAll("[data-incomplete-submit]").forEach(function (button) { button.hidden = !unanswered; });
   }
   function safeTarget(value) {

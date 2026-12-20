@@ -13,7 +13,12 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     if (!describedBy.includes(name.id)) describedBy.push(name.id);
     input.setAttribute("aria-describedby", describedBy.join(" "));
     button.textContent = t(input.multiple ? "Choose files" : "Choose file");
+    var error = control.closest(".assignment-upload")?.querySelector("#assignment-file-error");
     function update() {
+      if (error && error.childElementCount) {
+        error.hidden = Boolean(input.files?.length);
+        input.setAttribute("aria-invalid", String(!error.hidden));
+      }
       name.textContent = input.files && input.files.length
         ? Array.from(input.files).map(function (file) { return file.name; }).join(", ")
         : t("No file selected");

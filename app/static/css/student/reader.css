@@ -1,0 +1,85 @@
+/* The page coordinate system belongs to the reader, ink and media modules. */
+.figma-student .sf-reader { background:var(--study-canvas); }
+html:not(:fullscreen):not([data-reader-expanded]) .figma-student .sf-reader .sf-header {
+  background:var(--study-paper); border-color:var(--study-line); box-shadow:0 2px 8px #10284808;
+}
+.figma-student .sf-reader .sf-actions { border-color:var(--study-line); background:var(--study-canvas); }
+.figma-student .sf-reader .sf-header :is(.sf-back,.sf-fullscreen,.sf-outline > summary) { min-width:44px; min-height:44px; }
+.figma-student .sf-reader .sf-reader-title h1 { font:650 19px/1.35 var(--st-display); color:var(--ui-ink); }
+.figma-student .sf-reader .sf-reader-title p { font-size:13px; margin:2px 0 0; }
+.figma-student .sf-reader .sf-actions > .sf-moment-save { color:var(--ui-link); background:var(--study-tint); }
+.figma-student .sf-reader .sf-actions > .sf-moment-save:hover { background:var(--ui-soft); }
+.figma-student .sf-header :is(a,summary,button):focus-visible { outline:3px solid var(--ui-focus); outline-offset:1px; }
+.figma-student .sf-reader .sf-outline-panel {
+  width:min(400px,calc(100vw - 20px)); right:10px; left:auto; max-height:calc(100dvh - 110px);
+  padding:0 16px 16px; overscroll-behavior:contain; scroll-padding-top:72px;
+  border:1px solid var(--study-line); border-radius:18px; box-shadow:0 14px 42px #071d4d29;
+}
+html[dir=rtl] .figma-student .sf-outline-panel { direction:rtl; }
+.sf-reader .sf-outline-panel > header {
+  position:sticky; top:0; z-index:1; background:var(--study-paper); padding:12px 0; border-bottom:1px solid var(--study-line);
+}
+.sf-reader .sf-outline-panel .sf-unit-list { margin:10px 0; }
+.sf-reader .sf-outline-panel .sf-notebook-link { margin-bottom:10px; font-weight:650; color:var(--ui-link); }
+.sf-reader .sf-outline-panel .sf-book-device { border-color:var(--study-line); background:var(--study-tint); }
+.sf-reader .sf-outline-panel .sf-outline-unit > summary { min-height:48px; font-size:15px; color:var(--ui-ink); }
+.sf-reader:has(.sf-outline[open]) > .book-notes-toolbar { visibility:hidden; }
+.sf-reader .sf-outline-unit + .sf-book-device { margin-block-start:18px; }
+.sf-reader .sf-outline-unit a { font-size:14px; min-height:46px; padding:10px 14px; overflow-wrap:anywhere; }
+.sf-reader .sf-outline-unit a:hover { background:var(--study-tint); }
+.sf-reader .sf-outline-unit a[aria-current=page] { background:var(--study-mint); color:var(--ui-ink); border-inline-start:4px solid var(--ui-success); }
+.sf-reader .sf-outline-panel .workspace-device-actions { justify-content:start; }
+.sf-reader .sf-outline-panel .workspace-device-action { min-height:44px; padding-inline:16px; }
+.sf-reader .sf-material-section { border-radius:16px; border-color:var(--study-line); }
+.sf-reader .sf-material-section > summary { font-size:16px; line-height:1.5; padding-block:10px; }
+.sf-reader .sf-material-section .material-block { min-width:0; overflow-wrap:anywhere; }
+.sf-reader .sf-material-section .material-block__title {
+  margin-block:0 12px; font:600 17px/1.5 var(--st-display); color:var(--ui-ink);
+}
+.sf-reader .material-rich-text { font-size:16px; line-height:1.8; }
+.sf-reader .material-rich-text :is(table,pre) { display:block; max-width:100%; overflow-x:auto; }
+.sf-reader .sf-material-section img { max-width:100%; height:auto; }
+.sf-reader .sf-material-section .material-media { display:block; width:100%; border-radius:12px; }
+.sf-reader .sf-finish-panel { border-radius:20px; border-color:var(--study-line); }
+.sf-reader .sf-completion { background:var(--study-paper); padding:clamp(20px,4vw,32px); gap:20px; }
+.sf-reader .sf-finish-copy { gap:14px; }
+.sf-reader .sf-finish-icon { background:var(--study-mint); color:var(--ui-success); box-shadow:none; width:52px; height:52px; border-radius:50%; }
+.sf-reader .sf-completion h2 { font-size:22px; }
+.sf-reader .sf-completion :is(p,.btn) { font-size:14px; }
+/* The bookmark can appear after media loads. Keep Close at the end in both states. */
+.figma-student .cm-dialog > header { display:flex; }
+.figma-student .cm-dialog .cm-heading-icon { flex:none; }
+.figma-student .cm-dialog .cm-drag-handle { flex:1; grid-template-columns:minmax(0,1fr); }
+.figma-student .cm-dialog .cm-close { width:44px; height:44px; }
+.figma-student .cm-dialog [data-close-player] { background:transparent; color:var(--ui-ink); }
+.figma-student .cm-dialog [data-close-player]:hover { background:var(--ui-soft); }
+/* Use the space beside the resize handle so buffering never shifts the play button. */
+.figma-student .cm-dialog:has([data-player-error][hidden]) .course-media[data-media-kind=audio] .cm-status {
+  position:absolute; top:calc(100% + 7px); left:6px; right:44px;
+  padding:0; font-size:12px; text-align:start;
+}
+html[dir=rtl] .figma-student .cm-dialog .course-media[data-media-kind=audio] .cm-status { direction:rtl; }
+@media(max-width:720px) {
+  html:not(:fullscreen):not([data-reader-expanded]) .sf-reader .sf-header {
+    padding:6px 8px; padding-top:max(6px,env(safe-area-inset-top)); gap:6px;
+  }
+  .figma-student .sf-reader .sf-reader-title h1 { font-size:14px; }
+  .figma-student .sf-reader .sf-reader-title p { display:none; }
+  .figma-student .sf-reader .sf-actions { padding:1px; gap:0; }
+  .figma-student .sf-reader .sf-header :is(.sf-back,.sf-fullscreen,.sf-outline > summary) { padding:0; width:44px; }
+  .sf-reader .sf-context { gap:0; }
+  .sf-reader .sf-reader-title { border:0; padding:0; }
+  .sf-reader .sf-scroll { padding-top:8px; }
+  .sf-reader .ce-page { margin-block-end:12px; }
+}
+@media(max-width:385px) {
+  .figma-student .cm-dialog .cm-heading-icon { display:none; }
+  .figma-student .cm-dialog [data-player-title] {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+    white-space:normal; overflow-wrap:anywhere; line-height:1.35;
+  }
+  .figma-student .sf-reader .sf-header :is(.sf-back,.sf-fullscreen,.sf-outline > summary) { min-width:40px; width:40px; }
+  .sf-reader .sf-context .sf-brand { min-width:30px; }
+  .sf-reader .sf-brand img { width:26px; height:30px; }
+  .sf-reader .sf-header:has(.ce-reference-return:not([hidden])) .sf-reader-title { display:none; }
+}

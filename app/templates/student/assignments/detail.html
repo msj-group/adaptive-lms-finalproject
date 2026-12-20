@@ -89,15 +89,24 @@
     {% if assignment.submission_type == 'file' %}
     <div class="field assignment-upload">
       {{ form.file.label(class_="field__label") }}
-      {{ file_input(form.file, class_="field__input", data_research_id="assignment_file_select", accept=upload_policy.accept, required=true, aria_describedby="assignment-file-policy assignment-file-error", aria_invalid='true' if form.file.errors else 'false') }}
-      <div id="assignment-file-policy" class="ds-section__desc"><p>One file: {{ upload_policy.extensions }}.</p><p>{% for category, limit in upload_policy.limits %}{{ category|title }}: up to {{ limit }} MiB{{ ' · ' if not loop.last else '' }}{% endfor %}.</p><p>After a validation error, select the file again. Your submission becomes final only after the server confirms it.</p></div>
-      <div id="assignment-file-error">{% for error in form.file.errors %}<span class="field__error">{{ error }}</span>{% endfor %}</div>
+      {{ file_input(form.file, class_="field__input", data_research_id="assignment_file_select", accept=upload_policy.accept, required=true, aria_describedby="assignment-file-error assignment-file-policy", aria_invalid='true' if form.file.errors else 'false') }}
+      <div id="assignment-file-error" role="alert">{% for error in form.file.errors %}<span class="field__error">{{ error }}</span>{% endfor %}</div>
+      <div id="assignment-file-policy" class="ds-section__desc">
+        <p>{{ _('Choose one file in any of these formats.') }}</p>
+        <bdi dir="ltr">{{ upload_policy.extensions }}</bdi>
+        <dl class="assignment-file-limits" aria-label="{{ _('Maximum file sizes') }}">
+          {% for category, limit in upload_policy.limits %}
+          <div><dt>{{ _(category|title) }}</dt><dd dir="ltr">{{ limit }} MiB</dd></div>
+          {% endfor %}
+        </dl>
+        <p>{{ _('If the file is rejected, select it again. Your submission is final only after the server confirms it.') }}</p>
+      </div>
     </div>
     {% else %}
     <div class="field" style="max-width:none">
-      {{ form.answer_text.label(class_="field__label") }}
-      {{ form.answer_text(class_="field__input", rows="8", maxlength=form.ANSWER_MAX, data_draft_answer=true) }}
-      <span class="ds-section__desc" style="display:block; margin-top: var(--space-1)">
+      {{ form.answer_text.label(class_="sr-only") }}
+      {{ form.answer_text(class_="field__input", rows="8", maxlength=form.ANSWER_MAX, data_draft_answer=true, dir="auto", aria_describedby="assignment-answer-hint") }}
+      <span id="assignment-answer-hint" class="ds-section__desc" style="display:block; margin-top: var(--space-1)">
         Plain text only. Line breaks are preserved. Up to {{ form.ANSWER_MAX }} characters.
       </span>
       {% for error in form.answer_text.errors %}<span class="field__error">{{ error }}</span>{% endfor %}
@@ -107,7 +116,6 @@
     {% if assignment.submission_type != 'file' %}
     <div class="assignment-draft-tools" data-draft-tools hidden>
       <p class="assignment-draft-status" data-draft-status role="status" aria-live="polite"></p>
-      <p class="ds-section__desc">Text drafts save automatically on this device and browser. Saving a draft does not submit your answer.</p>
     </div>
     <div class="assignment-draft-recovery alert alert--warning" data-draft-recovery hidden>
       <p data-draft-recovery-message></p>
@@ -134,7 +142,7 @@
     });
   });
 </script>
-{% else %}<div class="empty-state"><div class="empty-state__title">Submission unavailable</div><p>Submission is not available right now. You can still read the task instructions.</p></div>
+{% elif assignment.state != 'past_due' %}<div class="empty-state"><div class="empty-state__title">Submission unavailable</div><p>Submission is not available right now. You can still read the task instructions.</p></div>
 {% endif %}
 
 <section class="assignment-draft-archive" data-draft-archive hidden>
@@ -148,11 +156,11 @@
 </div><div class="st-facts" style="margin-bottom: var(--space-6)">
   <dl style="display:grid; grid-template-columns: 140px 1fr; row-gap: var(--space-2); column-gap: var(--space-4); margin:0;">
     <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Opened</dt>
+<dt>{{ _('Available from') }}</dt>
     <dd style="margin:0"><bdi dir="ltr">{{ assignment.opens_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd>
 </div>
     <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Due</dt>
+<dt>{{ _('Deadline') }}</dt>
     <dd style="margin:0"><bdi dir="ltr">{{ assignment.due_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd>
 </div>
     <div class="activity-fact"><dt>Group</dt><dd dir="auto">{{ assignment.group_name }} · {{ assignment.term_name }}</dd></div>
@@ -160,7 +168,7 @@
 <dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Submission</dt>
     <dd style="margin:0">
       {% if submission %}
-      <span class="badge badge--success">Submitted</span>
+      <span class="badge badge--success">{{ _('Work submitted') }}</span>
       {% else %}
       <span class="badge badge--neutral">Not submitted</span>
       {% endif %}

@@ -1,0 +1,122 @@
+/* Feature discovery uses the student's existing paper, ink and focus colours. */
+.day-guide-tools, .learn-tip-heading {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px;
+}
+.day-guide-tools { justify-content:space-between; }
+.student-day .day-heading:has(.day-guide-tools) { align-items:center; }
+.learn-tip-heading { justify-content:space-between; gap:0 6px; }
+.learn-tip-heading > :is(h2,h3) { min-width:0; overflow-wrap:anywhere; }
+.learn-guide [hidden], .learn-guide-launch[hidden], .learn-guide-launch [hidden],
+.learn-tip[hidden], .learn-tip [hidden], .learn-tip-badge[hidden] { display:none!important; }
+
+button.learn-tip, button.learn-guide-launch, .learn-guide button {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px;
+  border:0; padding:0; margin:0; font:inherit; background:transparent; color:var(--ui-link);
+  touch-action:manipulation; cursor:pointer; border-radius:14px;
+}
+:is(button.learn-tip,button.learn-guide-launch,.learn-guide button):focus-visible {
+  outline:3px solid var(--ui-focus); outline-offset:3px;
+}
+button.learn-guide-launch {
+  gap:8px; padding:6px 13px; border-radius:24px; background:var(--ui-soft);
+  font-size:14px; font-weight:650; color:var(--ui-text);
+}
+button.learn-guide-launch:has(.learn-guide-fresh:not([hidden])) {
+  background:#1649b6; color:white;
+}
+.learn-guide-launch > span, .learn-tip-badge, .guide-next > span {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+}
+.learn-guide-launch .learn-guide-count {
+  min-width:22px; height:22px; border-radius:16px; padding:0 5px;
+  color:#102e65; background:#b7f6e7; font-size:13px; font-variant-numeric:tabular-nums;
+}
+.learn-guide-fresh svg, .learn-tip-badge svg { fill:currentColor; }
+.learn-guide-fresh svg { color:#b7f6e7; }
+.learn-tip-badge {
+  flex-shrink:0; background:#ffdf91; color:#603701; border-radius:20px; gap:4px;
+  padding:4px 10px; font-size:13px; font-weight:700; line-height:1.45;
+}
+.learn-tip-label {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+.learn-tip-info { display:grid; place-items:center; color:var(--ui-muted); }
+button.learn-tip:hover .learn-tip-info { color:var(--ui-link); }
+button.learn-tip:hover .learn-tip-badge { background:#ffcc58; }
+.sf-outline:has([data-book-device]:not([hidden]) .learn-tip-badge:not([hidden])) > summary {
+  position:relative;
+}
+.sf-outline:has([data-book-device]:not([hidden]) .learn-tip-badge:not([hidden])) > summary::after {
+  content:""; position:absolute; inset-block-start:2px; inset-inline-end:2px;
+  width:9px; height:9px; background:#ffb11b; border:2px solid var(--ui-surface); border-radius:50%;
+}
+.saved-moments__help summary:has([data-guide-notebook]) { flex-wrap:wrap; }
+.sf-book-device .learn-tip-heading { margin-block:-5px 2px; }
+.learn-guide {
+  position:fixed; inset:0; margin:auto; padding:0; overflow:auto; overscroll-behavior:contain;
+  width:min(430px,calc(100vw - 28px)); max-width:none; max-height:88vh; max-height:88dvh;
+  color:var(--ui-ink); background:var(--ui-surface); border:0; border-radius:24px;
+  box-shadow:0 20px 80px #07193240; text-align:start; overflow-wrap:anywhere;
+  --guide-inset:clamp(18px,5vw,28px);
+}
+.learn-guide::backdrop { background:rgb(8 24 55 / .58); }
+html:has(.learn-guide[open]) { overflow:hidden; }
+.learn-guide button.guide-dismiss {
+  position:absolute; top:8px; inset-inline-end:8px; z-index:1;
+  color:#163565; background:#ffffffdb; border-radius:50%;
+}
+.guide-art {
+  height:146px; display:flex; align-items:center; justify-content:center;
+  background:#e7efff; border-bottom:1px solid #10245410;
+}
+.guide-art--notebook { background:#fff2d5; }
+.guide-art--speaking {
+  flex-direction:column; gap:8px; padding:18px 12px 0;
+  background:#cff4eb; color:#103164; font:600 17px/1.35 'ST Outfit',sans-serif;
+}
+.guide-art--speaking span {
+  display:inline-flex; align-items:center; gap:8px; background:white; padding:9px 15px;
+  border-radius:17px 17px 17px 4px; margin-right:44px; box-shadow:0 4px 0 #15483e12;
+}
+.guide-art--speaking .guide-answer {
+  margin:0 0 0 58px; border-radius:17px 17px 4px 17px; background:#08675f; color:white;
+}
+.learn-guide .guide-pages h2 {
+  font:650 clamp(21px,5vw,25px)/1.35 var(--st-display,var(--font-family-base));
+  margin:22px var(--guide-inset) 8px; color:var(--ui-ink); text-wrap:balance;
+}
+.learn-guide .guide-pages p {
+  margin:0 var(--guide-inset); font-size:16px; line-height:1.7; color:var(--ui-text); text-wrap:pretty;
+}
+.guide-actions {
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px;
+  padding:22px var(--guide-inset) var(--guide-inset);
+}
+.guide-position { grid-column:2; font-size:14px; font-variant-numeric:tabular-nums; color:var(--ui-muted); }
+.learn-guide button.guide-next, .learn-guide button.guide-back {
+  font-size:15px; font-weight:650; gap:5px; padding:8px;
+}
+.learn-guide button.guide-back { grid-column:1; justify-self:start; }
+.learn-guide button.guide-next { grid-column:3; justify-self:end; background:#1649b6; color:white; padding-inline:16px; }
+.learn-guide .guide-next:hover, button.learn-guide-launch:hover:has(.learn-guide-fresh:not([hidden])) { background:#103384; }
+.learn-guide .guide-back:hover,.learn-guide .guide-dismiss:hover { background:var(--ui-soft); color:var(--ui-link); }
+[dir=ltr] .guide-back svg, [dir=rtl] [data-guide-next] svg { transform:scaleX(-1); }
+@media (max-width:540px) {
+  .day-guide-tools { width:100%; gap:4px; }
+  .learn-guide button.guide-back { padding-inline:0; }
+  .guide-art--speaking { font-size:15px; }
+  .student-day .day-speaking .learn-tip-heading h2 { font-size:17px; gap:6px; }
+}
+@media (max-height:510px) {
+  .guide-art { display:none; }
+  .learn-guide .guide-pages h2 { padding-inline-end:42px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .learn-guide[open], .learn-guide[open] .guide-art > * { animation:learn-reveal .22s ease-out; }
+  .learn-guide[open] .guide-art .guide-answer { animation-delay:.1s; animation-fill-mode:backwards; }
+  .learn-tip-info { animation:learn-reveal .18s ease-out; }
+  @keyframes learn-reveal {
+    from { opacity:0; transform:translateY(6px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+}

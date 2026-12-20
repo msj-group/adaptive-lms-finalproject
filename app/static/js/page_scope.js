@@ -75,6 +75,7 @@
   window.aelmsPage = window.aelmsCreatePageScope();
   const modules = new Map();
   window.aelmsModules = {
+    has(script) { return modules.has(script.src); },
     register(script, initialize) {
       modules.set(script.src, initialize);
       this.run(script, script.aelmsPageScope || window.aelmsPage);

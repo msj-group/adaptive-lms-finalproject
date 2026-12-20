@@ -1,9 +1,17 @@
 {% import '_figma_ui.html' as ui %}
 <div data-workspace-search-fragment>
-{% if searchable %}<p class="workspace-search-summary">{{ _('Showing %(count)s results.', count=result_count) }}</p>{% endif %}
+{% if current_user.role == 'student' and search_query and not searchable %}
+  <p class="workspace-search-note" role="status">Enter at least two characters.</p>
+{% elif searchable %}
+  {% if current_user.role == 'student' %}
+    {% if result_count %}<p class="workspace-search-summary" role="status">{{ _('Results') }} <bdi>{{ result_count }}</bdi></p>{% endif %}
+  {% else %}
+    <p class="workspace-search-summary">{{ _('Showing %(count)s results.', count=result_count) }}</p>
+  {% endif %}
+{% endif %}
 {% set ordinal = namespace(value=0) %}
 {% for section in search_sections %}{% if section['items'] %}<section class="workspace-search-section" aria-label="{{ section.label }}"><h3>{{ _(section.label) }}</h3><ul>
 {% for item in section['items'] %}{% set ordinal.value = ordinal.value + 1 %}<li><a href="{{ item.url }}" class="workspace-search-result"{% if current_user.role == 'student' %} data-research-id="search_result" data-research-position="{{ ordinal.value }}"{% endif %}><span class="workspace-search-icon">{{ ui.icon(section.icon,21) }}</span><span class="workspace-search-copy"><strong dir="auto">{{ item.title }}</strong><small dir="auto">{{ _(item.context) if item.context_is_label|default(false) else item.context }}</small></span>{{ ui.icon('arrow',16) }}</a></li>{% endfor %}
 </ul>{% if section.has_more %}<p class="workspace-search-note">More matches are available. Add another word to narrow the results.</p>{% endif %}</section>{% endif %}{% endfor %}
-{% if searchable and not result_count %}<div class="workspace-search-empty">{{ ui.icon('search',28) }}<h3>No matching results</h3></div>{% endif %}
+{% if searchable and not result_count %}<div class="workspace-search-empty" role="status">{{ ui.icon('search',28) }}<h3>No matching results</h3></div>{% endif %}
 </div>

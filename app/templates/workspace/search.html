@@ -2,7 +2,17 @@
 {% block title %}Search{% endblock %}
 {% macro search_content() %}
 <section class="workspace-search-page"><h1 data-workspace-page-heading>Search your workspace</h1>
-<form class="workspace-search-form" role="search" method="get" action="{{ url_for('workspace.search') }}" data-query-form data-query-results="query-results" data-query-min="0" data-query-delay="160"><label for="page-search-query">Search</label><div class="workspace-search-field"><input type="search" id="page-search-query" name="q" value="{{ search_query }}" maxlength="100" autocomplete="off"><button data-query-submit class="btn btn--primary" type="submit">Search</button></div></form>
+{% set learning_search = current_user.role == 'student' %}
+<form class="workspace-search-form" role="search" method="get" action="{{ url_for('workspace.search') }}"
+      data-query-form data-query-results="query-results" data-query-min="0" data-query-delay="160"{% if learning_search %} data-query-quiet-success{% endif %}>
+  <label class="workspace-search-label" for="page-search-query">{{ _('Courses, units, lessons, materials and announcements' if learning_search else 'Search') }}</label>
+  <div class="workspace-search-field">
+    {% if learning_search %}{% import '_figma_ui.html' as ui %}{{ ui.icon('search',22) }}{% endif %}
+    <input type="search" id="page-search-query" name="q" value="{{ search_query }}" maxlength="100" autocomplete="off"
+           {% if learning_search %}placeholder="{{ _('Search learning content') }}" aria-controls="query-results"{% endif %}>
+    <button data-query-submit class="btn btn--primary" type="submit">Search</button>
+  </div>
+</form>
 <div id="query-results">{% include 'workspace/_search_results.html' %}</div></section>
 {% endmacro %}
 {% block portal_content %}{{ search_content() }}{% endblock %}

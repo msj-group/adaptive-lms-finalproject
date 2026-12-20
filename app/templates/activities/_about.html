@@ -1,3 +1,4 @@
+{% from '_figma_ui.html' import icon %}
 {% macro activity_about(kind, phase='overview') -%}
 {% set instructions = {
   'assignment': _('Read the assignment instructions. Write your response or attach the requested file, then submit it. Return here to see your submission and feedback.'),
@@ -14,7 +15,7 @@
   ('speaking', 'receipt'): _('Listen to the recording you submitted and read your teacher’s feedback when it is available.')
 } %}
 {% if kind in instructions %}
-<button class="btn btn--secondary activity-about-button" type="button" aria-haspopup="dialog" aria-controls="activity-about-dialog" data-activity-about-open>ⓘ {{ _('About') }}</button>
+<button class="btn btn--secondary activity-about-button" type="button" aria-haspopup="dialog" aria-controls="activity-about-dialog" data-activity-about-open>{{ icon('info', 17) }} {{ _('About') }}</button>
 <dialog class="activity-about-dialog" id="activity-about-dialog" data-activity-about-dialog aria-labelledby="activity-about-title">
   <header>
     <h2 id="activity-about-title">{{ _('About this activity') }}</h2>

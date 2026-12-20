@@ -3,6 +3,7 @@
   "use strict";
   const scopeSelector = 'meta[name="aelms-workspace-scope"]';
   const persistent = "script[data-app-runtime]";
+  const scriptRoot = new URL(".", document.currentScript.src).href;
   const request = window.fetch.bind(window);
   let mountedURL = location.href;
   let bypass = false;
@@ -78,6 +79,22 @@
     }));
   }
 
+  // Only warm scripts from the authorized student document. runScripts still
+  // initializes each module in document order after replacing the page scope.
+  function preloadStudentScripts(page) {
+    if (!page.body.classList.contains("figma-student")) return;
+    for (const script of page.querySelectorAll("script[src][defer]:not([data-app-runtime])")) {
+      if (!script.src.startsWith(scriptRoot) || script.type || window.aelmsModules.has(script)) continue;
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "script";
+      link.href = script.src;
+      link.addEventListener("load", () => link.remove(), {once:true});
+      link.addEventListener("error", () => link.remove(), {once:true});
+      document.head.append(link);
+    }
+  }
+
   async function prepare(event, from) {
     // Capture the owner before a successful navigation replaces its page scope.
     // A finished HTTP exchange is transport evidence, never a business outcome.
@@ -132,6 +149,8 @@
       hardVisit(destination.href);
       throw new DOMException("Authentication boundary", "AbortError");
     }
+    event.signal.throwIfAborted();
+    preloadStudentScripts(page);
     const styles = await loadStyles(page, event.signal);
     if (event.signal.aborted) {
       for (const {node} of styles) if (node.hasAttribute("data-app-pending")) node.remove();
@@ -193,6 +212,13 @@
       window.aelmsDisposeMessages?.();
       document.querySelectorAll("audio,video").forEach(media => media.pause());
       document.dispatchEvent(new Event('aelms:page-leaving'));
+      // Cache only the public dictionary. Its versioned URL is the module key,
+      // so English pages still clear it and a changed catalog loads normally.
+      const catalogScript = document.querySelector("script[data-student-catalog][src]");
+      if (catalogScript && window.AELMS_AR && !window.aelmsModules.has(catalogScript)) {
+        const dictionary = window.AELMS_AR;
+        window.aelmsModules.register(catalogScript, () => { window.AELMS_AR = dictionary; });
+      }
       window.aelmsPage.dispose();
       document.documentElement.removeAttribute("data-workspace-restoring");
       for (const key of Object.keys(window)) {
@@ -204,7 +230,7 @@
         item.remove();
       }
       for (const item of Array.from(page.head.children)) {
-        if (item.matches('link[rel="stylesheet"]')) continue;
+        if (item.matches('link[rel="stylesheet"],link[data-initial-font]')) continue;
         document.head.append(document.importNode(item, true));
       }
       for (const {node, media} of styles) {

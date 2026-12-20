@@ -136,4 +136,11 @@ body.rs-suite::before,body.rs-suite::after{display:none}
 .rs-visit-card ol:empty { display:none; }
 .rs-visit-card li { display:flex; justify-content:space-between; gap:8px; padding-block:6px; border-block-start:1px solid var(--st-divider); }
 .rs-visit-card [data-visit-note][hidden] { display:none; }
+.rs-visit-card [data-visit-status] { padding:.15rem .55rem; border-radius:1rem; background:#e8edf6; color:#415672; font-weight:600; }
+.rs-visit-card [data-visit-status][data-active=true] { background:#d9f5ec; color:#11614c; }
+.rs-visit-times:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr)); gap:.5rem; margin:.75rem 0 .25rem; }
+.rs-visit-times dt { font-size:.75rem; color:var(--st-muted); }
+.rs-visit-times dd { margin:.12rem 0 0; font-size:.8rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.rs-live-student .rs-visit-times time { font:inherit; color:inherit; white-space:normal; }
+.rs-visit-times [data-duration] { color:#2258a5; font-weight:700; }
 @media(max-width:699px) { .rs-recent-visits .rs-live-students { grid-template-columns:1fr; } }

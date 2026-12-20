@@ -1,7 +1,7 @@
 .activity-research-feedback {
   --feedback-surface: var(--ui-surface);
   --feedback-focus: var(--ui-link, #2563eb);
-  inline-size: min(100%, 38rem);
+  inline-size: min(100%, 46rem);
   margin: 1rem auto;
   padding: clamp(1rem, 4.5vw, 1.65rem);
   border: 1px solid var(--ui-line);
@@ -11,17 +11,21 @@
 }
 
 .activity-research-feedback h2 {
-  margin: 0 0 .8rem;
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 .65rem;
+  color: var(--feedback-focus);
+  font-size: .95rem;
 }
 
 .activity-research-feedback form,
 .activity-research-options {
   display: grid;
-  gap: .6rem;
+  gap: .45rem;
 }
 
-.activity-research-feedback form { gap: 1.15rem; }
+.activity-research-feedback form { gap: .95rem; }
 .activity-research-feedback .workspace-unsaved { display: none; }
 
 .activity-research-feedback fieldset {
@@ -41,56 +45,64 @@
   overflow-wrap: anywhere;
 }
 
-.activity-research-choice[data-rating="5"] { --rating-color: #e65060; }
-.activity-research-choice[data-rating="4"] { --rating-color: #eb8744; }
-.activity-research-choice[data-rating="3"] { --rating-color: #d6a323; }
-.activity-research-choice[data-rating="2"] { --rating-color: #91ab39; }
-.activity-research-choice[data-rating="1"] { --rating-color: #28a678; }
+.activity-research-feedback { container-type: inline-size; }
 
 .activity-research-choice {
   display: flex;
   align-items: center;
   gap: .7rem;
-  min-block-size: 3rem;
-  padding: .45rem .8rem;
-  border: 1px solid color-mix(in srgb, var(--rating-color) 40%, var(--ui-line));
-  border-inline-start: 3px solid var(--rating-color);
-  border-radius: .8rem;
-  background: color-mix(in srgb, var(--rating-color) 13%, var(--feedback-surface));
+  min-block-size: 3.15rem;
+  padding: .45rem .85rem;
+  border: 1px solid var(--ui-line);
+  border-radius: .95rem;
+  background: var(--feedback-surface);
+  font-size: .95rem;
   font-weight: 620;
+  line-height: 1.45;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
+.activity-research-face {
+  flex: none;
+  color: var(--feedback-focus);
+}
+
 .activity-research-choice input[type="radio"] {
-  appearance: none;
-  flex: 0 0 auto;
+  order: 1;
+  flex: none;
   inline-size: 1.15rem;
   block-size: 1.15rem;
   margin: 0;
-  border: 2px solid var(--rating-color);
-  border-radius: 50%;
-  background-color: var(--feedback-surface);
+  margin-inline-start: auto;
+  accent-color: #2559ca;
   cursor: pointer;
 }
 
-.activity-research-choice input[type="radio"]:checked {
-  background-color: var(--rating-color);
-  box-shadow: inset 0 0 0 3px var(--feedback-surface);
-}
-
 .activity-research-choice:has(input:checked) {
-  border-color: var(--rating-color);
-  background: color-mix(in srgb, var(--rating-color) 24%, var(--feedback-surface));
+  border-color: var(--feedback-focus);
+  box-shadow: inset 0 0 0 1px var(--feedback-focus);
+  background: color-mix(in srgb, var(--feedback-focus) 10%, var(--feedback-surface));
 }
 
-.activity-research-choice:focus-within:has(input:focus-visible),
+.activity-research-choice:has(input:focus-visible),
 .activity-research-feedback .activity-research-submit:focus-visible {
   outline: 2px solid var(--feedback-focus);
   outline-offset: 3px;
 }
 
-.activity-research-choice input:focus-visible { outline-offset: 3px; }
+@container (min-width: 37rem) {
+  .activity-research-options { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .activity-research-choice {
+    flex-direction: column;
+    padding: .9rem .35rem .75rem;
+    gap: .55rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .activity-research-face { inline-size: 2.5rem; block-size: 2.5rem; }
+  .activity-research-choice input[type="radio"] { margin: auto 0 0; }
+}
 
 .activity-research-note {
   display: grid;
@@ -100,7 +112,7 @@
 
 .activity-research-note textarea {
   inline-size: 100%;
-  min-block-size: 5rem;
+  min-block-size: 4rem;
   border-radius: .8rem;
   resize: vertical;
 }
@@ -111,6 +123,7 @@
   inline-size: 100%;
   min-block-size: 3rem;
   justify-content: center;
+  gap: .55rem;
   border-color: transparent;
   border-radius: .85rem;
   background: #2559ca;
@@ -122,7 +135,7 @@
 }
 
 @media (hover: hover) {
-  .activity-research-choice:hover { border-color: var(--rating-color); }
+  .activity-research-choice:hover { border-color: var(--feedback-focus); }
   .activity-research-feedback .activity-research-submit:hover { background: #1747ae; }
 }
 

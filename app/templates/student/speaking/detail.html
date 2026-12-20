@@ -45,6 +45,7 @@
   </div>
 </section>
 
+{% if submission or can_record or activity.state != "past_due" %}
 <div class="st-activity-response">{% if submission %}
 <section class="st-panel">
   <h2>Your Recording</h2>
@@ -61,23 +62,24 @@
 {% endif %}
 
 </div>
+{% endif %}
 
 </div><div class="st-facts" style="margin-bottom: var(--space-6)">
   <dl style="display:grid; grid-template-columns: 140px 1fr; row-gap: var(--space-2); column-gap: var(--space-4); margin:0;">
     <div class="activity-fact">
 <dt>Group</dt><dd dir="auto">{{ activity.group_name }} · {{ activity.term_name }}</dd>
 </div><div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Opened</dt>
+<dt>{{ _('Available from') }}</dt>
     <dd style="margin:0"><bdi dir="ltr">{{ activity.opens_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd>
 </div>
     <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Due</dt>
+<dt>{{ _('Deadline') }}</dt>
     <dd style="margin:0"><bdi dir="ltr">{{ activity.due_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd>
 </div>
     <div class="activity-fact">
 <dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Your answer</dt>
     <dd style="margin:0">
-      {% if submission %}<span class="badge badge--success">Submitted</span>
+      {% if submission %}<span class="badge badge--success">{{ _('Work submitted') }}</span>
       {% else %}<span class="badge badge--neutral">Not submitted</span>{% endif %}
     </dd>
 </div>

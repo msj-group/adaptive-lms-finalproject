@@ -2,6 +2,7 @@
 {% import "_attendance_macros.html" as att %}
 {% import "_figma_ui.html" as ui %}
 {% block title %}Attendance{% endblock %}
+{% block student_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/organiser.css', v='coast-6') }}">{% endblock %}
 {% block portal_nav %}{% set active_nav = 'attendance' %}{% include "student/_portal_nav.html" %}{% endblock %}
 {% block product_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/records.css', v='records-all-20261015') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/student/attendance.css', v='attendance-metrics-20261016') }}">{% endblock %}
 {% block portal_content %}
@@ -50,6 +51,7 @@
   {% endfor %}
 {% endwith %}
 
+{% if total_count %}
 <section class="attendance-summary st-panel" aria-label="{{ _('Attendance summary') }}">
   <div class="attendance-summary-heading"><h2>Attendance summary</h2></div>
   <div class="attendance-summary-body">
@@ -76,6 +78,7 @@
   </div>
 </section>
 
+{% endif %}
 {% if records %}
 <div class="attendance-records-heading"><h2>Class records</h2><span>Newest first</span></div>
 <div class="dash-scroll attendance-desktop-records">
@@ -131,8 +134,10 @@
 
 <p class="attendance-records-note">{{ ui.icon('lock', 12) }}<span>Finalized attendance only.</span></p>
 {% else %}
-<div class="empty-state">
+<div class="empty-state study-blank">
+  <span class="study-sketch" aria-hidden="true">{{ ui.icon('calendar',34) }}</span>
   <div class="empty-state__title">{% if filters_active %}No attendance matches your filters.{% else %}No attendance recorded yet{% endif %}</div>
+  {% if not filters_active %}<p>Finalized attendance only.</p>{% endif %}
 
 </div>
 {% endif %}

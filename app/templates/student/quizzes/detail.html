@@ -6,31 +6,21 @@
   {% include "student/_portal_nav.html" %}
 {% endblock %}
 {% block portal_content %}
-<div class="activity-surface">
+{% from "student/template/_result_panels.html" import assessment_facts, assessment_schedule %}
+<div class="activity-surface atlas-activity-detail assessment-overview">
+<div class="atlas-activity-main">
 {#- Phase 4 / M04D. Plain presentation dicts only. The answer key is never
     read for this page, so it cannot leak from it. Starting is a POST with a
     CSRF token; the server re-proves the window, the attempt limit and the
     at-most-one-in-progress rule against locked rows, so hiding the button
     here is only a courtesy. -#}
-<div class="st-quiz-context">
-
-
-  {% if quiz.state == "open" %}
-  <span class="badge badge--success">{{ quiz.state_label }}</span>
-  {% elif quiz.state == "scheduled" %}
-  <span class="badge badge--primary">{{ quiz.state_label }}</span>
-  {% else %}
-  <span class="badge badge--neutral">{{ quiz.state_label }}</span>
-  {% endif %}
-</div>
-
+{{ assessment_facts(quiz, question_total, attempts_used, can_start, open_attempt) }}
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
   <div class="alert alert--{{ category }}" style="margin-bottom: var(--space-4)">{{ message }}</div>
   {% endfor %}
 {% endwith %}
 
-<div class="st-quiz-overview">
   {% if quiz.instructions %}<section class="st-activity-instructions">
   <h2>Instructions</h2>
   <div class="st-panel">
@@ -93,19 +83,8 @@
       {% endfor %}
   </div>
 </section>{% endif %}
-  <section class="st-quiz-availability st-feature-panel" aria-label="Quiz details">
-    <dl class="st-quiz-facts">
-      <div class="activity-fact"><dt>Group</dt><dd dir="auto">{{ quiz.group_name }} · {{ workspace_context().term_name }}</dd></div>
-      <div class="activity-fact"><dt>Opens</dt><dd><bdi dir="ltr">{{ quiz.opens_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd></div>
-      <div class="activity-fact"><dt>Closes</dt><dd><bdi dir="ltr">{{ quiz.closes_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd></div>
-      <div class="activity-fact"><dt>Questions</dt><dd>{{ question_total }}</dd></div>
-      <div class="activity-fact"><dt>Time limit</dt><dd>{% if quiz.time_limit_minutes %}{{ quiz.time_limit_minutes }} minutes per attempt{% else %}None{% endif %}</dd></div>
-      <div class="activity-fact"><dt>Attempts</dt><dd>{{ attempts_used }} used of {{ quiz.attempt_limit }} allowed</dd></div>
-    </dl>
-
-  </section>
 </div>
-
+{{ assessment_schedule(quiz, workspace_context().term_name) }}
 </div>
 {% endblock %}
 {% block body_scripts %}

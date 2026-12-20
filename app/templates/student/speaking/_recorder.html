@@ -9,6 +9,7 @@
         <svg class="speaking-stop-icon" aria-hidden="true" viewBox="0 0 36 36" width="36" height="36" focusable="false"><rect x="8" y="8" width="20" height="20" rx="5" fill="currentColor"/></svg>
       </button>
       <div class="speaking-wave-space" aria-hidden="true">
+        <span class="speaking-start-label">{{ _('Start recording') }}</span>
         <div class="speaking-waveform" data-recorder-waveform hidden>
           {% for bar in range(24) %}<span style="--wave-delay:{{ (bar % 7) * -0.11 }}s" data-recorder-wave-bar></span>{% endfor %}
         </div>
@@ -63,4 +64,4 @@
       <a class="btn btn--secondary" href="{{ list_url }}">Cancel</a>
     </div>
   </form>
-<script src="{{ url_for('static', filename='js/speaking_recorder.js', v='mic-waveform-20261011') }}" defer></script>
+<script src="{{ url_for('static', filename='js/speaking_recorder.js', v='recording-confirm-3') }}" defer></script>

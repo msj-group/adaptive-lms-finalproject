@@ -17,8 +17,26 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       var date = new Date(at);
       node.dateTime = date.toISOString();
       node.textContent = date.toLocaleString(locale, withDate
-        ? {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}
+        ? {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit'}
         : {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    };
+    var renderVisitTimes = function (card, row) {
+      var times = card.querySelector('[data-visit-times]');
+      if (!times || !row.detail_available || !Number.isSafeInteger(row.opened_at_ms) ||
+          !Number.isSafeInteger(row.last_seen_ms) || !Number.isSafeInteger(row.duration_ms)) return;
+      formatTime(times.querySelector('[data-opened]'), row.opened_at_ms, true);
+      formatTime(times.querySelector('[data-last-seen]'), row.last_seen_ms, true);
+      var seconds = Math.floor(row.duration_ms / 1000);
+      var duration = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(function (part) { return String(part).padStart(2, '0'); }).join(':');
+      times.querySelector('[data-duration]').textContent = row.has_usage ? duration : '—';
+      times.hidden = false;
+      var badge = card.querySelector('[data-visit-status]');
+      if (badge) {
+        badge.textContent = row.status;
+        badge.dataset.active = String(row.active);
+        badge.hidden = false;
+      }
     };
     var empty = function (container, message) {
       var node = document.createElement('p');
@@ -29,9 +47,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       live.querySelector('[data-live-count]').textContent = data.active_count;
       var limit = live.querySelector('[data-live-limit]');
       limit.hidden = !data.capped; limit.textContent = live.dataset.limited;
-      var nextPeople = String(data.collecting) + JSON.stringify(data.students.map(function (row) {
-        return [row.code, row.groups, row.context, row.detail_available];
-      }));
+      var nextPeople = String(data.collecting) + JSON.stringify(data.students);
       if (nextPeople !== peopleSignature) {
         peopleSignature = nextPeople;
         var cards = data.students.map(function (row) {
@@ -39,6 +55,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
           card.querySelector('[data-code]').textContent = row.code;
           card.querySelector('[data-groups]').textContent = row.groups.join(' · ');
           card.querySelector('[data-context]').textContent = row.context;
+          renderVisitTimes(card, row);
           var note = card.querySelector('[data-protected-note]');
           note.hidden = row.detail_available;
           note.textContent = live.dataset.protected;
@@ -69,10 +86,11 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
           var card = live.querySelector('[data-recent-student]').content.firstElementChild.cloneNode(true);
           card.querySelector('[data-code]').textContent = row.code;
           card.querySelector('[data-groups]').textContent = row.groups.join(' · ');
-          formatTime(card.querySelector('time'), row.opened_at_ms, true);
+          renderVisitTimes(card, row);
           var note = card.querySelector('[data-visit-note]');
-          note.hidden = row.actions.length > 0;
-          note.textContent = row.detail_available ? live.dataset.noVisitActions : live.dataset.protected;
+          note.hidden = row.actions.length > 0 && row.has_usage !== false;
+          note.textContent = !row.detail_available ? live.dataset.protected :
+            (row.has_usage === false ? live.dataset.noUsage : live.dataset.noVisitActions);
           var list = card.querySelector('[data-student-actions]');
           row.actions.forEach(function (action) {
             var item = document.createElement('li'), time = document.createElement('time');
@@ -93,10 +111,11 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       pageScope.clearTimeout(timer);
       pending = true;
       var timeout = new AbortController();
+      var signal = typeof AbortSignal.any === 'function' ? timeout.signal : undefined;
       var deadline = pageScope.setTimeout(function () { timeout.abort(); }, 10000);
       try {
         var response = await pageScope.fetch(live.dataset.url, {credentials: 'same-origin', cache: 'no-store',
-          headers: {'Accept': 'application/json'}, signal: timeout.signal});
+          headers: {'Accept': 'application/json'}, signal: signal});
         if (response.status === 401 || response.status === 403 || response.redirected) {
           stopped = true; throw new Error('authentication');
         }
@@ -106,7 +125,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         render(data); failures = 0;
         var chart = document.querySelector('[data-activity-chart]');
         if (chart && Date.now() - chartUpdated > 30000) {
-          var chartResponse = await pageScope.fetch(chart.dataset.url, {credentials:'same-origin', cache:'no-store', signal:timeout.signal});
+          var chartResponse = await pageScope.fetch(chart.dataset.url, {credentials:'same-origin', cache:'no-store', signal:signal});
           if (chartResponse.ok && (chartResponse.headers.get('content-type') || '').includes('application/json')) {
             var shape = await chartResponse.json();
             chart.querySelector('[data-chart-line]').setAttribute('points', shape.line);

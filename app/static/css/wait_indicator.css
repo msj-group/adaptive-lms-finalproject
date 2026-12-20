@@ -16,39 +16,31 @@
 }
 .app-wait--region .app-wait__emblem { scale:.72; }
 .app-wait__emblem {
-  width:64px; height:64px; display:grid; place-items:center; isolation:isolate;
-  animation:yc-mobile-logo-in 420ms cubic-bezier(.16,.8,.24,1) both;
-}
-.app-wait__emblem img,.app-wait__emblem::before,.app-wait__emblem::after {
-  width:56px; height:56px; grid-area:1/1;
+  width:76px; height:76px; display:grid; place-items:center; isolation:isolate;
+  border-radius:50%; background:var(--ui-surface,#fff); box-shadow:0 8px 28px #071d4d24;
 }
 .app-wait .app-wait__emblem img {
-  display:block; width:56px; height:56px; object-fit:contain;
+  display:block; width:48px; height:48px; grid-area:1/1; object-fit:contain;
   border:0; border-radius:0; background:none;
 }
-.app-wait__emblem::before,.app-wait__emblem::after {
-  content:""; z-index:-1; mask:url('../pwa/icon-clear-180.png') center/contain no-repeat;
-  background:#31c9e6; animation:yc-mobile-logo-ink 820ms ease-in-out infinite;
-  --ink-x:-5px; --ink-y:2px;
+[data-theme=dark] .app-wait .app-wait__emblem img {
+  padding:5px; background:#f8fbff; border-radius:13px;
 }
-.app-wait__emblem::after { background:#ef547e; --ink-x:5px; --ink-y:-2px; animation-delay:65ms; }
-@keyframes yc-mobile-logo-in {
-  0% { opacity:0; transform:translateY(5px) scale(.28) rotate(-8deg); }
-  62% { opacity:1; transform:translateY(-1px) scale(1.1) rotate(3deg); }
-  100% { opacity:1; transform:none; }
+.app-wait__emblem::before {
+  content:""; grid-area:1/1; box-sizing:border-box; width:100%; height:100%;
+  border:3px solid #4788f637; border-top-color:#357aff; border-inline-end-color:#73b4ff;
+  border-radius:50%;
 }
-@keyframes yc-mobile-logo-ink {
-  0%,28%,100% { opacity:0; transform:none; }
-  15%,48% { opacity:.8; transform:translate(var(--ink-x),var(--ink-y)); }
+@media (prefers-reduced-motion:no-preference) {
+  .app-wait__emblem { animation:learn-appear .22s ease-out both; }
+  .app-wait__emblem::before { animation:learn-turn 1.1s linear infinite; }
 }
+@keyframes learn-appear { from { opacity:0; transform:scale(.89); } }
+@keyframes learn-turn { to { transform:rotate(360deg); } }
 
 .app-wait__status {
   position:absolute; width:1px; height:1px; padding:0; overflow:hidden;
   clip-path:inset(50%); white-space:nowrap;
-}
-@media (prefers-reduced-motion:reduce) {
-  .app-wait__emblem,.app-wait__emblem::before,.app-wait__emblem::after { animation:none; }
-  .app-wait__emblem::before,.app-wait__emblem::after { opacity:0; }
 }
 @media (prefers-reduced-transparency:reduce) {
   .app-wait:not([hidden]) { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }

@@ -1,0 +1,112 @@
+{% import '_figma_ui.html' as ui %}
+<section class="word-notebook" id="my-words" data-word-notebook="{{ current_user.public_id }}" aria-labelledby="my-words-title" hidden
+         data-save-error="{{ _('Could not save your changes. Check your connection and try again.') }}"
+         data-duplicate="{{ _('This word and meaning are already saved.') }}"
+         data-changed="{{ _('This card has changed. Close this window and reopen the card.') }}"
+         data-full="{{ _('Your word list is full. Remove a card before adding another.') }}"
+         data-discard="{{ _('Discard your unsaved word changes?') }}"
+         data-discard-label="{{ _('Discard changes') }}" data-continue="{{ _('Keep editing') }}"
+         data-review-changed="{{ _('Your words changed. Start a new review.') }}"
+         data-saved="{{ _('Word saved.') }}" data-removed="{{ _('Word removed.') }}"
+         data-complete="{{ _('Word review complete.') }}">
+  <header class="word-notebook__header">
+    <div class="word-notebook__intro">
+      <span class="word-notebook__deck" aria-hidden="true" dir="ltr" translate="no">Aa</span>
+      <div>
+        <h2 id="my-words-title">{{ _('My words') }}</h2>
+        <p>{{ _('Words and review progress are saved to your account.') }}</p>
+      </div>
+    </div>
+    <div class="word-notebook__actions">
+      <button class="btn btn--secondary" type="button" data-words-review data-research-action="start" data-research-v2-action="start" aria-haspopup="dialog" hidden>
+        {{ ui.icon('layers', 18) }} <span data-review-label data-all="{{ _('Practise all') }}" data-filtered="{{ _('Review matches') }}"></span>
+      </button>
+      <button class="btn btn--primary" type="button" data-words-add data-research-action="open" data-research-v2-action="open" aria-haspopup="dialog">{{ ui.icon('pen', 17) }} {{ _('Add a word') }}</button>
+    </div>
+  </header>
+  <div class="word-notebook__body">
+    <p class="word-notebook__empty" data-words-empty>{{ _('Add your first word and its meaning. Review up to three words each day.') }}</p>
+    <div class="word-notebook__tools" data-words-search-box hidden>
+      <div class="saved-moments__search" data-research-exclude>
+        {{ ui.icon('search', 18) }}
+        <input type="search" name="word-search" autocomplete="off" dir="auto" aria-label="{{ _('Search my words') }}" placeholder="{{ _('Search my words') }}…" aria-description="{{ _('Search words, meanings or examples…') }}" data-words-search>
+        <button type="button" class="btn btn--text" data-words-clear aria-label="{{ _('Clear search') }}" hidden>{{ ui.icon('close', 18) }}</button>
+      </div>
+      <span data-words-count role="status" data-range="{{ _('%(first)s–%(last)s of %(count)s') }}"></span>
+      <a class="word-notebook__jump" href="#saved-moments-title" data-research-action="open" data-research-v2-action="open">{{ ui.icon('bookmark', 17) }} {{ _('Saved moments') }} {{ ui.icon('chevron-down', 15) }}</a>
+    </div>
+    <p class="word-notebook__status" data-words-status role="status"></p>
+    <p class="word-notebook__empty" data-words-no-results role="status" hidden>{{ _('No matching words.') }}</p>
+    <ul class="word-notebook__list" data-words-list></ul>
+    <div class="word-notebook__pager" data-words-pager hidden>
+      <button class="btn btn--secondary" type="button" data-words-prev data-research-action="previous" data-research-v2-action="previous">{{ ui.icon('chevron', 17) }} {{ _('Previous') }}</button>
+      <button class="btn btn--secondary" type="button" data-words-next data-research-action="next" data-research-v2-action="next">{{ _('Next') }} {{ ui.icon('chevron', 17) }}</button>
+    </div>
+  </div>
+  <template data-word-row>
+    <li class="word-notebook__row">
+      <div class="word-notebook__copy">
+        <h3 lang="en"><bdi data-word-term></bdi></h3>
+        <p><bdi data-word-meaning></bdi></p>
+        <p class="word-notebook__example" hidden><bdi data-word-example></bdi></p>
+      </div>
+      <button class="btn btn--text" type="button" data-word-edit aria-haspopup="dialog" aria-label="{{ _('Edit') }}" data-research-action="revise" data-research-v2-action="revise">{{ ui.icon('pen', 17) }}</button>
+    </li>
+  </template>
+
+  <dialog class="word-notebook__dialog" data-word-editor aria-labelledby="word-editor-title">
+    <header class="word-notebook__dialog-header">
+      <h3 id="word-editor-title" data-word-editor-title data-add="{{ _('Add a word') }}" data-edit="{{ _('Edit word') }}">{{ _('Add a word') }}</h3>
+      <button class="btn btn--text word-notebook__close" type="button" data-word-close aria-label="{{ _('Close') }}">{{ ui.icon('close', 20) }}</button>
+    </header>
+    <form method="dialog" novalidate autocomplete="off" data-word-form data-research-action="save" data-research-v2-action="save">
+      <label>{{ _('English word or phrase') }}
+        <input type="text" name="term" maxlength="100" dir="ltr" lang="en" required data-word-input="term" data-research-exclude
+               placeholder="Keep in touch…" data-required="{{ _('Enter a word or phrase.') }}">
+      </label>
+      <label>{{ _('Meaning') }}
+        <textarea name="meaning" rows="2" maxlength="280" dir="auto" required data-word-input="meaning" data-research-exclude
+                  placeholder="{{ _('Write the meaning in your own words…') }}" data-required="{{ _('Enter the meaning.') }}"></textarea>
+      </label>
+      <label>{{ _('Example sentence (optional)') }}
+        <textarea name="example" rows="2" maxlength="280" dir="auto" data-word-input="example" data-research-exclude placeholder="Let’s keep in touch after the course…"></textarea>
+      </label>
+      <p class="word-notebook__error" id="word-field-error" data-field-error role="alert"></p>
+      <div class="word-notebook__actions">
+        <button class="btn btn--primary" type="submit" data-word-save data-research-action="save" data-research-v2-action="save"
+                data-new="{{ _('Save word') }}" data-edit="{{ _('Save changes') }}" data-busy="{{ _('Saving…') }}">{{ _('Save word') }}</button>
+        <button class="btn btn--text" type="button" data-word-remove hidden>{{ ui.icon('trash', 17) }} {{ _('Remove word') }}</button>
+      </div>
+    </form>
+    <div class="word-notebook__remove" data-word-confirm hidden>
+      <strong dir="auto" data-word-delete-term></strong>
+      <p>{{ _('Remove this word from your notebook?') }}</p>
+      <div class="word-notebook__actions">
+        <button class="btn btn--secondary" type="button" data-word-keep>{{ _('Keep word') }}</button>
+        <button class="btn btn--primary" type="button" data-word-delete>{{ _('Remove word') }}</button>
+      </div>
+    </div>
+    <p class="word-notebook__error" data-word-error role="alert"></p>
+  </dialog>
+
+  <dialog class="word-notebook__dialog" data-word-review aria-labelledby="word-review-title">
+    <header class="word-notebook__dialog-header">
+      <h3 id="word-review-title">{{ _('Review words') }}</h3>
+      <button class="btn btn--text word-notebook__close" type="button" data-word-close aria-label="{{ _('Close') }}">{{ ui.icon('close', 20) }}</button>
+    </header>
+    <p id="word-progress" class="word-notebook__progress" data-word-progress data-label="{{ _('Card %(current)s of %(total)s') }}"></p>
+    <progress data-review-progress aria-labelledby="word-progress"></progress>
+    <div class="word-notebook__card">
+      <strong dir="auto" lang="en" data-review-term tabindex="-1" aria-describedby="word-progress"></strong>
+      <p data-review-prompt>{{ _('Try to remember the meaning before you reveal it.') }}</p>
+      <div data-review-answer hidden>
+        <p dir="auto" data-review-meaning tabindex="-1"></p>
+        <p dir="auto" class="word-notebook__example" data-review-example hidden></p>
+      </div>
+    </div>
+    <div class="word-notebook__actions">
+      <button class="btn btn--primary" type="button" data-word-reveal data-research-action="open" data-research-v2-action="open">{{ ui.icon('eye', 18) }} {{ _('Show meaning') }}</button>
+      <button class="btn btn--primary" type="button" data-word-next data-next="{{ _('Next word') }}" data-finish="{{ _('Finish review') }}" data-research-action="next" data-research-v2-action="next" hidden>{{ _('Next word') }}</button>
+    </div>
+  </dialog>
+</section>

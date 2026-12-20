@@ -1,5 +1,7 @@
 """Read-only, role-scoped navigation workspaces; existing writes stay authoritative."""
 
+import re
+
 from app.services.query_presentation import render_query_page
 from datetime import timedelta
 
@@ -16,6 +18,28 @@ from app.services.dashboard_queries import student_dashboard, teacher_dashboard
 from app.services.schedule_occurrences import app_now, to_app_local
 
 workspace_bp = Blueprint("workspace", __name__)
+
+
+@workspace_bp.app_template_filter("empower_cover")
+def empower_cover(title, level="", code=""):
+    """Match known titles to bundled artwork, never use a course name as a path."""
+    title, code = str(title or "").lower(), str(code or "").lower()
+    if "empower" not in title and not re.match(r"^emp(?:ower)?[-_ ]?[abc]\d", code):
+        return None
+    if re.search(r"\b(american|first edition|1st edition)\b", title):
+        return None
+    for label in (title, code, str(level or "").lower()):
+        label = re.sub(r"[-_]+", " ", label)
+        match = re.search(r"(?<![a-z0-9])(?:emp(?:ower)?\s*)?(b1\s*(?:\+|plus)|a1|a2|b1|b2|c1)(?![a-z0-9+])", label)
+        if match:
+            value = match.group(1)
+            return "b1-plus" if value.startswith("b1") and value != "b1" else value
+        for name, slug in (("pre intermediate", "b1"), ("upper intermediate", "b2"),
+                           ("intermediate", "b1-plus"), ("starter", "a1"),
+                           ("elementary", "a2"), ("advanced", "c1")):
+            if re.search(rf"\b{name}\b", label):
+                return slug
+    return None
 
 
 def private_page(template, **context):

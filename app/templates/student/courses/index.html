@@ -1,13 +1,75 @@
 {% extends 'layouts/student_atlas_base.html' %}
 {% import '_figma_ui.html' as ui %}
-{% import 'student/courses/_ui.html' as atlas %}
+{% import 'student/_learning_cards.html' as learning %}
+{% import 'student/_empower.html' as empower %}
 {% block title %}{{ _('My courses') }}{% endblock %}
+{% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/learning_cards.css', v='learning-cards-2') }}">{{ empower.styles() }}{% endblock %}
+{% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/student_progress.js', v='learning-cards-1') }}" defer></script>{% endblock %}
 {% block portal_content %}
 {% set active = cards|selectattr('operational')|list %}
 {% set ended = cards|rejectattr('operational')|list %}
-<div class="atlas-library"><header class="atlas-heading"><div><h1 data-workspace-page-heading>{{ _('My courses') }}</h1>{% if active %}<p>{{ _('Open your course to continue learning.') }}</p>{% endif %}</div></header>
-{% if active %}<section class="atlas-course-grid">{% for card in active %}{% set progress=namespace(item=none) %}{% for item in progress_groups if item.group_public_id == card.group_public_id %}{% set progress.item=item %}{% endfor %}{{ atlas.course_card(card,progress.item,today) }}{% endfor %}</section>
-{% elif not ended %}<section class="atlas-empty"><h2>{{ _('No current courses') }}</h2><p>{{ _('Your courses will appear here when you are enrolled.') }}</p></section>{% endif %}
+<div class="atlas-library">
+<h1 data-workspace-page-heading>{{ _('My courses') }}</h1>
+<section class="emp-library-heading" aria-labelledby="empower-series">
+  <div>
+    <h2 id="empower-series" dir="ltr" lang="en" translate="no">Cambridge Empower</h2>
+    <p>{{ _('Second edition') }} <span dir="ltr">A1 – C1</span></p>
+  </div>
+  {{ empower.series() }}
+</section>
+{% if active %}
+<div class="study-library">
+  {% for card in active %}
+    {% set progress = progress_groups|selectattr('group_public_id','equalto',card.group_public_id)|first|default(none) %}
+    {% set recent = recent_lessons|selectattr('group_public_id','equalto',card.group_public_id)|list %}
+    <article class="study-course" aria-labelledby="course-{{ loop.index }}">
+      <div class="study-book">
+        {% set slug = card.course_title|empower_cover(card.level_name, card.course_code) %}
+        {% if slug %}
+          <div class="study-cover emp-cover">{{ empower.single(slug, priority=loop.first) }}</div>
+        {% else %}
+          <div class="study-cover emp-fallback" aria-hidden="true">{{ ui.icon('book', 38) }}</div>
+        {% endif %}
+        <div class="study-description">
+          <div class="study-meta">
+            <bdi>{{ card.level_name }}</bdi>
+            <span>{{ _('Group') }} <bdi>{{ card.group_name }}</bdi></span>
+            <bdi>{{ card.term_name }}</bdi>
+          </div>
+          <h2 id="course-{{ loop.index }}"><bdi>{{ card.course_title }}</bdi></h2>
+          {% if card.teacher_names %}<p>{{ learning.teacher_label(card.teacher_names) }}</p>{% endif %}
+        </div>
+        {{ learning.progress_bar(progress, card.group_name) }}
+        {{ learning.course_actions(card, none) }}
+      </div>
+      {% if recent %}
+        <section class="study-history" aria-labelledby="history-{{ loop.index }}">
+          <h3 id="history-{{ loop.index }}">{{ ui.icon('clock',18) }} {{ _('Recently opened lessons') }}</h3>
+          <ul>
+          {% for lesson in recent %}
+            <li><a href="{{ url_for('student.lesson_detail',group_public_id=card.group_public_id,unit_public_id=lesson.unit_public_id,lesson_public_id=lesson.lesson_public_id,resume='1') }}" data-research-id="lesson_open">
+              <span class="study-lesson-icon{% if lesson.is_completed %} is-complete{% endif %}">{{ ui.icon('check' if lesson.is_completed else 'book',18) }}</span>
+              <span>
+                <bdi>{{ lesson.unit_title }}</bdi>
+                <strong><bdi>{{ lesson.lesson_title }}</bdi></strong>
+                {% if lesson.is_completed %}<span class="sr-only">{{ _('Completed') }}</span>{% endif %}
+              </span>
+              <time datetime="{{ lesson.opened_local.isoformat() }}">{{ ui_date(lesson.opened_local.strftime('%d %b')) }}</time>
+              {{ ui.icon('chevron',16) }}
+            </a></li>
+          {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    </article>
+  {% endfor %}
+</div>
+{% elif not ended %}
+<section class="atlas-empty study-blank">
+  <span class="study-sketch" aria-hidden="true">{{ ui.icon('book',34) }}</span>
+  <h2>{{ _('No current courses') }}</h2><p>{{ _('Your courses will appear here when you are enrolled.') }}</p>
+</section>
+{% endif %}
 {% if ended %}
 <section aria-labelledby="ended-courses-heading">
   <h2 id="ended-courses-heading">{{ _('Ended courses') }}</h2>
@@ -18,7 +80,8 @@
         <span class="badge badge--neutral">{{ _('Ended') }}</span>
         <span class="learn-course-group">{{ _('Group') }} <strong dir="auto">{{ card.group_name }}</strong></span>
       </div>
-      <div class="learn-course-title"><h3 dir="auto">{{ card.course_title }}</h3></div>
+      {% set slug = card.course_title|empower_cover(card.level_name, card.course_code) %}
+      <div class="learn-course-title">{% if slug %}{{ empower.single(slug, small=true) }}{% endif %}<h3 dir="auto">{{ card.course_title }}</h3></div>
       <p dir="auto">{{ card.term_name }}</p>
       <div class="learn-course-actions">
         <a class="btn btn--secondary" href="{{ url_for('student.records', enrollment=card.enrollment_public_id) }}">{{ _('View your records') }} {{ ui.icon('arrow-up', 15) }}</a>

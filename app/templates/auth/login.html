@@ -1,53 +1,97 @@
 {% extends "layouts/base.html" %}
 {% import "_figma_ui.html" as ui %}
-{% block title %}Sign in · Youth Centre{% endblock %}
-{% block body_class %}figma-login eclipse-login{% endblock %}
+{% block title %}{{ _('Sign in · Youth Centre') }}{% endblock %}
+{% block body_class %}figma-login gradient-login{% endblock %}
 {% block protected_styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css', v='placement-entry-20261013') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/login_eclipse.css', v='compressed-brand-2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/login_eclipse.css', v='access-2') }}">
 {% endblock %}
 {% block content %}
-<div class="ec-page" data-eclipse-login>
+<div class="ec-page" data-eclipse-login data-stage="start">
   <header class="ec-header">
-    <div class="ec-brand">{{ ui.brand_logo(alt='Youth Centre logo', width=43, height=46) }}<span>Youth Centre</span></div>
-    <button class="ec-theme" type="button" data-login-theme aria-label="Switch appearance" hidden>{{ ui.icon('moon', 18) }}</button>
+    <div class="ec-brand">
+      <img src="{{ url_for('static', filename='pwa/icon-clear-192.png') }}" alt="" width="48" height="48">
+      <span dir="ltr" translate="no">Youth Centre</span>
+    </div>
+    <form method="post" action="{{ url_for('appearance.update') }}" data-appearance-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+      <input type="hidden" name="theme" value="{{ ui_theme() }}">
+      {% set arabic = ui_language() == 'ar' %}
+      <input type="hidden" name="language" value="{{ 'en' if arabic else 'ar' }}">
+      <button class="ec-theme" type="submit" lang="{{ 'en' if arabic else 'ar' }}">{{ ui.icon('globe', 17) }}{{ 'English' if arabic else 'العربية' }}</button>
+    </form>
+    <button class="ec-theme" type="button" data-login-theme aria-label="{{ _('Switch appearance') }}" hidden>{{ ui.icon('moon', 18) }}{{ ui.icon('sun', 18) }}</button>
   </header>
   <div class="ec-main">
     <section class="ec-card" aria-labelledby="login-title">
-      <div class="ec-title-row"><h1 id="login-title">Sign in</h1></div>
+      <div class="ec-title-row">
+        <div class="ec-badge" aria-hidden="true">
+          <span data-symbol="start">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M11 4h6a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-6M3 12h12m-5-5 5 5-5 5"/>
+            </svg>
+          </span>
+          <span data-symbol="email">{{ ui.icon('mail', 29) }}</span>
+          <span data-symbol="address">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"/><path d="M16 8v5.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-4 7.5"/>
+            </svg>
+          </span>
+          <span data-symbol="password">{{ ui.icon('lock', 28) }}</span>
+          <span data-symbol="key">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 11a6 6 0 1 1 3 3L6 21H3v-4l2-2h2v-2h1Z"/><circle cx="16" cy="8" r="1"/>
+            </svg>
+          </span>
+          <span data-symbol="visible">{{ ui.icon('eye', 29) }}</span>
+          <span data-symbol="error">{{ ui.icon('info', 29) }}</span>
+          <span data-symbol="busy"><i class="ec-loading"></i></span>
+        </div>
+        <h1 id="login-title">{{ _('Welcome back') }}</h1>
+        <p>{{ _('Sign in to your account') }}</p>
+      </div>
       {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}<div class="ec-notice ec-notice--{{ category }}" role="alert">{{ message }}</div>{% endfor %}
+        {% for category, message in messages %}<div class="ec-notice ec-notice--{{ category }}" role="alert">{{ _(message) }}</div>{% endfor %}
       {% endwith %}
       <form method="post" novalidate data-login-form>
         {{ form.hidden_tag() }}
         {% for error in form.csrf_token.errors %}<p class="ec-error ec-form-error" role="alert">{{ error }}</p>{% endfor %}
         <div class="ec-field" data-email-field{% if form.email.errors %} data-error="true"{% endif %}>
-          <label class="ec-label" for="{{ form.email.id }}">Email address</label>
-          <div class="ec-shell"><span class="ec-field-icon" aria-hidden="true">{{ ui.icon('mail', 20) }}</span>{{ form.email(class_='ec-input', type='email', autocomplete='username', placeholder='you@example.com', dir='ltr', spellcheck='false', aria_describedby='email-errors email-format-status', aria_invalid='true' if form.email.errors else 'false') }}<span class="ec-email-status" aria-hidden="true">{{ ui.icon('check', 16) }}</span></div>
+          <label class="ec-label" for="{{ form.email.id }}">{{ _('Email address') }}</label>
+          <div class="ec-shell"><span class="ec-field-icon" aria-hidden="true">{{ ui.icon('mail', 20) }}</span>{{ form.email(class_='ec-input', type='email', autocomplete='username', inputmode='email', autocapitalize='none', placeholder='you@example.com', dir='ltr', spellcheck='false', aria_describedby='email-errors email-format-status', aria_invalid='true' if form.email.errors else 'false') }}<span class="ec-email-status" aria-hidden="true">{{ ui.icon('check', 16) }}</span></div>
           <div id="email-errors" data-field-errors>{% for error in form.email.errors %}<p class="ec-error" role="alert">{{ error }}</p>{% endfor %}</div>
         </div>
         <div class="ec-field"{% if form.password.errors %} data-error="true"{% endif %}>
-          {{ form.password.label(class_='ec-label') }}
-          <div class="ec-shell"><span class="ec-field-icon" aria-hidden="true">{{ ui.icon('lock', 20) }}</span>{{ form.password(class_='ec-input', autocomplete='current-password', placeholder='Enter your password', dir='ltr', aria_describedby='password-errors', aria_invalid='true' if form.password.errors else 'false') }}<button class="ec-eye" type="button" data-password-toggle aria-label="Show password" aria-pressed="false" aria-controls="{{ form.password.id }}" hidden>{{ ui.icon('eye', 17) }}</button></div>
+          <div class="ec-password-row">
+            <label class="ec-label" for="{{ form.password.id }}">{{ _('Password') }}</label>
+            <details id="login-account-help" class="ec-help-inline"><summary class="ec-link" data-login-help>{{ _('Forgot password?') }}</summary><p>{{ _('Contact your centre administrator for account or password help.') }}</p></details>
+          </div>
+          <div class="ec-shell"><span class="ec-field-icon" aria-hidden="true">{{ ui.icon('lock', 20) }}</span>{{ form.password(class_='ec-input', autocomplete='current-password', placeholder=_('Enter your password'), dir='ltr', aria_describedby='password-errors', aria_invalid='true' if form.password.errors else 'false') }}<button class="ec-eye" type="button" data-password-toggle aria-label="{{ _('Show password') }}" aria-pressed="false" aria-controls="{{ form.password.id }}" hidden>{{ ui.icon('eye', 20) }}<svg class="ec-hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m3 3 18 18M10 5.3a10.9 10.9 0 0 1 12 6.7 14 14 0 0 1-3.3 4.3M6 6.7A15 15 0 0 0 2 12q5.5 10 14.5 6M10 10a3 3 0 0 0 4 4"/></svg></button></div>
           <div id="password-errors" data-field-errors>{% for error in form.password.errors %}<p class="ec-error" role="alert">{{ error }}</p>{% endfor %}</div>
         </div>
-        <div class="ec-options"><details id="login-account-help" class="ec-help-inline"><summary class="ec-link" data-login-help>Forgot password?</summary><p>Contact your centre administrator for account or password help.</p></details></div>
-        <label class="ec-remember">{{ form.remember_device(data_remember_device=true) }}<span>{{ form.remember_device.label.text }}</span></label>
-        <button class="ec-action ec-primary" type="submit" name="{{ form.submit.name }}" data-login-submit><span data-login-label>Sign in</span><span class="ec-arrow">{{ ui.icon('arrow', 18) }}</span><span class="ec-loading" data-login-spinner hidden></span></button>
-        <a class="ec-action ec-secondary" href="{{ url_for('auth.placement', next=request.args.get('next')) }}">{{ ui.icon('activity', 18) }}<span>Placement test</span></a>
+        <div class="ec-options">
+          <label class="ec-remember">{{ form.remember_device(data_remember_device=true) }}<span>{{ _(form.remember_device.label.text) }}</span></label>
+        </div>
+        <button class="ec-action ec-primary" type="submit" name="{{ form.submit.name }}" data-login-submit><span data-login-label>{{ _('Sign in') }}</span><span class="ec-arrow">{{ ui.icon('arrow', 21) }}</span><span class="ec-loading" aria-hidden="true" data-login-spinner hidden></span></button>
+        <a class="ec-action ec-secondary" href="{{ url_for('auth.placement', next=request.args.get('next')) }}">{{ ui.icon('graduation', 22) }}<span>{{ _('Placement test') }}</span></a>
       </form>
       <p id="email-format-status" class="sr-only" role="status" aria-live="polite" data-email-status></p>
       <p class="sr-only" role="status" aria-live="polite" data-login-status></p>
     </section>
   </div>
-  <footer class="ec-footer"><div class="ec-footer-links"><a class="ec-link" href="#login-account-help" data-login-help>Support</a><a class="ec-link" href="#login-account-help" data-login-help>Privacy</a></div></footer>
+  <footer class="ec-footer">
+    <div class="ec-footer-links">
+      <a class="ec-link" href="#login-account-help" data-login-help>{{ ui.icon('headphones', 17) }}{{ _('Support') }}</a>
+      <a class="ec-link" href="#login-account-help" data-login-help>{{ ui.icon('lock', 16) }}{{ _('Privacy') }}</a>
+    </div>
+  </footer>
   <dialog class="ec-dialog" data-login-help-dialog aria-labelledby="account-help-title" aria-describedby="account-help-copy">
-    <button class="ec-close" type="button" data-login-help-close aria-label="Close account help">{{ ui.icon('close', 18) }}</button>
+    <button class="ec-close" type="button" data-login-help-close aria-label="{{ _('Close account help') }}">{{ ui.icon('close', 18) }}</button>
     <div class="ec-title-icon">{{ ui.icon('help', 22) }}</div>
-    <h2 id="account-help-title">Account help</h2>
-    <p id="account-help-copy">For account access, password or privacy questions, contact your centre administrator.</p>
-    <button class="ec-action ec-primary" type="button" data-login-help-close autofocus>Close</button>
+    <h2 id="account-help-title">{{ _('Account help') }}</h2>
+    <p id="account-help-copy">{{ _('For account access, password or privacy questions, contact your centre administrator.') }}</p>
+    <button class="ec-action ec-primary" type="button" data-login-help-close autofocus>{{ _('Close') }}</button>
   </dialog>
 </div>
 {% endblock %}
-{% block body_scripts %}<script src="{{ url_for('static', filename='js/login_entry.js', v='eclipse-20261022') }}" defer></script>{% endblock %}
+{% block body_scripts %}<script src="{{ url_for('static', filename='js/login_entry.js', v='access-2') }}" defer></script>{% endblock %}

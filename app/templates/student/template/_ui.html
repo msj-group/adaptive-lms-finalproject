@@ -1,6 +1,6 @@
 {% import '_figma_ui.html' as ui %}
 {% macro nav(label, endpoint, symbol, selected, identity, badge=none) -%}
-<a class="st-nav-link" href="{{ url_for(endpoint) }}" data-research-id="{{ identity }}"{% if selected %} aria-current="page"{% endif %}>{{ ui.icon(symbol,18) }}<span>{{ label }}</span>{% if badge %}<span class="st-unread" aria-label="{{ badge }} unread">{{ badge }}</span>{% endif %}{% if selected %}<i aria-hidden="true"></i>{% endif %}</a>
+<a class="st-nav-link" href="{{ url_for(endpoint) }}"{% if identity %} data-research-id="{{ identity }}"{% endif %}{% if selected %} aria-current="page"{% endif %}>{{ ui.icon(symbol,18) }}<span>{{ _(label) }}</span>{% if badge %}<span class="st-unread" aria-label="{{ badge }} unread">{{ badge }}</span>{% endif %}</a>
 {%- endmacro %}
 {% macro course_card(card, progress=none, research_identity=none, show_term_state=false, today=none, recent_lessons=[]) -%}
 <article class="st-course-card">

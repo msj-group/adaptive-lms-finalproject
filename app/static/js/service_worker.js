@@ -1,9 +1,9 @@
 /* Only public static UI assets enter CacheStorage. No private/offline lessons. */
 'use strict';
 const CACHE_PREFIX = 'youth-public-shell-';
-const CACHE = CACHE_PREFIX + 'v6';
+const CACHE = CACHE_PREFIX + 'v8';
 const OFFLINE = '/static/pwa/offline.html';
-const CORE = [OFFLINE, '/static/pwa/icon-clear-192.png', '/static/pwa/icon-clear-512.png'];
+const CORE = [OFFLINE, '/static/pwa/learn-192.png', '/static/pwa/icon-clear-192.png'];
 const MAX_ASSETS = 80;
 function safePushTarget(value) {
   if (typeof value !== 'string') return '/notifications';

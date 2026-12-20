@@ -6,21 +6,71 @@
 {% block research_content %}
 {{ rs.heading('Exports','Create a Study dataset or download a saved copy.') }}
 <section class="rs-card"><form method="post" action="{{ url_for('research.exports') }}" class="rs-simple-export">{{ form.csrf_token }}
-<div lang="ar" dir="rtl"><h2>بيانات الجمع الحالية</h2><p>ملف البيانات المصرّح بها للتصدير بحسب خطة الدراسة.</p></div>
+<h2>{{ _('Current collection') }}</h2>
 {% if export_enabled %}
 <div class="rs-simple-export">
+  <p><strong>{{ _('Across all dates, %(included)s of %(current)s current sessions are in export scope.', included=summary.included, current=summary.current) }}</strong></p>
   <p><strong>{{ _('The export currently includes %(included)s of %(total)s answers.', included=included_answers, total=responses) }}</strong></p>
   {% if responses and not included_answers %}
   <p class="alert alert--warning" role="status">{{ _('No recorded answers are in scope. A new export can still contain sessions and events.') }}</p>
   {% endif %}
   <p>{{ _('Only model training and future monitoring groups are included. Training eligibility is checked separately.') }}
      {{ _('Counts are checked again when you export. Saved files stay unchanged.') }}</p>
-  <a class="btn btn--secondary" href="{{ url_for('research.manage', section='groups') }}">{{ _('Evaluation groups') }}</a>
+  {% if summary.export_expiry is not none %}
+    <p class="workspace-meta">{{ _('Earliest expiry in the full export') }}
+      <strong><bdi dir="ltr">{{ to_local(summary.export_expiry).strftime('%Y-%m-%d %H:%M') }} · {{ tz_name }}</bdi></strong>
+      {{ _('Download the ZIP before its oldest session expires.') }}</p>
+  {% endif %}
+  <div><a class="btn btn--secondary" href="{{ url_for('research.manage', section='groups') }}">{{ _('Evaluation groups') }}</a></div>
 </div>
+<details{% if request.method == 'POST' %} open{% endif %}>
+  <summary>{{ _('Filter by session start date (optional)') }}</summary>
+  <p>{{ _('Both dates are inclusive in %(zone)s. Leave both blank to export all eligible sessions in one ZIP.', zone=tz_name) }}</p>
+  <div class="workspace-filter-grid">
+    {% for field in (form.period_from, form.period_to) %}
+      <div class="field">
+        {{ field.label(class_='field__label') }}
+        {{ field(class_='field__input') }}
+        {% for error in field.errors %}<span class="field__error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</details>
+{% else %}
+<p>{{ _('Collection is not enabled') }}</p>
 {% endif %}
-<button class="btn btn--primary" type="submit"{% if not export_enabled %} disabled{% endif %}>تصدير البيانات</button>
+<button class="btn btn--primary" type="submit"{% if not export_enabled %} disabled{% endif %}>{{ _('Export data') }}</button>
 </form></section>
 <section class="rs-card"><header class="rs-card-head"><h2>{{ _('Saved exports') }}</h2><span>{{ pagination.total }}</span></header>
-{% if rows %}<div class="rs-export-list">{% for row in rows %}<article class="rs-export-item"><div><strong>{{ workspace_local(row[1]).strftime('%d %b %Y · %H:%M') }}</strong><p>{{ _('%(sessions)s sessions · %(events)s events',sessions=row[6],events=row[7]) }}</p></div><div class="rs-actions">{% if row[10] %}<a class="btn btn--primary" href="{{ url_for('research.export_download',export_public_id=row[0]) }}">{{ icons.icon('download',17) }}{{ _('Download ZIP') }}</a>{% else %}<span>{{ _('File expired') }}</span>{% endif %}<a class="btn btn--secondary" href="{{ url_for('research.export_detail',export_public_id=row[0]) }}">{{ _('Details') }}</a></div></article>{% endfor %}</div>{{ pager(pagination,'Exports') }}{% else %}{{ rs.empty('No exports yet','Create an export above when real Study data is available.','file') }}{% endif %}
+{% if rows %}
+<div class="rs-export-list">
+  {% for row in rows %}
+    {% set available = row.archive_expiry is not none and row.archive_expiry > moment %}
+    <article class="rs-export-item">
+      <div>
+        <strong>{{ workspace_local(row.created_at).strftime('%d %b %Y · %H:%M') }}</strong>
+        <p>{{ _('%(sessions)s sessions · %(events)s events',sessions=row.sessions_count,events=row.events_count) }}</p>
+        {% if row.period_from or row.period_to %}
+          <p>{{ _('Session start') }} <bdi dir="ltr">{{ row.period_from or '…' }} – {{ row.period_to or '…' }}</bdi></p>
+        {% endif %}
+        {% if available %}
+          <p>{{ _('Download before') }} <bdi dir="ltr">{{ to_local(row.archive_expiry).strftime('%Y-%m-%d %H:%M') }} · {{ tz_name }}</bdi></p>
+        {% endif %}
+      </div>
+      <div class="rs-actions">
+        {% if available %}
+          <a class="btn btn--primary" href="{{ url_for('research.export_download',export_public_id=row.public_id) }}">{{ icons.icon('download',17) }}{{ _('Download ZIP') }}</a>
+        {% else %}
+          <span>{{ _('File expired') }}</span>
+        {% endif %}
+        <a class="btn btn--secondary" href="{{ url_for('research.export_detail',export_public_id=row.public_id) }}">{{ _('Details') }}</a>
+      </div>
+    </article>
+  {% endfor %}
+</div>
+{{ pager(pagination,'Exports') }}
+{% else %}
+  {{ rs.empty('No exports yet','Create an export above when real Study data is available.','file') }}
+{% endif %}
 </section>
 {% endblock %}

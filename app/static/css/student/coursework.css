@@ -1,0 +1,287 @@
+/* Work queue. Keep one tab stop per activity, including the small Home version. */
+.figma-student .student-activity-sheet { border:0; padding:0; box-shadow:none; background:none; }
+.figma-student .student-activities .learn-activity-list { gap:14px; }
+.figma-student .student-activities .learn-activity-card {
+  grid-template-columns:54px minmax(0,1fr) auto;
+  padding:clamp(18px,2vw,26px); gap:20px;
+  background:var(--study-paper); border:1px solid var(--study-line); border-radius:20px;
+  box-shadow:var(--study-shadow); transform:none; transition:border-color .16s;
+}
+.figma-student .student-activities .learn-activity-card:is(:hover,:focus-within) { border-color:var(--ui-link); }
+.figma-student .student-activities .learn-activity-symbol {
+  width:54px; height:54px; border-radius:17px; background:var(--study-tint); color:var(--ui-link);
+}
+.figma-student .learn-activity-card[data-kind=speaking] .learn-activity-symbol { background:#dcf6ef; color:#04725f; }
+.figma-student .learn-activity-card[data-kind=assignment] .learn-activity-symbol { background:#fff0ce; color:#985811; }
+.figma-student .learn-activity-card[data-kind=listening] .learn-activity-symbol { background:#eee8ff; color:#6147ac; }
+.figma-student .student-activities .learn-activity-copy h3 {
+  font:620 clamp(17px,1.5vw,21px)/1.45 var(--st-display); color:var(--ui-ink);
+}
+.figma-student .activity-context { margin:3px 0 8px; color:var(--ui-muted); font-size:13px; overflow-wrap:anywhere; }
+.figma-student .student-activities :is(.learn-activity-meta,.learn-activity-state) {
+  display:inline-flex; margin:4px 0 0; margin-inline-end:10px; font-size:13px; line-height:1.65; vertical-align:middle;
+}
+.figma-student .student-activities .learn-activity-state { font-weight:600; }
+.figma-student .learn-activity-meta > span { color:var(--ui-link); font-weight:600; }
+.figma-student .student-activities .learn-activity-meta { column-gap:12px; }
+.figma-student .student-activities .learn-activity-meta time { column-gap:8px; }
+.figma-student .learn-activity-meta time bdi { font-variant-numeric:tabular-nums; }
+.figma-student .activity-deadline { color:var(--ui-text); }
+.figma-student .learn-activity-card[data-state=submitted] .learn-activity-progress { color:var(--ui-success); }
+.figma-student .student-activities .learn-activity-action { font-size:14px; padding-inline:16px; }
+.figma-student .student-activities .learn-activity-action span { display:inline; }
+.figma-student .student-activities .learn-activity-action:hover { background:var(--color-brand-blue); color:white; }
+@media (max-width:670px) {
+  .figma-student.activity-workspace .st-header .workspace-header-title {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+    white-space:normal; overflow-wrap:anywhere; font-size:15px; line-height:1.35;
+  }
+  .figma-student .student-activities .learn-activity-card {
+    grid-template-columns:40px minmax(0,1fr); align-items:start; gap:14px 12px; padding:16px;
+  }
+  .figma-student .student-activities .learn-activity-symbol { width:40px; height:42px; border-radius:13px; }
+  .figma-student .student-activities .learn-activity-action { grid-column:1/-1; width:100%; }
+  .figma-student .student-activities .learn-activity-meta { font-size:12px; gap:5px; }
+  .figma-student .student-activities .learn-activity-meta,
+  .figma-student .student-activities .learn-activity-state { display:flex; margin-inline-end:0; }
+  .figma-student .student-activities .learn-activity-meta { align-items:start; flex-direction:column; }
+  .figma-student .student-activities .learn-activity-meta time { column-gap:5px; }
+  .figma-student .student-activities .learn-activity-action.btn {
+    background:var(--study-tint); border:0; color:var(--ui-link); min-height:46px;
+  }
+  .figma-student .student-activities .learn-activity-action.btn--primary {
+    background:var(--color-brand-blue); color:white;
+  }
+}
+
+/* Writing, listening, speaking and assessment share a paper and a reading measure. */
+.figma-student .activity-surface {
+  --st-panel-pad:clamp(17px,2.2vw,32px);
+  max-width:1200px; margin-inline:auto; color:var(--ui-text);
+}
+.figma-student .activity-surface :is(.st-activity-instructions,.st-activity-response,.activity-question-paper,.st-listening-resources,.st-activity-picker,.st-quiz-overview,.st-quiz-launch,.quiz-question-index,.speaking-recorder,.st-facts) {
+  padding:var(--st-panel-pad); border-radius:19px; border:1px solid var(--study-line);
+  background:var(--study-paper); box-shadow:var(--study-shadow); min-width:0;
+}
+.figma-student .activity-surface :is(h2,h3) { font-family:var(--st-display); line-height:1.45; color:var(--ui-ink); }
+.figma-student .activity-surface :is(.st-activity-instructions,.activity-question-prompt,.st-activity-answer) {
+  font-size:16px; line-height:1.8; overflow-wrap:anywhere;
+}
+.figma-student .activity-surface :is(.st-activity-instructions p,.activity-question-prompt) { max-width:72ch; }
+.figma-student .activity-surface :is(textarea,select:not([data-media-speed]),input:not([type=hidden],[type=radio],[type=checkbox],[type=range],[type=submit],[type=button],[type=reset])) {
+  border-radius:12px; min-height:46px; font-size:16px; background:var(--study-canvas); color:var(--ui-text);
+}
+.figma-student .activity-surface textarea { line-height:1.8; padding:16px; }
+.figma-student .activity-surface :is(.st-activity-instructions,.st-activity-response) > .st-panel {
+  padding:0; border:0; box-shadow:none; background:none;
+}
+.figma-student .activity-surface .course-media .cm-controls input[type=range] {
+  background:transparent; border:0; box-shadow:none; padding:0;
+}
+.figma-student .activity-speaking-studio .activity-audio-player ~ .ds-row { margin-block-start:12px; }
+.figma-student .activity-surface .st-activity-columns { margin-top:0; }
+.figma-student .activity-surface .st-activity-columns .st-panel {
+  background:var(--study-canvas); border:0; box-shadow:none; font-size:16px; line-height:1.75; padding:18px;
+}
+.figma-student .activity-surface #teacher-feedback > .st-panel {
+  background:var(--study-mint); border:0; border-inline-start:4px solid #22af98; border-radius:12px;
+  font-size:16px; line-height:1.75; padding:18px; color:var(--ui-ink);
+}
+.figma-student .feedback-author { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:13px; color:var(--ui-muted); margin-block:0 12px; }
+.figma-student .feedback-context { color:var(--ui-muted); font-size:13px; line-height:1.7; margin:10px 0; }
+@container workspace (max-width:970px) {
+  .figma-student .activity-surface .st-activity-columns { grid-template-columns:minmax(0,1fr); }
+}
+.figma-student .activity-surface .assignment-upload {
+  padding:16px; border-radius:15px; background:var(--study-canvas); border:1px dashed var(--ui-line);
+}
+.figma-student .assignment-upload .field__label { font-weight:600; font-size:15px; }
+.figma-student .assignment-upload #assignment-file-policy p { margin:10px 0 0; line-height:1.65; font-size:13px; }
+.figma-student .assignment-file-limits {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(150px,40%)),1fr));
+  gap:6px 20px; margin:10px 0; color:var(--ui-text); font-size:13px;
+}
+.figma-student .assignment-file-limits > div {
+  display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap;
+  gap:4px; padding-block:4px; border-bottom:1px solid var(--study-line);
+}
+.figma-student .assignment-file-limits dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.figma-student .activity-surface .assignment-file-limits dt { font-size:13px; text-transform:none; letter-spacing:normal; }
+.figma-student .activity-surface input[type=submit].btn { min-height:46px; font-size:15px; max-width:100%; }
+.figma-student .assignment-upload #assignment-file-error:empty { display:none; }
+.figma-student .assignment-upload #assignment-file-error .field__error {
+  display:block; margin-block:8px 0; font-size:14px; line-height:1.5;
+}
+.figma-student .activity-about-button { gap:6px; }
+.figma-student .assignment-file-receipt { display:grid; justify-items:start; gap:12px; }
+.figma-student .assignment-file-receipt > * { max-width:100%; min-width:0; overflow-wrap:anywhere; }
+.figma-student .assignment-file-name { margin:0; line-height:1.55; font-weight:600; }
+.figma-student .assignment-file-receipt .btn { white-space:normal; min-height:46px; }
+.figma-student .activity-surface .workspace-file-control { scroll-margin-block:105px; }
+@media(max-width:520px) {
+  .figma-student .activity-surface .assignment-upload { padding:12px; }
+  .figma-student .activity-surface .workspace-file-control[data-file-enhanced=true] {
+    display:grid; grid-template-columns:minmax(0,1fr); padding:10px; gap:6px;
+  }
+  .figma-student .activity-surface .workspace-file-button { justify-content:center; min-height:44px; }
+  .figma-student .activity-surface .workspace-file-name { font-size:13px; line-height:1.55; }
+  .figma-student .assignment-file-receipt .btn { width:100%; }
+}
+.figma-student .activity-surface .st-activity-answer textarea[data-draft-answer] { min-height:165px; height:clamp(170px,27dvh,270px); }
+.figma-student .activity-surface .st-activity-response:has(> [data-draft-archive]:first-child) {
+  background:none; padding:0; border:0; box-shadow:none;
+}
+.figma-student .activity-surface .speaking-recorder {
+  padding:14px; margin-block:14px; background:var(--study-canvas); box-shadow:none;
+}
+.figma-student .activity-surface .speaking-recorder:not([data-recorder-state=recording]) .speaking-mic-toggle {
+  width:76px; height:76px; color:var(--ui-link); background:var(--study-tint);
+}
+.figma-student .speaking-recorder .speaking-mic-icon svg { width:32px; height:32px; }
+.figma-student .speaking-recorder:is([data-recorder-state=ready],[data-recorder-state=error]):has([data-recorder-error]:not([hidden])) .speaking-recorder-controls {
+  grid-template-columns:auto minmax(0,1fr); align-items:center; justify-items:start; padding:0;
+}
+.figma-student .speaking-recorder:is([data-recorder-state=ready],[data-recorder-state=error]):has([data-recorder-error]:not([hidden])) .speaking-mic-toggle {
+  width:50px; height:50px;
+}
+.figma-student .speaking-recorder [data-recorder-error] { font-size:14px; line-height:1.6; text-align:start; }
+.figma-student .activity-surface [data-speaking-fallback] { margin-block-end:12px; }
+.figma-student .activity-surface [data-speaking-fallback] .field__label { font-weight:600; font-size:15px; }
+.figma-student .speaking-recorder .speaking-start-label { font-size:15px; color:var(--ui-link); font-weight:600; }
+.figma-student .speaking-recorder:not([data-recorder-state=ready],[data-recorder-state=error]) .speaking-start-label { display:none; }
+.figma-student .speaking-recorder .speaking-recorder-status:empty { display:none; }
+.figma-student .activity-surface .st-activity-answer .ds-row { gap:10px; flex-wrap:wrap; }
+.figma-student .activity-surface .speaking-recorder-controls { gap:8px; padding-block:6px 0; }
+.figma-student .speaking-recorder:is([data-recorder-state=requesting],[data-recorder-state=uploading]) .speaking-wave-space { display:none; }
+.figma-student .speaking-recorder:is([data-recorder-state=requesting],[data-recorder-state=uploading]) .speaking-recorder-status {
+  position:static; width:auto; height:auto; margin:0; clip-path:none; white-space:normal; text-align:center;
+}
+.figma-student .activity-surface .speaking-recorder-status { line-height:1.7; font-size:14px; }
+.figma-student .activity-surface .activity-choice-grid { gap:12px; }
+.figma-student .activity-surface :is(.quiz-question-index,.activity-question-paper) { backdrop-filter:none; }
+.figma-student .activity-surface .activity-question-prompt {
+  font:600 clamp(19px,2.1vw,25px)/1.55 var(--st-display); margin-block:16px 22px;
+  color:var(--ui-ink); padding-inline-end:0;
+}
+.figma-student .activity-surface .quiz-answer-hint { margin:0; font-size:14px; line-height:1.65; padding-inline-end:44px; }
+.figma-student .activity-surface .quiz-question-toolbar { flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+.figma-student .activity-surface > .quiz-question-toolbar { margin:0 0 4px; }
+.figma-student .activity-surface > .quiz-question-toolbar .ds-section__desc {
+  margin:0; font-weight:650; font-size:16px; color:var(--ui-ink);
+}
+.figma-student .activity-surface > .quiz-question-toolbar + p { margin:0 0 16px; font-size:13px; }
+.figma-student.activity-phase-question .activity-workspace-page [data-quiz-timer] {
+  background:var(--study-tint); color:var(--ui-link); font-size:14px;
+  padding:8px 12px; font-variant-numeric:tabular-nums; border-radius:12px; line-height:1.5;
+}
+.figma-student .activity-surface .quiz-question-card .quiz-answer-hint { padding-inline-end:54px; min-height:34px; }
+.figma-student.activity-phase-question .activity-workspace-page .quiz-timer--expired {
+  color:var(--ui-danger); background:var(--study-paper); outline:1px solid currentColor;
+}
+.figma-student .listening-question-surface .quiz-answer-hint { padding-inline-end:0; }
+.figma-student .quiz-question-toolbar .btn:only-child[data-research-id=quiz_next] { margin-inline-start:auto; }
+.figma-student .activity-surface .quiz-question-sidebar,
+.figma-student .activity-surface .activity-question-main { min-width:0; }
+.figma-student .activity-surface .quiz-question-grid {
+  grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:10px;
+}
+.figma-student .activity-surface .quiz-question-index progress { width:100%; accent-color:var(--ui-primary); }
+.figma-student .activity-surface .quiz-question-link[data-answered=true] {
+  color:var(--ui-text); background:var(--study-mint);
+}
+.figma-student .activity-surface .quiz-question-link[data-answered=true]::after {
+  content:""; position:absolute; inset-block-end:5px; width:12px; height:3px; border-radius:6px; background:var(--ui-success);
+}
+.figma-student .activity-submit-ready:not([hidden]) {
+  display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:14px;
+  color:var(--ui-text); background:var(--study-mint); border-radius:14px;
+}
+.figma-student .activity-submit-ready p { flex:1 1 240px; margin:0; font-size:14px; line-height:1.6; }
+.figma-student .activity-submit-ready .btn { min-height:46px; white-space:normal; }
+@media (max-width:600px) {
+  .figma-student .activity-submit-ready .btn { width:100%; }
+}
+@media print { .activity-submit-ready .btn { display:none; } }
+.figma-student .activity-surface .activity-choice > span { min-width:0; overflow-wrap:anywhere; }
+.figma-student .activity-surface :is(.quiz-bookmark-button,.activity-policy-details > summary,.assignment-draft-tools button) { min-width:44px; min-height:44px; }
+.figma-student .activity-surface .activity-fact dd { font-variant-numeric:tabular-nums; }
+.figma-student .activity-surface .st-activity-summary dl { margin-bottom:0; }
+.figma-student .activity-surface .st-activity-summary > p {
+  max-width:64ch; margin:14px 0 0; color:var(--ui-text); font-size:14px; line-height:1.65;
+}
+.figma-student .activity-surface #teacher-feedback .empty-state {
+  padding:16px; text-align:start; background:var(--study-canvas); box-shadow:none;
+}
+.figma-student .activity-surface #teacher-feedback .empty-state__title {
+  margin:0; color:var(--ui-muted); font:500 15px/1.6 var(--st-body);
+}
+.figma-student .activity-surface .activity-choice {
+  border-radius:14px; min-height:56px; padding:14px 16px; font-size:16px;
+  line-height:1.6; background:var(--study-canvas); border:1px solid var(--ui-line); cursor:pointer;
+}
+.figma-student .activity-surface .activity-choice input { width:20px; height:20px; flex:none; accent-color:var(--ui-primary); }
+.figma-student .activity-surface .activity-choice:is(:hover,:focus-within) { border-color:var(--ui-link); }
+.figma-student .activity-surface .activity-choice:has(input:checked) {
+  background:var(--study-tint); border-color:var(--ui-link); box-shadow:inset 0 0 0 1px var(--ui-link);
+}
+.figma-student .activity-surface .quiz-question-link { min-height:44px; border-radius:11px; }
+.figma-student .activity-surface .quiz-question-link:is([aria-current=step],[aria-current=page]) {
+  border:2px solid var(--ui-link); font-weight:700; color:var(--ui-link);
+}
+.figma-student .activity-surface :is(.st-activity-picker-card,.activity-policy-details) { border-radius:14px; border-color:var(--study-line); }
+.figma-student .activity-workspace-page .activity-result-score {
+  background:linear-gradient(115deg,var(--study-tint),var(--study-mint)); border-radius:20px;
+  padding:clamp(18px,2.4vw,32px); border:1px solid var(--study-line); color:var(--ui-text);
+}
+.figma-student .activity-workspace-page .activity-result-score :is(h2,dd) { color:var(--ui-ink); }
+.figma-student .activity-workspace-page .activity-result-score dd strong { color:var(--ui-link); font:650 clamp(21px,3vw,34px)/1.35 var(--st-display); }
+.figma-student .activity-workspace-page .activity-fact dt { color:var(--ui-muted); font-size:13px; }
+.figma-student .activity-workspace-page .activity-fact dd { overflow-wrap:anywhere; font-size:15px; }
+.figma-student .assessment-overview .atlas-activity-main { display:grid; gap:16px; }
+.figma-student .assessment-overview .atlas-activity-main > :is(.st-activity-instructions,.st-activity-picker,.st-quiz-launch,.st-listening-resources,.activity-policy-details) {
+  margin:0;
+}
+.figma-student .assessment-facts {
+  padding:16px 20px; background:linear-gradient(115deg,var(--study-tint),var(--study-mint));
+  border-radius:18px; border:1px solid var(--study-line);
+}
+.figma-student .assessment-facts dl {
+  margin:12px 0 0; display:grid; grid-template-columns:minmax(0,.72fr) minmax(0,1.4fr) minmax(0,1fr); gap:14px;
+}
+.figma-student .assessment-facts dt { color:var(--ui-muted); font-size:13px; line-height:1.5; }
+.figma-student .assessment-facts .badge,
+.figma-student .assessment-score .badge { font-size:13px; padding:5px 10px; }
+.figma-student .assessment-facts dd { margin:4px 0 0; color:var(--ui-ink); font-size:15px; font-weight:600; }
+.figma-student .assessment-overview .st-quiz-launch {
+  border:0; padding:0; background:none; box-shadow:none; display:block;
+}
+.figma-student .assessment-overview .st-quiz-launch .btn { min-height:48px; font-size:15px; }
+.figma-student .assessment-overview .activity-policy-details summary {
+  padding:11px 0; color:var(--ui-link); font-size:14px; font-weight:600; cursor:pointer;
+}
+.figma-student .activity-surface .st-listening-resources section > .st-panel {
+  padding:0; border:0; box-shadow:none; background:none; font-size:16px; line-height:1.75;
+}
+.figma-student .activity-surface .st-listening-resources .listening-player > h2 { display:none; }
+.figma-student .activity-surface .st-listening-resources { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); }
+.figma-student .activity-workspace-page .assessment-score { margin:0 0 18px; }
+.figma-student .assessment-score header { display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; font-size:14px; }
+.figma-student .activity-workspace-page .assessment-score header h2 { margin:0; margin-inline-end:auto; }
+.figma-student .assessment-score dl { margin-top:14px; border-block-start:1px solid var(--ui-line); padding-top:14px; }
+.figma-student .assessment-score + .st-activity-picker { margin-block:0 18px; }
+.figma-student .assessment-score + .st-activity-picker .activity-library-meta {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-block:16px 0;
+}
+.figma-student .st-activity-picker .badge { font-size:13px; }
+@container workspace (max-width:600px) {
+  .figma-student .assessment-facts dl { grid-template-columns:1fr; gap:8px; }
+  .figma-student .assessment-facts dl > div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .figma-student .assessment-facts dd { margin:0; text-align:end; font-size:14px; }
+  .figma-student .assessment-overview .st-quiz-launch .btn { width:100%; }
+  .figma-student .assessment-score header h2 { flex-basis:100%; }
+  .figma-student .assessment-score dl { gap:12px; }
+  .figma-student .activity-question-main nav.workspace-pager > .btn { min-height:48px; min-width:36%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .figma-student .student-activities .learn-activity-card { transition:none; }
+}

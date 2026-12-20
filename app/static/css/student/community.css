@@ -1,0 +1,195 @@
+/* Student communication, search and personal settings. Keep the inbox scroll containers intact. */
+.figma-student .st-content :is(.announcement-index,.announcement-reader,.discussion-sidebar,.discussion-reading,.notif-inbox,.account-section,.appearance-settings,.project-welcome,.post-session-survey,.activity-research-feedback) {
+  border:1px solid var(--study-line); border-radius:20px; background:var(--study-paper);
+  box-shadow:var(--study-shadow); backdrop-filter:none; min-width:0;
+}
+.figma-student .st-content :is(.announcement-index-row,.discussion-topic-card,.discussion-reply,.notif-item,.messenger-chat__header,.messenger-composer,.messenger-conversation) {
+  border-color:var(--study-line); box-shadow:none;
+}
+.figma-student .st-content :is(.announcement-index-head,.discussion-list-heading,.notif-date) { background:var(--study-canvas); color:var(--ui-muted); }
+.figma-student .st-content :is(.announcement-index-title,.discussion-topic-card h3,.notif-item__title,.search-result__title) {
+  font:620 16px/1.55 var(--st-display); color:var(--ui-ink); overflow-wrap:anywhere;
+}
+.figma-student .st-content :is(.announcement-reader-body,.discussion-prompt,.discussion-reply-content,.project-welcome p,.post-session-survey p) {
+  max-width:72ch; font-size:16px; line-height:1.85; overflow-wrap:anywhere;
+}
+.figma-student .st-content :is(.announcement-reader,.discussion-reading,.account-section,.project-welcome,.post-session-survey) {
+  padding:clamp(18px,2.5vw,36px);
+}
+.figma-student .st-content :is(.announcement-index-symbol,.st-search-result-icon,.notif-item__icon) {
+  border-radius:14px; background:var(--study-tint); color:var(--ui-link);
+}
+.figma-student .st-content :is(.discussion-group-tab,.notif-filter) { border-radius:12px; min-height:44px; }
+.figma-student .st-content .notif-filter[aria-current=page] { background:var(--color-brand-blue); color:white; }
+.figma-student .st-content .discussion-group-tab[aria-current=page] {
+  background:var(--study-tint); border:1px solid var(--ui-link); box-shadow:none;
+}
+.figma-student .discussion-group-tab[aria-current=page] .discussion-group-copy strong { color:var(--ui-ink); }
+.figma-student .discussion-group-tab[aria-current=page] .discussion-group-copy small { color:var(--ui-text); }
+.figma-student .discussion-group-tab[aria-current=page] .discussion-group-icon { background:var(--study-paper); color:var(--ui-link); }
+.figma-student .discussion-workspace .discussion-group-count { margin-block-end:10px; font-size:13px; }
+.figma-student .discussion-workspace .discussion-group-copy strong { font-size:15px; }
+.figma-student .discussion-workspace .discussion-group-copy small { font-size:13px; line-height:1.6; }
+.figma-student .discussion-workspace .discussion-topic-card { border-radius:15px; padding:18px; }
+.figma-student .discussion-workspace :is(.discussion-preview,.discussion-reply-content) { line-height:1.75; }
+.figma-student .discussion-workspace .discussion-list-heading { padding:14px 16px; margin-bottom:0; }
+.figma-student .discussion-workspace .discussion-topic-list { padding:10px; }
+.figma-student .discussion-workspace .discussion-reader-top { gap:12px; flex-wrap:wrap; }
+.figma-student .discussion-workspace .discussion-reading :is(.discussion-prompt,.discussion-reply-content,.discussion-reply-content p) {
+  line-height:1.85; font-size:16px; overflow-wrap:anywhere;
+}
+.figma-student .discussion-workspace .discussion-reading .discussion-replies-heading h2 { font-size:18px; }
+.figma-student .discussion-workspace .discussion-compose textarea { font-size:16px; min-height:124px; }
+.figma-student .announcement-reader-dialog::backdrop { backdrop-filter:none; background:#0b193966; }
+.figma-student .notif-inbox .notif-item__actions .btn { font-size:13px; }
+.figma-student .notif-inbox .notif-item__actions { row-gap:2px; }
+.figma-student .notif-inbox .notif-date { font-size:13px; }
+@media (max-width:600px) {
+  .figma-student .notif-inbox .notif-item__actions { display:flex; flex-flow:row wrap; gap:4px; }
+  .figma-student .notif-inbox .notif-item__actions .btn { padding-inline:4px; }
+  .figma-student .discussion-workspace .discussion-reading .discussion-topic-header h1 { font-size:22px; }
+}
+.figma-student .discussion-workspace .discussion-back { min-height:44px; }
+.figma-student .st-content :is(.discussion-topic-card.is-current,.announcement-index-row:hover,.st-search-result:hover) { background:var(--study-tint); }
+.figma-student .discussion-sidebar:has(.study-blank) { width:100%; max-width:none; }
+.figma-student .discussion-sidebar:has(.study-blank) .discussion-topic-list { display:block; }
+.figma-student .discussion-compose textarea { font-size:16px; line-height:1.7; min-height:128px; border-radius:15px; }
+.figma-student .st-content .notif-empty {
+  min-height:clamp(240px,36vh,360px); display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:10px; padding:30px 20px; text-align:center;
+}
+.figma-student .st-content .notif-empty :is(h2,p) { margin:0; text-wrap:balance; }
+.figma-student .st-content .notif-empty-icon { background:var(--study-mint); color:var(--ui-link); border-radius:18px; width:64px; height:64px; }
+.figma-student .st-content .notif-empty-icon svg { max-width:32px; max-height:32px; }
+.figma-student .st-content .notif-kind-filter { min-width:0; max-width:100%; }
+.figma-student .st-content .notif-item { padding-block:18px; }
+.figma-student .st-content .notif-item__message { font-size:14px; line-height:1.75; }
+.figma-student .st-content :is(.notif-open,.notif-item__actions button) { min-height:44px; }
+
+.figma-student.yc-messages .messenger { border-color:var(--study-line); background:var(--study-paper); box-shadow:var(--study-shadow); }
+.figma-student.yc-messages :is(.messenger-sidebar,.messenger-chat__header,.messenger-composer) {
+  background:var(--study-paper); border-color:var(--study-line);
+}
+.figma-student.yc-messages .messenger-welcome {
+  background:linear-gradient(155deg,var(--study-tint),var(--study-canvas) 60%,var(--study-mint));
+  text-align:center;
+}
+.figma-student.yc-messages .messenger-welcome__art {
+  background:transparent url('../../images/student-mail.svg') center/contain no-repeat;
+  width:min(210px,70%); height:clamp(84px,19vh,146px); border:0; border-radius:0; box-shadow:none;
+}
+.figma-student.yc-messages .messenger-welcome__art svg { display:none; }
+.figma-student.yc-messages .messenger-list-empty { gap:10px; text-wrap:balance; }
+.figma-student.yc-messages .messenger-list-empty :is(.messenger-text-link,a),
+.figma-student.yc-messages .messenger-all-contacts { min-height:44px; padding-inline:14px; }
+.figma-student.yc-messages .messenger-list-empty strong { line-height:1.45; }
+.figma-student.yc-messages .st-header { background:var(--study-canvas); }
+.figma-student.yc-messages .messenger-chat__person { min-width:0; }
+.figma-student.yc-messages .messenger-thread-search input { flex:1 1 240px; }
+.figma-student.yc-messages .messenger-thread-search [role=status]:empty { display:none; }
+@media (max-width:540px) {
+  .figma-student.yc-messages .messenger-thread-search {
+    padding:8px 12px;
+    gap:4px;
+  }
+  .figma-student.yc-messages .messenger-thread-search input { flex-basis:100%; }
+}
+.figma-student.yc-messages .messenger-greeting p { text-wrap:balance; }
+@media (min-width:761px) {
+  .figma-student.yc-messages .messenger { grid-template-columns:clamp(314px,34%,370px) minmax(0,1fr); }
+  .figma-student.yc-messages .messenger .messenger-search input::placeholder { font-size:14px; }
+  .figma-student.yc-messages .messenger--inbox .messenger-empty-icon { display:none; }
+}
+@media (max-width:760px) {
+  .figma-student.yc-messages .messenger--inbox .messenger-empty-icon {
+    width:min(152px,80%); height:98px; background:transparent url('../../images/student-mail.svg') center/contain no-repeat;
+    border:0; box-shadow:none;
+  }
+  .figma-student.yc-messages .messenger-empty-icon svg { display:none; }
+}
+.figma-student.yc-messages .messenger-welcome h2 { color:var(--ui-ink); font:630 clamp(22px,2vw,28px)/1.4 var(--st-display); }
+.figma-student.yc-messages .messenger-welcome p { color:var(--ui-text); font-size:15px; line-height:1.65; }
+html[dir=rtl] .figma-student.yc-messages .messenger-input:placeholder-shown { direction:rtl; text-align:right; }
+.figma-student.yc-messages :is(.messenger-input,.messenger-search input) { font-size:16px; line-height:1.5; }
+.figma-student.yc-messages :is(.messenger-icon-button,.messenger-send,.messenger-primary) { min-width:44px; min-height:44px; border-radius:13px; }
+.figma-student.yc-messages :is(.messenger-primary,.messenger-send):not(:disabled) { background:var(--color-brand-blue); color:white; }
+.figma-student.yc-messages .messenger-conversation { border-radius:14px; }
+.figma-student.yc-messages .messenger-conversation[aria-current=page] { background:var(--study-tint); }
+.figma-student.yc-messages .messenger-bubble__body { line-height:1.7; font-size:15px; overflow-wrap:anywhere; }
+
+.figma-student .st-content :is(.account-profile,.project-welcome,.post-session-survey,.st-search-form,.workspace-preferences) h2 { font-family:var(--st-display); }
+.figma-student .st-content :is(.account-section,.appearance-settings,.st-search-form,.notif-kind-filter,.discussion-workspace) :is(input:not([type=radio],[type=checkbox],[type=range],[type=file]),select) {
+  border-radius:12px; min-height:46px; font-size:16px;
+}
+.figma-student .st-content .st-search-result { padding:clamp(16px,2vw,24px); }
+.figma-student .st-content .st-search-form {
+  background:var(--study-paper); border:1px solid var(--study-line); box-shadow:var(--study-shadow);
+  color:var(--ui-ink); padding:clamp(14px,2vw,24px); margin-block:0 22px;
+}
+.figma-student .st-search-form .learning-search-label {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
+  gap:4px 12px; margin-bottom:8px;
+}
+.figma-student .learning-search-label label { margin:0; }
+.figma-student .st-search-form .st-search-query {
+  padding:4px 12px; gap:10px; border:1px solid var(--ui-line); background:var(--study-canvas);
+  color:var(--ui-link); margin-bottom:16px; flex-wrap:nowrap;
+}
+.figma-student .st-search-form .st-search-query:focus-within { outline:2px solid var(--ui-focus); outline-offset:2px; }
+.figma-student .st-search-form .search-match-hint { display:inline; margin:0; font-size:13px; color:var(--ui-muted); }
+.figma-student .st-search-form .st-search-query input { flex:1; min-width:0; color:var(--ui-ink); }
+.figma-student .st-content .st-search-form .field__label { font-size:14px; font-weight:600; color:var(--ui-ink); }
+.figma-student .st-content .st-search-form select { color:var(--ui-ink); background-color:var(--study-paper); }
+.figma-student .learning-search-actions {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:0 12px;
+  margin-block:-12px 12px; color:var(--ui-muted); font-size:13px;
+}
+.figma-student .learning-search-actions span { margin-inline-end:auto; }
+.figma-student .learning-search-actions a {
+  display:inline-flex; align-items:center; min-height:44px; color:var(--ui-link); font-weight:600;
+}
+.figma-student .st-search-form .search-form__filters { gap:10px 14px; }
+@container workspace (max-width:540px) {
+  .figma-student .st-search-form .search-form__filters { grid-template-columns:1fr; }
+  .figma-student .st-search-form .search-form__filters .field { display:grid; grid-template-columns:30% minmax(0,1fr); align-items:center; gap:8px; margin:0; }
+  .figma-student .search-form__filters .field .field__label { margin:0; line-height:1.5; }
+  .figma-student .st-search-form .st-search-query { flex-wrap:wrap; }
+  .figma-student .st-search-form .st-search-query .btn { width:100%; }
+}
+.figma-student .st-content .project-welcome { max-width:820px; margin-inline:auto; }
+.figma-student .st-content .project-welcome h1 { text-wrap:balance; font-size:clamp(21px,2.4vw,30px); line-height:1.55; }
+.figma-student .project-welcome p { line-height:1.95; }
+.figma-student .activity-research-feedback .activity-research-choice { font-size:16px; }
+.figma-student .activity-research-feedback legend { text-wrap:balance; }
+.figma-student .activity-research-feedback legend bdi { overflow-wrap:anywhere; }
+.figma-student .account-photo-form { position:relative; min-width:0; }
+.figma-student .account-photo-form .account-photo-actions {
+  min-height:0; margin-block:0;
+}
+.figma-student .account-photo-actions .btn { margin-block-start:16px; }
+.figma-student .st-content .account-photo-section:has(.account-avatar-menu[open]) {
+  position:relative; z-index:2; overflow:visible;
+}
+@media (max-width:960px) {
+  .figma-student .st-content .account-photo-section .account-profile {
+    flex-direction:row; justify-content:start; margin:0; gap:18px; text-align:start;
+  }
+  .figma-student .account-photo-section .account-avatar-menu { flex:none; }
+  .figma-student .st-content .account-photo-section .account-profile .figma-avatar {
+    width:clamp(88px,25vw,116px); font-size:32px; border-width:3px;
+  }
+  .figma-student .account-photo-section .account-avatar-edit { inset-inline-end:-4px; inset-block-end:-4px; }
+  .figma-student .account-photo-section .account-photo-menu { inset-inline-start:0; transform:none; }
+}
+.figma-student .account-photo-form .account-photo-input {
+  inset-inline-start:0; min-width:0; max-width:1px; min-height:0; padding:0; border:0;
+}
+.figma-student .st-content .search-result__snippet { font-size:15px; line-height:1.7; }
+.figma-student .st-content :is(.post-survey-choice,.activity-research-choice) { min-height:48px; border-radius:12px; }
+.figma-student .st-content :is(.post-survey-choice,.activity-research-choice):has(input:checked) {
+  border-color:var(--ui-link); background:var(--study-tint); color:var(--ui-text);
+}
+@media (max-width:600px) {
+  .figma-student .st-content :is(.announcement-reader,.discussion-reading,.account-section) { padding:16px; }
+  .figma-student.yc-messages .messenger-chat__header { gap:6px; }
+}

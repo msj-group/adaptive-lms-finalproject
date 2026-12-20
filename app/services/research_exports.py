@@ -38,7 +38,8 @@ def _safe(value):
 def _csv(header, rows):
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(header)
+    if header is not None:
+        writer.writerow(header)
     for row in rows:
         writer.writerow(["" if v is None else _safe(v) for v in row])
     return buffer.getvalue().encode("utf-8")
@@ -157,12 +158,22 @@ def create_export(actor_id, configuration_public_id, period_from, period_to, tz_
     except ClockAhead:
         db.session.rollback()
         return CLOCK_AHEAD, None
-    except ValueError:
+    except (ValueError, OverflowError):
         db.session.rollback()
         return CONFLICT, None
     db.session.rollback()
     if len(data) > MAX_EXPORT_ARCHIVE_BYTES:
         return TOO_LARGE, None
+    try:
+        return _save_export(actor_id, configuration_id, period_from, period_to, tz_name,
+                            cutoff, data, manifest, counts, digest)
+    except IntegrityError:
+        db.session.rollback()
+        return CONFLICT, None
+
+
+def _save_export(actor_id, configuration_id, period_from, period_to, tz_name,
+                 cutoff, data, manifest, counts, digest):
     actor = _lock_researcher(actor_id)
     if actor is None: return UNAUTHORIZED, None
     from app.services.research_control_gate import lock_research_control
@@ -197,7 +208,10 @@ def create_export(actor_id, configuration_public_id, period_from, period_to, tz_
         prompts_count=counts["prompts"], manifest_digest=digest, created_by_id=actor.id)
     db.session.add(export)
     db.session.flush()
-    db.session.add_all(ResearchExportSession(export_id=export.id, session_public_id=ref) for ref in refs)
+    for start in range(0, len(refs), 500):
+        db.session.execute(ResearchExportSession.__table__.insert(), [
+            {"export_id": export.id, "session_public_id": ref} for ref in refs[start:start + 500]
+        ])
     db.session.execute(ResearchExportArchive.__table__.insert().values(export_id=export.id,
         archive_sha256=hashlib.sha256(data).hexdigest(), byte_size=len(data), content=data,
         expiry_at_ms=counts["_expiry_at_ms"]))
@@ -206,10 +220,7 @@ def create_export(actor_id, configuration_public_id, period_from, period_to, tz_
         configuration_id=configuration_id, detail_code=EXPORT_SCOPE_DETAIL_CODES[manifest["filters"]["provenance"]],
         count_value=counts["sessions"]))
     public_id = export.public_id
-    try: db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        return CONFLICT, None
+    db.session.commit()
     return CREATED, public_id
 
 def download_export(actor_id, export_public_id):
@@ -251,10 +262,10 @@ def download_export(actor_id, export_public_id):
     return SERVED, data
 
 
-def archive_available(export_id):
-    """Whether the stored archive of an export still exists."""
-    return db.session.query(ResearchExportArchive.id).filter(
-        ResearchExportArchive.export_id == export_id).first() is not None
+def archive_expiry(export_id):
+    """Read the immutable deadline without loading any archive bytes."""
+    return db.session.query(ResearchExportArchive.expiry_at_ms).filter(
+        ResearchExportArchive.export_id == export_id).scalar()
 
 
 def archive_is_expired(export, archive):

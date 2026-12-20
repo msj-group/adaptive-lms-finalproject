@@ -67,11 +67,21 @@
 .saved-moments__entry-actions { display:flex; flex-wrap:wrap; gap:7px; margin-block-start:10px; }
 .saved-moments__entry-actions .btn { min-height:44px; max-width:100%; gap:6px; }
 .saved-moments__choices { display:grid; gap:7px; }
-.saved-moments__choices button.btn { min-height:44px; width:100%; text-align:start; justify-content:flex-start; white-space:normal; overflow-wrap:anywhere; }
+.notebook-practice .saved-moments__choices button.btn {
+  min-height:46px; width:100%; text-align:start; justify-content:flex-start;
+  white-space:normal; overflow-wrap:anywhere; font-size:14px; line-height:1.5;
+}
 .saved-moments__reply:empty { display:none; }
-.saved-moments__reply { padding-inline-start:10px; border-inline-start:3px solid var(--ui-line); }
-.saved-moments__reply[data-result=fits] { border-color:var(--ui-primary); }
-.saved-moments__choices button[aria-pressed=true] { outline:2px solid var(--ui-primary); outline-offset:-2px; }
+.notebook-practice .saved-moments__reply {
+  padding:12px; border-inline-start:3px solid var(--ui-link); border-radius:8px;
+  background:var(--ui-soft); color:var(--ui-ink); line-height:1.55;
+}
+.notebook-practice .saved-moments__reply[data-result=fits] {
+  border-color:var(--ui-success); background:var(--ui-success-bg);
+}
+.notebook-practice .saved-moments__choices button.btn[aria-pressed=true] {
+  background:var(--ui-soft); border-color:var(--ui-link); box-shadow:inset 0 0 0 1px var(--ui-link);
+}
 .notebook-practice {
   display:grid; gap:16px; padding:clamp(13px, 3vw, 23px); border:1px solid var(--ui-line);
   border-radius:16px; background:color-mix(in srgb, var(--ui-primary) 5%, var(--ui-surface));
@@ -178,15 +188,21 @@
 @keyframes moment-check-enter { from { transform:scale(.58); opacity:.45; } to { transform:scale(1); opacity:1; } }
 @media(max-width:660px) {
   .sf-reader .sf-moment-save > span { display:none; }
+  .saved-moments__tools { grid-template-columns:minmax(0,1fr); }
+  .saved-moments__filters {
+    display:grid;
+    grid-template-columns:minmax(44px,.8fr) 1fr 1fr 1.65fr;
+  }
+  .saved-moments__filters button { min-width:0; padding:4px; line-height:1.35; overflow-wrap:anywhere; }
+  .saved-moments__help summary { display:grid; grid-template-columns:auto minmax(0,1fr) auto; padding-block:5px; }
 }
 @media(max-width:510px) {
-  .saved-moments__tools { grid-template-columns:minmax(0,1fr); }
   .notebook-review__main { grid-template-columns:auto minmax(0,1fr); }
   .notebook-review__main .btn { grid-column:1/-1; justify-content:center; }
-  .saved-moments__filters button { flex:1; min-width:0; }
   .saved-moments__entry { grid-template-columns:36px minmax(0,1fr); padding:12px; }
   .saved-moments__entry-icon { width:36px; height:36px; }
   .saved-moments__edit { grid-column:2; }
+  .saved-moments__entry-actions .btn { width:100%; white-space:normal; justify-content:center; }
   .notebook-practice__heading { grid-template-columns:auto minmax(0,1fr); }
   .notebook-practice__heading .btn { grid-column:2; padding-inline:0; }
   .moment-dialog { inset:auto 0 0; width:100%; max-height:calc(100dvh - 12px); margin:0; border-radius:22px 22px 0 0; padding-block-end:max(16px,env(safe-area-inset-bottom)); }

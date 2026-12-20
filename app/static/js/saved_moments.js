@@ -56,7 +56,11 @@ window.aelmsModules.register(document.currentScript, function (scope) {
   }
 
   const momentKind = entry => entry.kind === 'feedback' ? 'feedback' : entry.pin ? 'clip' : 'page';
-  const sourceText = entry => [entry.course, entry.unit, entry.pin && relativeTime(entry.seconds)].filter(Boolean).join(' · ');
+  const workbookLabel = (notebook || document.querySelector('[data-moment-dialog]'))?.dataset.workbookLabel;
+  const sourceText = entry => [
+    entry.course, entry.path?.split('/')[4] === 'workbook' && workbookLabel,
+    entry.unit, entry.pin && relativeTime(entry.seconds)
+  ].filter(Boolean).join(' · ');
   const momentHref = entry => entry.path + (entry.kind === 'feedback' ? '#teacher-feedback' : '#moment-' + entry.id);
   const pageTitle = (label, number) => label.replace('%(page)s', number);
   const displayTitle = (entry, label) => momentKind(entry) === 'page' ? pageTitle(label, entry.page) : entry.title;

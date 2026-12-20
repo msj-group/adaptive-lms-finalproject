@@ -1,6 +1,8 @@
 {% extends 'layouts/student_atlas_base.html' %}
+{% set needs_course_media = true %}
 {% import "_figma_ui.html" as ui %}
 {% block title %}My records{% endblock %}
+{% block student_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/organiser.css', v='coast-2') }}">{% endblock %}
 {% block portal_nav %}{% include "student/_portal_nav.html" %}{% endblock %}
 {% block product_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/records.css', v='records-all-20261015') }}">{% endblock %}
 {% block portal_content %}
@@ -22,7 +24,7 @@
   {% if summary is not none %}
   <section class="record-summary st-panel" aria-label="{{ _('Submission summary') }}">
     <span class="record-summary-icon">{{ ui.icon('check', 28) }}</span>
-    <div class="record-summary-count"><strong>{{ summary.total }}</strong><span>Recorded submissions</span></div>
+    <div class="record-summary-count"><strong>{{ summary.total }}</strong><span>{{ _('Submission' if summary.total == 1 else 'Submissions') }}</span></div>
     <ul class="record-summary-breakdown" aria-label="{{ _('Submission types') }}">
       {% set count_labels = {'quizzes': ('%(count)d quiz attempt', '%(count)d quiz attempts'), 'listening': ('%(count)d listening attempt', '%(count)d listening attempts'), 'assignments': ('%(count)d assignment submission', '%(count)d assignment submissions'), 'speaking': ('%(count)d speaking submission', '%(count)d speaking submissions')} %}
       {% for key, count in summary.counts.items() %}{% if count or record_type == key %}<li>{{ _n(count_labels[key][0], count_labels[key][1], count) }}</li>{% endif %}{% endfor %}
@@ -30,10 +32,10 @@
     </ul>
   </section>
   {% endif %}
-  <div class="record-history-heading"><h2>{{ _(history_title) }}</h2><div><span class="ds-section__desc">Newest first</span><details class="record-other"><summary>Other records {{ ui.icon('chevron-down', 15) }}</summary><nav aria-label="{{ _('Other records') }}">{% for key, label in kinds.items() %}<a href="{{ url_for('student.records', course=selected_course, enrollment=selected_enrollment, type=('results' if key == 'quizzes' else key)) }}"{% if key == record_type or key == 'quizzes' and record_type == 'results' %} aria-current="page"{% endif %}>{{ _(label) }}</a>{% endfor %}</nav></details></div></div>
+  <div class="record-history-heading"><h2>{{ _(history_title if record_type == 'all' else activity_types.get(record_type, history_title)) }}</h2><div><span class="ds-section__desc">Newest first</span><details class="record-other"><summary>Other records {{ ui.icon('chevron-down', 15) }}</summary><nav aria-label="{{ _('Other records') }}">{% for key, label in kinds.items() %}<a href="{{ url_for('student.records', course=selected_course, enrollment=selected_enrollment, type=('results' if key == 'quizzes' else key)) }}"{% if key == record_type or key == 'quizzes' and record_type == 'results' %} aria-current="page"{% endif %}>{{ _(label) }}</a>{% endfor %}</nav></details></div></div>
   {% include "student/records/_timeline.html" %}
   {% if page > 1 or has_next %}<nav class="figma-pagination record-pagination" aria-label="{{ _('Record pages') }}">{% if page > 1 %}<a class="btn" href="{{ url_for('student.records', course=selected_course, enrollment=selected_enrollment, type=record_type, page=page-1) }}">Previous</a>{% endif %}<span>{{ _('Page %(page)s', page=page) }}</span>{% if has_next %}<a class="btn" href="{{ url_for('student.records', course=selected_course, enrollment=selected_enrollment, type=record_type, page=page+1) }}">Next</a>{% endif %}</nav>{% endif %}
-  {% else %}<div class="empty-state">{{ ui.icon('file', 24) }}<p>No enrollment records yet.</p></div>{% endif %}
+  {% else %}<div class="empty-state study-blank"><span class="study-sketch" aria-hidden="true">{{ ui.icon('file',34) }}</span><p>No enrollment records yet.</p></div>{% endif %}
 </div>
 {% endblock %}
 {% block body_scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/student_records.js', v='records-all-20261015') }}" defer></script>{% endblock %}

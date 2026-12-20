@@ -41,7 +41,10 @@
       {% include 'student/discussions/_topic_board.html' %}
     {% endif %}
   {% else %}
-    <div class="discussion-empty empty-state"><h2>No discussion groups</h2><p>Groups you are actively enrolled in appear here while their term, level, course and group are all active.</p></div>
+    <div class="discussion-empty empty-state study-blank">
+      <span class="study-sketch" aria-hidden="true">{{ ui.icon('users',34) }}</span>
+      <h2>No discussion groups</h2><p>Groups you are actively enrolled in appear here while their term, level, course and group are all active.</p>
+    </div>
   {% endif %}
 </div>
 {% endblock %}

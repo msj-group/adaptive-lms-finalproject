@@ -1,0 +1,94 @@
+{% import '_figma_ui.html' as ui %}
+
+{% macro styles() -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/feature_guide.css', v='1') }}">
+{%- endmacro %}
+{% macro script() -%}
+<script src="{{ url_for('static', filename='js/student_feature_guide.js', v='1') }}" defer></script>
+{%- endmacro %}
+
+{% macro trigger(topic, label) -%}
+<button type="button" class="learn-tip" data-guide-open="{{ topic }}" aria-controls="learning-guide"
+        aria-haspopup="dialog" data-research-action="help" data-research-learning hidden>
+  <span class="learn-tip-badge">{{ ui.icon('spark', 14) }} {{ _('New') }}</span>
+  <span class="learn-tip-info" hidden>{{ ui.icon('info', 19) }}</span>
+  <span class="learn-tip-label">{{ label }}</span>
+</button>
+{%- endmacro %}
+
+{% macro launcher() -%}
+<button type="button" class="learn-guide-launch" data-guide-open="all" aria-controls="learning-guide"
+        aria-haspopup="dialog" data-research-action="help" data-research-learning hidden>
+  <span class="learn-guide-fresh">{{ ui.icon('spark', 18) }} {{ _('What’s new?') }}</span>
+  <span class="learn-guide-return" hidden>{{ ui.icon('help', 17) }} {{ _('Quick guide') }}</span>
+  <span class="learn-guide-count" aria-hidden="true"></span>
+</button>
+{%- endmacro %}
+
+{% macro picture(topic) -%}
+<div class="guide-art guide-art--{{ topic }}" aria-hidden="true" dir="ltr">
+  {% if topic == 'speaking' %}
+    <span class="guide-ask" lang="en" translate="no">How was your day?</span>
+    <span class="guide-answer" lang="en" translate="no">{{ ui.icon('microphone', 17) }} It was great!</span>
+  {% elif topic == 'notebook' %}
+    <svg width="244" height="120" viewBox="0 0 244 120" fill="none">
+      <g transform="rotate(-6 122 60)">
+        <rect x="58" y="16" width="130" height="95" rx="12" fill="#143983"/>
+        <rect x="59" y="15" width="126" height="91" rx="11" fill="#b2cef8"/>
+        <rect x="59" y="10" width="126" height="91" rx="10" fill="#fff"/>
+        <path d="M79 10v91" stroke="#c9d8f3" stroke-width="2"/>
+        <path d="M54 28h11m-11 17h11m-11 17h11M54 79h11" stroke="#234590" stroke-linecap="round" stroke-width="5"/>
+        <path d="M94 32h38M94 47h48M94 83h67" stroke="#a6bce9" stroke-width="4" stroke-linecap="round"/>
+        <path d="M153 10h20v41l-10-7-10 7z" fill="#ffad38"/>
+        <path d="m94 66 5-6 5 10 5-14 5 18 5-23 5 18 5-12 5 10 5-5 5 5 5-2" stroke="#205bd3" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      </g>
+      <circle cx="182" cy="85" r="20" fill="#08736c" stroke="white" stroke-width="4"/>
+      <path d="m174 85 6 6 10-12" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    </svg>
+  {% else %}
+    <svg width="244" height="120" viewBox="0 0 244 120" fill="none">
+      <path d="M44 26q38-8 74 7 36-15 74-7v80q-41-7-74 5-33-12-74-5z" fill="#194ba8"/>
+      <path d="M50 17q31-9 68 7 36-16 68-7v80q-30-8-68 7-38-15-68-7z" fill="white"/>
+      <path d="M118 24v80" stroke="#ccdefd" stroke-width="3"/>
+      <path d="M63 33q16-3 40 4M63 73q16-3 40 4M63 83q16-3 40 4m30-50q20-7 39-4m-39 16q20-7 39-4m-39 16q20-7 39-4" stroke="#a5bfef" stroke-width="4" stroke-linecap="round"/>
+      <path d="M63 43q16-3 40 4v19q-24-7-40-4z" fill="#ffc45e"/>
+      <circle cx="178" cy="82" r="24" fill="#1649b6" stroke="white" stroke-width="4"/>
+      <path d="M178 69v17m-8-7 8 8 8-8m-18 15h20" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro dialog(account, reader=false) -%}
+<dialog class="learn-guide" id="learning-guide" data-guide-owner="{{ account }}" closedby="any"
+        aria-label="{{ _('Quick guide') }}">
+  <button type="button" class="guide-dismiss" data-guide-dismiss data-research-action="close" aria-label="{{ _('Close') }}">{{ ui.icon('close', 19) }}</button>
+  <div class="guide-pages" aria-live="polite" aria-atomic="true">
+    {% if not reader %}
+    <section data-guide-page="speaking" hidden>
+      {{ picture('speaking') }}
+      <h2 id="guide-speaking-title">{{ _('Daily conversation') }}</h2>
+      <p id="guide-speaking-copy">{{ _('Answer today’s question out loud. Tap “Practise a reply” for an example and a follow-up question. Come back tomorrow for a new one.') }}</p>
+    </section>
+    <section data-guide-page="notebook" hidden>
+      {{ picture('notebook') }}
+      <h2 id="guide-notebook-title">{{ _('My notebook') }}</h2>
+      <p id="guide-notebook-copy">{{ _('Save words and meanings to your account and review up to three words a day on any device. Saved pages, clips and teacher comments stay in this browser.') }}</p>
+    </section>
+    {% endif %}
+    <section data-guide-page="book" hidden>
+      {{ picture('book') }}
+      <h2 id="guide-book-title">{{ _('Book on this device') }}</h2>
+      <p id="guide-book-copy">{{ _('In a lesson, open “Course contents” and tap “Save book pages”. Pages load faster in this browser. You still need internet to sign in and play audio or video.') }}</p>
+    </section>
+  </div>
+  <div class="guide-actions">
+    <button type="button" class="guide-back" data-guide-back data-research-action="previous" hidden>{{ ui.icon('arrow', 18) }} {{ _('Previous') }}</button>
+    <span class="guide-position" dir="ltr" data-guide-position></span>
+    <button type="button" class="guide-next" data-guide-forward data-research-action="next">
+      <span data-guide-next>{{ _('Next') }} {{ ui.icon('arrow', 18) }}</span>
+      <span data-guide-done hidden>{{ _('Got it') }} {{ ui.icon('check', 18) }}</span>
+    </button>
+  </div>
+</dialog>
+{%- endmacro %}

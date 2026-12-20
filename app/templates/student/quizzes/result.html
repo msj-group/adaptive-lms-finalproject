@@ -2,7 +2,7 @@
 {% from "student/template/_result_panels.html" import question_results, result_summary %}
 {% set activity_kind = 'quiz' %}
 {% set activity_phase = 'result' %}
-{% block title %}Result — {{ quiz.title }}{% endblock %}
+{% block title %}{{ _('Result') }} — {{ quiz.title }}{% endblock %}
 {% block portal_nav %}
   {% include "student/_portal_nav.html" %}
 {% endblock %}
@@ -19,20 +19,15 @@
     and that stays true after the quiz closes. That is a separate function
     from the teacher review builder rather than a flag on a shared one,
     precisely so there is no argument anyone can pass the wrong way. -#}
-<div class="ds-row" style="justify-content: space-between; align-items: center; margin-bottom: var(--space-2)">
-
-  <span class="badge badge--neutral">{{ attempt.status_label }}</span>
-</div>
-<p class="ds-section__desc" style="margin-bottom: var(--space-4)">Attempt {{ attempt.attempt_number }}</p>
-
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
   <div class="alert alert--{{ category }}" style="margin-bottom: var(--space-4)">{{ message }}</div>
   {% endfor %}
 {% endwith %}
 
-{{ question_results(results, activity_kind) }}
 {{ result_summary(attempt, activity_kind) }}
+{{ question_results(results, activity_kind) }}
+
 
 </div>
 {% endblock %}

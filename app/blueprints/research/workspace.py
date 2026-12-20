@@ -22,7 +22,7 @@ from flask import abort, current_app, redirect, render_template, request, url_fo
 from flask_login import current_user
 
 from app.blueprints.research import research_bp
-from app.models import UserRole
+from app.models import UserRole, now_ms
 from app.models.enums import ResearchAuditAction
 from app.security.decorators import roles_required
 from app.services import research_workspace_queries as queries
@@ -82,26 +82,17 @@ def index():
 @research_bp.get("/dashboard")
 @roles_required(_RESEARCHER)
 def dashboard():
-    from sqlalchemy import func
-    from app.extensions import db
-    from app.models import ResearchSession
-    from app.services.research_dataset_exports import activity_answer_counts
-    from app.models.research_observations import ResearchSamplingState
+    from app.services.research_dataset_exports import activity_answer_counts, session_summary
     from app.services.staff_activity import recent_teacher_visits
 
     active = queries.active_configuration()
     collecting = bool(active and active.is_collecting and current_app.config.get("RESEARCH_COLLECTION_ENABLED")
                       and within_period(active.collection_starts_at, active.collection_ends_at, utcnow_naive()))
-    visits = db.session.query(
-        func.count(ResearchSession.id), func.coalesce(func.sum(ResearchSession.events_accepted), 0)
-    ).join(ResearchSamplingState).filter(
-        ResearchSession.configuration_id == (active.id if active else None),
-        ResearchSession.provenance == deployment_provenance(),
-        ResearchSamplingState.collection_mode == "activity_feedback",
-        ResearchSession.events_accepted > 0,
-    ).one()
+    summary = session_summary(active, now_ms())
     responses, included_answers = activity_answer_counts(active)
-    return render_template("research/dashboard.html", collecting=collecting, visits=visits,
+    return render_template("research/dashboard.html", collecting=collecting, summary=summary,
+                           active=active, tz_name=tz_name(),
+                           to_local=lambda ms: queries.ms_to_local(tz_name(), ms),
                            responses=responses, included_answers=included_answers,
                            teacher_visits=recent_teacher_visits())
 

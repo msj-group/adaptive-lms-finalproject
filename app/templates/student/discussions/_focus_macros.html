@@ -40,6 +40,14 @@
     <p class="discussion-preview" dir="auto">{{ item.preview }}</p>
     <div class="discussion-card-footer"><span class="discussion-card-author">{{ ui.avatar(item.author_name) }}<span><span dir="auto">{{ item.author_name }}</span><small>{{ _(item.author_role_label) }}</small></span></span><span class="discussion-reply-count">{{ ui.icon('message', 15) }}{{ _n('%(count)d reply', '%(count)d replies', item.reply_count) }}</span></div>
   </a>
+  {% else %}
+  {% if not topic_total_count %}
+  <div class="study-blank">
+    <span class="study-sketch" aria-hidden="true">{{ ui.icon('message',34) }}</span>
+    <h2>No topics yet</h2>
+    <p>Your teachers have not started a discussion for this group yet.</p>
+  </div>
+  {% endif %}
   {% endfor %}
 </div>
 {%- endmacro %}

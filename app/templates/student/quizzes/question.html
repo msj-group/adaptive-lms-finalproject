@@ -15,7 +15,7 @@
   </span>
 </div>
 <p class="ds-section__desc">
-  Attempt {{ attempt.attempt_number }} &middot; closes {{ attempt.deadline_local.strftime("%Y-%m-%d %H:%M") }}
+  {{ _('Attempt %(number)s', number=attempt.attempt_number) }} &middot; {{ _('Closes at') }} <bdi dir="ltr">{{ attempt.deadline_local.strftime("%Y-%m-%d %H:%M") }}</bdi>
 </p>
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}{% if message not in ('Answer saved.', _('Answer saved.')) %}<div class="alert alert--{{ category }}">{{ message }}</div>{% endif %}{% endfor %}
@@ -43,9 +43,9 @@
         <div class="activity-question-prompt" id="activity-question-prompt" dir="auto" style="white-space: pre-wrap; word-break: break-word;">{{ question.prompt }}</div>
         <div class="activity-choice-grid" role="group" aria-labelledby="activity-question-prompt">
           {% for option in question.options %}
-          <label class="activity-choice">
+          <label class="activity-choice" dir="auto">
             <input type="{{ 'checkbox' if question.is_multiple else 'radio' }}" name="option" value="{{ option.public_id }}" data-research-id="quiz_option" {% if option.selected %}checked{% endif %}>
-            <span dir="auto">{{ option.text }}</span>
+            <span>{{ option.text }}</span>
           </label>
           {% endfor %}
         </div>
@@ -72,7 +72,10 @@
       <input type="hidden" name="submit_state" value="{{ submit_token }}">
       <input type="hidden" name="from_question" value="{{ question.public_id }}">
       <p class="ds-section__desc" data-quiz-unanswered-note {% if not unanswered_count %}hidden{% endif %}>Unanswered questions are marked incorrect. Tick the box below to submit anyway.</p>
-      <p class="ds-section__desc" data-quiz-complete-note {% if unanswered_count %}hidden{% endif %}>You have answered every question. Submitting is final — you cannot change your answers afterwards.</p>
+      <div class="activity-submit-ready" data-quiz-complete-note {% if unanswered_count %}hidden{% endif %}>
+        <p>You have answered every question. Submitting is final — you cannot change your answers afterwards.</p>
+        <button type="submit" class="btn btn--primary" form="quiz-final-submit" data-research-id="quiz_submit">Submit attempt</button>
+      </div>
       <label class="quiz-unanswered-confirm" data-quiz-unanswered-confirm {% if not unanswered_count %}hidden{% endif %}>
         <input type="checkbox" name="confirm_unanswered" value="yes" data-research-id="quiz_submit_confirm" {% if not unanswered_count %}disabled{% endif %}>
         <span data-quiz-confirm-text>{{ _n('Submit with %(count)d unanswered question', 'Submit with %(count)d unanswered questions', unanswered_count) }}</span>
@@ -99,10 +102,7 @@
     </section>
   </aside>
 </div>
-<div class="activity-submit-dock" data-complete-submit {% if unanswered_count %}hidden{% endif %}>
-  <span>All questions answered</span><button type="submit" class="btn btn--primary" form="quiz-final-submit" data-research-id="quiz_submit">Submit attempt</button>
-</div>
-<script src="{{ url_for('static', filename='js/quiz_autosave.js', v='listening-flow-20261013') }}" defer></script>
+<script src="{{ url_for('static', filename='js/quiz_autosave.js', v='inline-submit-1') }}" defer></script>
 <script src="{{ url_for('static', filename='js/quiz_timer.js') }}" defer></script>
 </div>
 {% endblock %}

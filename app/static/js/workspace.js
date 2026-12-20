@@ -16,18 +16,18 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   var confirmationDialog = document.createElement("dialog");
   confirmationDialog.className = "workspace-confirmation";
   confirmationDialog.setAttribute("aria-labelledby", "workspace-confirmation-title");
-  confirmationDialog.innerHTML = '<h2 id="workspace-confirmation-title"></h2><p data-confirmation-message></p><form method="dialog"><button class="btn btn--secondary" value="cancel" autofocus></button><button class="btn btn--primary" value="continue"></button></form>';
+  confirmationDialog.setAttribute("aria-describedby", "workspace-confirmation-message");
+  confirmationDialog.innerHTML = '<h2 id="workspace-confirmation-title"></h2><p id="workspace-confirmation-message" data-confirmation-message></p><form method="dialog"><button class="btn btn--secondary" value="cancel" autofocus></button><button class="btn btn--primary" value="continue"></button></form>';
   confirmationDialog.querySelector('h2').textContent = t('Review this action');
-  confirmationDialog.querySelector('[value="cancel"]').textContent = t('Stay on this page');
-  confirmationDialog.querySelector('[value="continue"]').textContent = t('Continue');
   body.appendChild(confirmationDialog);
   var confirmationResolve = null;
   var confirmationFocus = null;
-  function confirmAction(message, actionLabel) {
+  function confirmAction(message, actionLabel, cancelLabel) {
     if (confirmationResolve) return Promise.resolve(false);
     return new Promise(function (resolve) {
       confirmationResolve = resolve; confirmationFocus = document.activeElement;
       confirmationDialog.querySelector("[data-confirmation-message]").textContent = t(message);
+      confirmationDialog.querySelector('[value="cancel"]').textContent = t(cancelLabel || 'Stay on this page');
       confirmationDialog.querySelector('[value="continue"]').textContent = actionLabel || t('Continue');
       confirmationDialog.returnValue = "cancel";
       confirmationDialog.showModal();
@@ -75,7 +75,13 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         if (dirty) dirtyForms.add(form); else dirtyForms.delete(form);
         // The autosave client owns its visible status; retain unload protection.
         status.hidden = !dirty || form.matches("[data-quiz-autosave],[data-assignment-draft]") || Boolean(form.closest("[data-communication-messages]"));
-        status.textContent = form.matches("[data-answer-form]") ? t("Unsaved answer — use Save answer or Save and next.") : t("Unsaved changes — save before leaving this page.");
+        if (!status.hidden) {
+          if ((form.matches("[data-speaking-form]") || form.querySelector(".assignment-upload")) && form.querySelector("input[type=file]")) {
+            status.textContent = t("File selected. If you leave before submitting, you will need to select it again.");
+          } else {
+            status.textContent = form.matches("[data-answer-form]") ? t("Unsaved answer — use Save answer or Save and next.") : t("Unsaved changes — save before leaving this page.");
+          }
+        }
       }
       pageScope.listen(form, "input", changed);
       pageScope.listen(form, "change", changed);
@@ -105,6 +111,22 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     var form = event.target;
     if ((form.getAttribute("method") || "get").toLowerCase() === "dialog") return;
     if (approvedForms.has(form)) { approvedForms.delete(form); return; }
+    if (form.querySelector(".assignment-upload")) {
+      var file = form.querySelector(".assignment-upload input[type=file][required]");
+      var error = form.querySelector("#assignment-file-error");
+      if (file && error && file.validity.valueMissing) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        var hint = document.createElement("span");
+        hint.className = "field__error";
+        hint.textContent = t("Choose a file to upload.");
+        error.replaceChildren(hint);
+        error.hidden = false;
+        file.setAttribute("aria-invalid", "true");
+        file.focus();
+        return;
+      }
+    }
     var attendance = Array.from(dirtyForms).find(function (form) { return form.matches("[data-attendance-draft]"); });
     if (attendance && event.target.matches("[data-finalize-attendance]")) {
       event.preventDefault(); event.stopImmediatePropagation();
@@ -128,7 +150,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       event.preventDefault(); event.stopImmediatePropagation();
       var submitter = event.submitter;
       var actionLabel = submitter && (submitter.textContent.trim() || submitter.value || submitter.getAttribute("aria-label"));
-      confirmAction(confirmation || t("Another form or recording has unsaved work. Continue without saving that work?"), actionLabel).then(function (accepted) {
+      confirmAction(confirmation || t("Another form or recording has unsaved work. Continue without saving that work?"), actionLabel, body.classList.contains("figma-student") ? "Cancel" : undefined).then(function (accepted) {
         if (!accepted) return;
         if (otherDirty || recordingPending() && !form.matches("[data-speaking-form]")) discardPending();
         approvedForms.add(form);

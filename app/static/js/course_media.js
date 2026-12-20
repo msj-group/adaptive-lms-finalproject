@@ -167,7 +167,13 @@ window.aelmsModules.register(document.currentScript, function (scope) {
         status.textContent = ''; update();
       });
       for (const event of ['pause', 'ended', 'loadedmetadata', 'durationchange', 'timeupdate', 'progress', 'volumechange', 'ratechange', 'emptied']) mediaScope.listen(media, event, () => { if (media === active) { update(); } });
-      mediaScope.listen(media, 'waiting', () => { if (media === active) status.textContent = status.dataset.loading; });
+      mediaScope.listen(media, 'waiting', () => {
+        if (media === active && !media.paused && !media.error) status.textContent = status.dataset.loading;
+      });
+      // Pausing during buffering can leave us without a subsequent playing event.
+      mediaScope.listen(media, 'pause', () => {
+        if (media === active && status.textContent === status.dataset.loading) status.textContent = '';
+      });
       mediaScope.listen(media, 'playing', () => { if (media === active) status.textContent = ''; });
       mediaScope.listen(media, 'error', () => { if (media === active && hasSource()) status.textContent = status.dataset.failed; });
       mediaScope.listen(media, 'emptied', () => {
@@ -178,7 +184,13 @@ window.aelmsModules.register(document.currentScript, function (scope) {
       captionsEnabled = !captionsEnabled;
       updateCaptionMode();
     });
-    mediaScope.listen(play, 'click', () => { if (active.paused) { active.play().catch(() => { status.textContent = status.dataset.failed; }); } else active.pause(); });
+    mediaScope.listen(play, 'click', () => {
+      const media = active;
+      if (!media.paused) { media.pause(); return; }
+      media.play().catch(error => {
+        if (media === active && error.name !== 'AbortError') status.textContent = status.dataset.failed;
+      });
+    });
     for (const button of root.querySelectorAll('[data-media-skip]')) mediaScope.listen(button, 'click', () => { if (Number.isFinite(active.duration)) active.currentTime = Math.max(0, Math.min(active.duration, active.currentTime + Number(button.dataset.mediaSkip))); });
     mediaScope.listen(seek, 'input', () => { scrubbing = true; if (Number.isFinite(active.duration)) { active.currentTime = Number(seek.value) / 1000 * active.duration; current.textContent = time(active.currentTime); } });
     mediaScope.listen(seek, 'change', () => { scrubbing = false; update(); });

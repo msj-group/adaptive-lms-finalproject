@@ -1,0 +1,24 @@
+{# The public Cambridge catalogue artwork is local. It never grants access to course content. #}
+{% macro styles() -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/empower.css', v='5') }}">
+{%- endmacro %}
+
+{% macro cover(slug, small=false, priority=false) -%}
+<img src="{{ url_for('static', filename='images/empower/' ~ slug ~ ('-small' if small else '') ~ '.jpg') }}"
+     {% if not small %}srcset="{{ url_for('static', filename='images/empower/' ~ slug ~ '-small.jpg') }} 180w, {{ url_for('static', filename='images/empower/' ~ slug ~ '.jpg') }} 458w"
+     sizes="(max-width: 430px) 92px, (max-width: 810px) 126px, 168px"{% endif %}
+     alt="" width="{{ 180 if small else 458 }}" height="{{ 255 if small else 648 }}"
+     decoding="async"{% if priority %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+{%- endmacro %}
+
+{% macro series() -%}
+<div class="emp-series" dir="ltr" aria-hidden="true">
+  {% for level in ('a1', 'a2', 'b1', 'b1-plus', 'b2', 'c1') %}
+    <span class="emp-volume">{{ cover(level, small=true, priority=loop.first) }}</span>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro single(slug, small=false, priority=false) -%}
+<span class="emp-volume" dir="ltr" aria-hidden="true">{{ cover(slug, small, priority) }}</span>
+{%- endmacro %}

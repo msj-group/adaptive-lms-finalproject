@@ -1,5 +1,27 @@
 {% import 'activities/_ui.html' as activity_ui %}
 
+{% macro assessment_facts(activity, total, used, can_start, open_attempt) %}
+<div class="assessment-facts">
+  {% set availability = ('In progress' if open_attempt else 'Available') if can_start else ('Scheduled' if activity.state == 'scheduled' else 'Not available') %}
+  <span class="badge {{ 'badge--success' if can_start else 'badge--neutral' }}">{{ _(availability) }}</span>
+  <dl>
+    <div><dt>Questions</dt><dd>{{ total }}</dd></div>
+    <div><dt>{{ _('Time limit') }}{% if activity.time_limit_minutes %} ({{ _('minutes') }}){% endif %}</dt><dd>{{ activity.time_limit_minutes or _('None') }}</dd></div>
+    <div><dt>Attempts</dt><dd><bdi dir="ltr">{{ used }} / {{ activity.attempt_limit }}</bdi></dd></div>
+  </dl>
+</div>
+{% endmacro %}
+
+{% macro assessment_schedule(activity, term_name) %}
+<div class="st-facts">
+  <dl>
+    <div class="activity-fact"><dt>Group</dt><dd dir="auto">{{ activity.group_name }} · {{ term_name }}</dd></div>
+    <div class="activity-fact"><dt>Opens</dt><dd><bdi dir="ltr">{{ activity.opens_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd></div>
+    <div class="activity-fact"><dt>Closes</dt><dd><bdi dir="ltr">{{ activity.closes_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd></div>
+  </dl>
+</div>
+{% endmacro %}
+
 {# Presentation only: callers supply their already-authorized result dictionaries. #}
 {% macro question_results(results, kind) %}
 <section class="st-panel st-activity-picker" data-activity-picker aria-labelledby="{{ kind }}-questions-title">
@@ -23,7 +45,7 @@
       </header>
       <dl class="activity-library-meta">
         <div class="activity-fact"><dt>Answered</dt><dd>{% if item.answered %}Yes{% else %}No{% endif %}</dd></div>
-        <div class="activity-fact"><dt>Result</dt><dd>{% if item.is_correct %}<span class="badge badge--success">Correct</span>{% else %}<span class="badge badge--neutral">Incorrect</span>{% endif %}</dd></div>
+        <div class="activity-fact"><dt>Result</dt><dd>{% if item.is_correct %}<span class="badge badge--success">Correct</span>{% else %}<span class="badge badge--warning">Incorrect</span>{% endif %}</dd></div>
       </dl>
     </article>
     {% endfor %}
@@ -38,16 +60,20 @@
 {% endmacro %}
 
 {% macro result_summary(attempt, kind) %}
-<section class="activity-result-score st-activity-summary" aria-labelledby="{{ kind }}-result-summary-title">
-  <h2 id="{{ kind }}-result-summary-title">Result summary</h2>
+<section class="activity-result-score st-activity-summary assessment-score" aria-labelledby="{{ kind }}-result-summary-title">
+  <header>
+    <h2 id="{{ kind }}-result-summary-title">Result summary</h2>
+    <span>{{ _('Attempt %(number)s', number=attempt.attempt_number) }}</span>
+    <span class="badge {{ 'badge--success' if attempt.submitted_local else 'badge--warning' }}">{{ _(attempt.status_label) }}</span>
+  </header>
   <dl>
     <div class="activity-fact">
       <dt>Score</dt>
       <dd><strong><bdi dir="ltr">{{ attempt.correct_count }} / {{ attempt.total_questions }}{% if attempt.percentage is not none %} ({{ attempt.percentage }}%){% endif %}</bdi></strong></dd>
     </div>
     <div class="activity-fact">
-      <dt>Submitted</dt>
-      <dd>{% if attempt.submitted_local %}<bdi dir="ltr">{{ attempt.submitted_local.strftime("%Y-%m-%d %H:%M") }}</bdi>{% else %}Not submitted — the time ran out{% endif %}</dd>
+      <dt>{{ _('Submission time') }}</dt>
+      <dd>{% if attempt.submitted_local %}<bdi dir="ltr">{{ attempt.submitted_local.strftime("%Y-%m-%d %H:%M") }}</bdi>{% else %}{{ _('Not submitted') }} — {{ _('Time expired') }}{% endif %}</dd>
     </div>
   </dl>
 </section>
@@ -57,8 +83,8 @@
 <section class="activity-result-score st-activity-summary" aria-labelledby="{{ kind }}-submission-summary-title">
   <h2 id="{{ kind }}-submission-summary-title">Submission summary</h2>
   <dl>
-    <div class="activity-fact"><dt>Status</dt><dd>Submitted</dd></div>
-    <div class="activity-fact"><dt>Submitted</dt><dd><bdi dir="ltr">{{ submission.submitted_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd></div>
+    <div class="activity-fact"><dt>Status</dt><dd>{{ _('Work submitted') }}</dd></div>
+    <div class="activity-fact"><dt>{{ _('Submission time') }}</dt><dd><bdi dir="ltr">{{ submission.submitted_local.strftime("%Y-%m-%d %H:%M") }}</bdi></dd></div>
     <div class="activity-fact"><dt>Group</dt><dd dir="auto">{{ group_name }} · {{ term_name }}</dd></div>
   </dl>
   <p>{% if kind == 'speaking' %}Final recording: no edit, replacement or resubmission.{% else %}Final submission: no edit, replacement or resubmission.{% endif %}</p>

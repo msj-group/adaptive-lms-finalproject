@@ -2,7 +2,7 @@
 {% from "student/template/_result_panels.html" import question_results, result_summary %}
 {% set activity_kind = 'listening' %}
 {% set activity_phase = 'result' %}
-{% block title %}Result — {{ activity.title }}{% endblock %}
+{% block title %}{{ _('Result') }} — {{ activity.title }}{% endblock %}
 {% block portal_nav %}
   {% include "student/_portal_nav.html" %}
 {% endblock %}
@@ -22,17 +22,14 @@
     transcript policy releases the transcript, and only because the attempt
     rendered here has already been proved finalized. Under "hidden" the
     `transcript` value is None and nothing below renders. -#}
-<div class="ds-row" style="justify-content: space-between; align-items: center; margin-bottom: var(--space-2)">
-
-  <span class="badge badge--neutral">{{ attempt.status_label }}</span>
-</div>
-<p class="ds-section__desc" style="margin-bottom: var(--space-4)">Listening &middot; Attempt {{ attempt.attempt_number }}</p>
-
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
   <div class="alert alert--{{ category }}" style="margin-bottom: var(--space-4)">{{ message }}</div>
   {% endfor %}
 {% endwith %}
+
+{{ result_summary(attempt, activity_kind) }}
+{{ question_results(results, activity_kind) }}
 
 {% if transcript or vocabulary %}
 <div class="st-listening-resources">
@@ -58,8 +55,6 @@
 </div>
 {% endif %}
 
-{{ question_results(results, activity_kind) }}
-{{ result_summary(attempt, activity_kind) }}
 
 </div>
 {% endblock %}

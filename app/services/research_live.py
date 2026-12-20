@@ -44,6 +44,10 @@ ACTIONS = {
 
 
 LEARNING_ACTIONS = {
+    "word_added": "Notebook word added", "word_edited": "Notebook word edited",
+    "word_removed": "Notebook word removed", "word_reviewed": "Daily review step saved",
+    "open_feature_guide": "Open feature guide",
+    "rate_word_recall": "Rate word recall",
     "confirm_bookmark": "Confirm bookmark", "open_notebook": "Open notebook",
     "save_example": "Save example",
     "open_saved_item": "Open saved item", "start_review": "Start review",
@@ -52,6 +56,49 @@ LEARNING_ACTIONS = {
     "bookmark_teacher_feedback": "Save to notebook", "download_book_pages": "Save book pages",
     "pause_book_download": "Pause download",
 }
+
+
+def _visit_rows(configuration_id, activity_sessions, since, *, active):
+    """Pick one session per participant, even for concurrent devices or equal times."""
+    order = ResearchSession.last_seen_at_ms if active else ResearchSession.started_at_ms
+    sessions = db.session.query(
+        ResearchSession.id.label('visit_id'), ResearchSession.subject_id,
+        ResearchSession.started_at_ms.label('opened_at'),
+        ResearchSession.last_seen_at_ms.label('last_seen'),
+        ResearchSession.ended_at_ms, ResearchSession.end_reason, ResearchSession.events_accepted,
+        func.row_number().over(partition_by=ResearchSession.subject_id,
+            order_by=(order.desc(), ResearchSession.id.desc())).label('position')
+    ).filter(ResearchSession.configuration_id == configuration_id, activity_sessions,
+             ResearchSession.provenance == 'study', ResearchSession.last_seen_at_ms >= since)
+    if active:
+        sessions = sessions.filter(ResearchSession.ended_at_ms.is_(None))
+    visits = sessions.subquery()
+    result = db.session.query(ResearchSubject.id, ResearchSubject.subject_code,
+        ResearchEvaluationGroup.partition_code, visits.c.visit_id, visits.c.opened_at,
+        visits.c.last_seen, visits.c.ended_at_ms, visits.c.end_reason, visits.c.events_accepted
+    ).select_from(ResearchSubject).join(visits, visits.c.subject_id == ResearchSubject.id).outerjoin(
+        ResearchEvaluationGroup, ResearchEvaluationGroup.subject_id == ResearchSubject.id
+    ).filter(ResearchSubject.provenance == 'study', visits.c.position == 1)
+    sort_time = visits.c.last_seen if active else visits.c.opened_at
+    return result.order_by(sort_time.desc(), ResearchSubject.id)
+
+
+def _visit_times(row, moment, running, idle_ms):
+    # Measure confirmed server contact only. A later logout or timeout adds no time.
+    if row.end_reason == 'logout':
+        status = _('Signed out')
+    elif row.end_reason == 'inactivity' or (
+            row.ended_at_ms is None and moment - row.last_seen > idle_ms):
+        status = _('Inactive')
+    elif row.ended_at_ms is not None:
+        status = _('Ended')
+    elif running and row.last_seen >= moment - ACTIVE_MS:
+        status = _('Active')
+    else:
+        status = _('No recent contact')
+    return dict(opened_at_ms=row.opened_at, last_seen_ms=row.last_seen,
+                duration_ms=max(0, row.last_seen - row.opened_at), status=status,
+                has_usage=row.events_accepted > 0)
 
 
 def snapshot(moment):
@@ -66,32 +113,14 @@ def snapshot(moment):
         return result
     current_sessions = ResearchSession.id.in_(db.select(ResearchSamplingState.session_id).where(
         ResearchSamplingState.collection_mode == "activity_feedback"))
-    latest = db.session.query(ResearchSession.subject_id.label('subject_id'),
-        func.max(ResearchSession.last_seen_at_ms).label('last_seen')).filter(
-            ResearchSession.configuration_id == config.id, current_sessions,
-            ResearchSession.provenance == 'study', ResearchSession.ended_at_ms.is_(None),
-            ResearchSession.last_seen_at_ms >= moment - ACTIVE_MS).group_by(
-                ResearchSession.subject_id).subquery()
-    people = db.session.query(ResearchSubject.id, ResearchSubject.subject_code,
-        latest.c.last_seen, ResearchEvaluationGroup.partition_code).join(
-            latest, latest.c.subject_id == ResearchSubject.id).outerjoin(
-            ResearchEvaluationGroup, ResearchEvaluationGroup.subject_id == ResearchSubject.id).filter(
-                ResearchSubject.provenance == 'study')
-    result['active_count'] = people.count() if running else 0
-    rows = people.order_by(latest.c.last_seen.desc(), ResearchSubject.id).limit(STUDENT_CAP).all() if running else []
+    idle_ms = config.session_inactivity_minutes * 60_000
+    people = _visit_rows(config.id, current_sessions, moment - ACTIVE_MS, active=True)
+    result['active_count'] = people.order_by(None).count() if running else 0
+    rows = people.limit(STUDENT_CAP).all() if running else []
     result['capped'] = result['active_count'] > len(rows)
     retention_floor = moment - config.retention_days * 86400000
-    recent = db.session.query(ResearchSession.subject_id.label('subject_id'),
-        func.max(ResearchSession.started_at_ms).label('opened_at')).filter(
-            ResearchSession.configuration_id == config.id, current_sessions, ResearchSession.provenance == 'study',
-            ResearchSession.last_seen_at_ms >= retention_floor).group_by(
-                ResearchSession.subject_id).order_by(func.max(ResearchSession.started_at_ms).desc(),
-                    ResearchSession.subject_id).limit(RECENT_STUDENT_CAP).subquery()
-    recent_rows = db.session.query(ResearchSubject.id, ResearchSubject.subject_code, recent.c.opened_at,
-        ResearchEvaluationGroup.partition_code).join(
-            recent, recent.c.subject_id == ResearchSubject.id).outerjoin(ResearchEvaluationGroup,
-                ResearchEvaluationGroup.subject_id == ResearchSubject.id).filter(
-                    ResearchSubject.provenance == 'study').order_by(recent.c.opened_at.desc(), ResearchSubject.id).all()
+    recent_rows = _visit_rows(config.id, current_sessions, retention_floor,
+                              active=False).limit(RECENT_STUDENT_CAP).all()
     if not rows and not recent_rows:
         return result
     cohort = {row.id: row for row in (*rows, *recent_rows)}
@@ -114,7 +143,8 @@ def snapshot(moment):
         func.row_number().over(partition_by=ResearchSession.subject_id,
             order_by=(ResearchObservation.occurred_at_ms.desc(), ResearchObservation.id.desc())).label('position')).join(
                 ResearchSession, ResearchSession.id == ResearchObservation.session_id).filter(
-                    ResearchSession.subject_id.in_(allowed), ResearchSession.configuration_id == config.id, current_sessions,
+                    ResearchSession.id.in_([row.visit_id for row in rows if row.id in allowed]),
+                    ResearchSession.configuration_id == config.id, current_sessions,
                     ResearchSession.provenance == 'study',
                     ResearchObservation.event_type.in_(('context_enter', 'visible_interval')),
                     ResearchObservation.received_at_ms >= moment - ACTIVE_MS).subquery()
@@ -126,8 +156,8 @@ def snapshot(moment):
     for row in rows:
         review = row.id in allowed
         result['students'].append(dict(code=row.subject_code, groups=sorted(groups[row.id]),
-            last_seen_ms=row.last_seen, context=_(CONTEXTS.get(contexts.get(row.id), 'Platform')) if review else _('Active on the platform'),
-            detail_available=review))
+            context=_(CONTEXTS.get(contexts.get(row.id), 'Platform')) if review else _('Active on the platform'),
+            detail_available=review, **(_visit_times(row, moment, running, idle_ms) if review else {})))
     active_allowed = [row.id for row in rows if row.id in allowed]
     events = db.session.query(ResearchObservation.event_uid, ResearchSession.subject_id,
         ResearchObservation.context_ref, ResearchSession.public_id.label("session_ref"),
@@ -140,7 +170,7 @@ def snapshot(moment):
                 ResearchObservation.event_type.in_(('context_enter', 'action_intent', 'media_action', 'workflow_outcome'))).order_by(
                     ResearchObservation.received_at_ms.desc(), ResearchObservation.id.desc()).limit(EVENT_CAP).all() if active_allowed else []
     result['activities'] = [_display_event(event, codes) for event in events]
-    recent_allowed = [row.id for row in recent_rows if row.id in allowed]
+    recent_allowed = [row.visit_id for row in recent_rows if row.id in allowed]
     by_student = defaultdict(list)
     if recent_allowed:
         ranking = db.session.query(ResearchObservation.event_uid, ResearchSession.subject_id,
@@ -149,26 +179,23 @@ def snapshot(moment):
             ResearchObservation.detail_code, ResearchObservation.received_at_ms,
             func.row_number().over(partition_by=ResearchSession.subject_id,
                 order_by=(ResearchObservation.received_at_ms.desc(), ResearchObservation.id.desc())).label('position')).join(
-                    ResearchSession, ResearchSession.id == ResearchObservation.session_id).join(recent,
-                        (ResearchSession.subject_id == recent.c.subject_id) &
-                        (ResearchSession.started_at_ms == recent.c.opened_at)).filter(
-                        ResearchSession.subject_id.in_(recent_allowed), ResearchSession.configuration_id == config.id, current_sessions,
+                    ResearchSession, ResearchSession.id == ResearchObservation.session_id).filter(
+                        ResearchSession.id.in_(recent_allowed), ResearchSession.configuration_id == config.id, current_sessions,
                         ResearchSession.provenance == 'study',
                         ResearchObservation.event_type.in_(('context_enter', 'context_leave', 'action_intent', 'media_action', 'workflow_outcome'))).subquery()
         for event in db.session.query(ranking).filter(ranking.c.position <= 4).order_by(ranking.c.position).all():
             by_student[event.subject_id].append(_display_event(event, codes))
-        for subject_id, ended_at in db.session.query(ResearchSession.subject_id, ResearchSession.ended_at_ms).join(
-            recent, (ResearchSession.subject_id == recent.c.subject_id) &
-            (ResearchSession.started_at_ms == recent.c.opened_at)).filter(
-                ResearchSession.configuration_id == config.id, current_sessions, ResearchSession.provenance == 'study',
-                ResearchSession.subject_id.in_(recent_allowed), ResearchSession.end_reason == 'logout').all():
-            actions = by_student[subject_id]
-            actions.append(dict(action=_('Signed out'), detail='', context=_('Platform'), at_ms=ended_at))
+        for row in recent_rows:
+            if row.id not in allowed or row.end_reason != 'logout':
+                continue
+            actions = by_student[row.id]
+            actions.append(dict(action=_('Signed out'), detail='', context=_('Platform'), at_ms=row.ended_at_ms))
             actions.sort(key=lambda event: event['at_ms'], reverse=True)
             del actions[4:]
     result['recent_students'] = [dict(code=row.subject_code, groups=sorted(groups[row.id]),
-        opened_at_ms=row.opened_at, active=any(student.id == row.id for student in rows),
-        detail_available=row.id in allowed, actions=by_student[row.id]) for row in recent_rows]
+        active=running and row.ended_at_ms is None and row.last_seen >= moment - ACTIVE_MS,
+        detail_available=row.id in allowed, actions=by_student[row.id],
+        **(_visit_times(row, moment, running, idle_ms) if row.id in allowed else {})) for row in recent_rows]
     return result
 
 

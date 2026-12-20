@@ -209,6 +209,23 @@
   .course-media .cm-speed-menu summary { min-width:45px; padding-inline:3px; }
   .course-media .cm-controls select { width:47px; padding-inline:4px; }
 }
+/* Reader, activity and record players share the same touch targets. */
+.figma-student .course-media[data-media-kind=audio] .cm-controls select[data-media-speed] {
+  appearance:auto; background-image:none; gap:2px; min-height:42px; width:80px; padding-inline:3px;
+  font-size:13px; font-variant-numeric:tabular-nums;
+}
+@container (max-width:450px) {
+  .figma-student .course-media[data-media-kind=audio] .cm-transport { flex-wrap:wrap; justify-content:space-evenly; }
+  .figma-student .course-media[data-media-kind=audio] .cm-controls :is(.cm-playback,.cm-options) > button {
+    width:clamp(34px,12.5cqw,44px); height:44px; border-radius:14px;
+  }
+}
+@container (max-width:276px) {
+  .figma-student .course-media[data-media-kind=audio] .cm-transport { flex-direction:column; gap:5px; }
+  .figma-student .course-media[data-media-kind=audio] .cm-controls :is(.cm-playback,.cm-options) > button {
+    width:44px;
+  }
+}
 @container (max-width:300px) {
   .cm-controls { padding:7px; }
   .cm-playback,.cm-options { gap:2px; }

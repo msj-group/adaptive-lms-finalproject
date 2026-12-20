@@ -7,6 +7,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   if (!dialog || !dialog.showModal || !window.fetch || !window.AbortController) return;
   var t = window.aelmsUI ? window.aelmsUI.t : function (value) { return value; };
   var input = dialog.querySelector("[data-workspace-search-query]");
+  var minimum = Number(input.dataset.searchMin || 0);
   var results = dialog.querySelector("[data-workspace-search-results]");
   var form = dialog.querySelector("[data-workspace-search-form]");
   var controller, timer, previous, sequence = 0;
@@ -28,11 +29,17 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   async function load() {
     cancel();
     if (!dialog.open) return;
+    var query = input.value.trim();
+    if (Array.from(query).length < minimum) {
+      if (query) message("Enter at least two characters.");
+      else results.replaceChildren();
+      return;
+    }
     var request = new AbortController();
     controller = request;
     var revision = sequence;
     var url = new URL(dialog.dataset.searchUrl, location.origin);
-    url.searchParams.set("q", input.value.trim());
+    url.searchParams.set("q", query);
     results.setAttribute("aria-busy", "true");
     message("Searching…");
     try {

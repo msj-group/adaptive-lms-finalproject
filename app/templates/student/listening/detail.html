@@ -6,7 +6,9 @@
   {% include "student/_portal_nav.html" %}
 {% endblock %}
 {% block portal_content %}
-<div class="activity-surface atlas-activity-detail"><div class="atlas-activity-main">
+{% from "student/template/_result_panels.html" import assessment_facts, assessment_schedule %}
+<div class="activity-surface atlas-activity-detail assessment-overview">
+<div class="atlas-activity-main">
 
 {#- Phase 4 / M05. Plain presentation dicts only. The answer key is never read
     for this page, so it cannot leak from it.
@@ -20,17 +22,7 @@
     Starting is a POST with a CSRF token; the server re-proves the window, the
     attempt limit and the at-most-one-in-progress rule against locked rows, so
     hiding the button here is only a courtesy. -#}
-<div class="ds-row" style="justify-content: space-between; align-items: center; margin-bottom: var(--space-2)">
-
-  {% if activity.state == "open" %}
-  <span class="badge badge--success">{{ activity.state_label }}</span>
-  {% elif activity.state == "scheduled" %}
-  <span class="badge badge--primary">{{ activity.state_label }}</span>
-  {% else %}
-  <span class="badge badge--neutral">{{ activity.state_label }}</span>
-  {% endif %}
-</div>
-
+{{ assessment_facts(activity, question_total, attempts_used, can_start, open_attempt) }}
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
   <div class="alert alert--{{ category }}" style="margin-bottom: var(--space-4)">{{ message }}</div>
@@ -38,7 +30,7 @@
 {% endwith %}
 
 {% if activity.instructions %}
-<section style="margin-bottom: var(--space-6)">
+<section class="st-activity-instructions">
   <h2>Instructions</h2>
   <div class="st-panel">
     {# Plain text: autoescaped and laid out by CSS. Never |safe. #}
@@ -58,17 +50,6 @@
   show which questions you got right, but <strong>never which options were correct</strong>.
 </div>
 </details>
-<div class="ds-row" style="margin-bottom: var(--space-6)">
-  {% if can_start %}
-  <form method="post" action="{{ url_for('student.listening_start', group_public_id=group_public_id, listening_public_id=activity.public_id) }}" data-research-form="listening_start">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="btn btn--primary" data-research-id="listening_start">
-      {% if open_attempt %}Continue attempt{% else %}Start attempt{% endif %}
-    </button>
-  </form>
-  {% endif %}
-</div>
-
 <div class="st-listening-resources">
 <section>
   <h2>Listen and explore</h2>
@@ -85,6 +66,14 @@
 
 </div>
 
+{% if can_start %}<div class="st-quiz-launch">
+  <form method="post" action="{{ url_for('student.listening_start', group_public_id=group_public_id, listening_public_id=activity.public_id) }}" data-research-form="listening_start">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn--primary" data-research-id="listening_start">
+      {% if open_attempt %}Continue attempt{% else %}Start attempt{% endif %}
+    </button>
+  </form>
+</div>{% endif %}
 {% if transcript %}
 <section style="margin-bottom: var(--space-6)">
   <h2>Transcript</h2>
@@ -149,33 +138,8 @@
   </div>
   {% endif %}
 </section>
-
-
-</div><div class="st-facts" style="margin-bottom: var(--space-6)">
-  <dl style="display:grid; grid-template-columns: 170px 1fr; row-gap: var(--space-2); column-gap: var(--space-4); margin:0;"><div class="activity-fact"><dt>Group</dt><dd dir="auto">{{ activity.group_name }} · {{ workspace_context().term_name }}</dd></div>
-    <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Opens</dt>
-    <dd style="margin:0">{{ activity.opens_local.strftime("%Y-%m-%d %H:%M") }}</dd>
 </div>
-    <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Closes</dt>
-    <dd style="margin:0">{{ activity.closes_local.strftime("%Y-%m-%d %H:%M") }}</dd>
-</div>
-    <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Questions</dt>
-    <dd style="margin:0">{{ question_total }}</dd>
-</div>
-    <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Time limit</dt>
-    <dd style="margin:0">{% if activity.time_limit_minutes %}{{ activity.time_limit_minutes }} minutes per attempt{% else %}None{% endif %}</dd>
-</div>
-    <div class="activity-fact">
-<dt style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">Attempts</dt>
-    <dd style="margin:0">{{ attempts_used }} used of {{ activity.attempt_limit }} allowed</dd>
-</div>
-  </dl>
-</div>
-
+{{ assessment_schedule(activity, workspace_context().term_name) }}
 </div>
 {% endblock %}
 {% block body_scripts %}

@@ -1,0 +1,166 @@
+/* The lesson opens the day. Supporting work stays in the normal reading order. */
+.student-day {
+  --day-line:color-mix(in srgb,var(--ui-line) 64%,transparent);
+  --day-paper:var(--ui-surface);
+  --day-blue:#1649b6;
+  --day-sea:color-mix(in srgb,#35d4bf 14%,var(--day-paper));
+  color:var(--ui-ink);
+  overflow-wrap:anywhere;
+}
+.student-day :is(a,button) { touch-action:manipulation; scroll-margin-block:96px; }
+.student-day :is(a,button):focus-visible { outline:3px solid var(--ui-focus); outline-offset:3px; }
+.day-heading {
+  display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap;
+  gap:4px 20px; margin-block:0 18px;
+}
+.student-day .day-heading p {
+  margin:0; font:620 clamp(24px,3.3cqi,34px)/1.35 var(--st-display);
+  letter-spacing:-.025em;
+}
+.day-heading time { font-size:14px; font-weight:550; color:var(--ui-muted); }
+.day-course {
+  isolation:isolate; position:relative; overflow:hidden; display:flex; align-items:center;
+  min-height:clamp(244px,28cqi,310px); padding:clamp(24px,3.3cqi,40px);
+  border-radius:26px; color:#fff; margin-block-end:20px;
+  background:linear-gradient(110deg,#103384,var(--day-blue) 48%,#428dff);
+}
+[dir=rtl] .day-reply svg { transform:scaleX(-1); }
+[dir=rtl] .day-course { background:linear-gradient(250deg,#103384,var(--day-blue) 48%,#428dff); }
+.day-course-copy { width:54%; }
+.day-course-context { display:flex; align-items:center; gap:9px; flex-wrap:wrap; font-size:14px; font-weight:600; }
+.day-course-context span { color:#94c3ff; }
+.day-course-copy h2 {
+  margin:12px 0 6px; font-size:clamp(26px,3.75cqi,43px);
+  line-height:1.14; font-weight:650; text-wrap:balance;
+}
+.student-day .day-unit { margin:0; font-size:14px; color:#e2ecff; }
+.day-course .learn-progress { max-width:min(375px,88%); margin:17px 0 0; }
+.day-course .learn-progress-caption { display:none; }
+.day-course .learn-progress-track { height:6px; background:#ffffff45; }
+.day-course .learn-progress-fill { background:#70f2d6; }
+.day-course .learn-progress-count { margin-top:6px; color:white; font-size:13px; }
+.day-course .learn-course-actions { margin-top:20px; flex-direction:row; }
+.day-course .day-course-copy .btn {
+  min-height:46px; flex:none; max-width:100%; white-space:normal; padding:10px 18px;
+  font-size:14px; gap:8px; box-shadow:none; border-radius:13px;
+}
+.day-course-copy > .btn { margin-top:14px; }
+.day-course .btn.btn--primary { color:#0e3283; background:white; }
+.day-course .btn.btn--primary:hover { background:#ddf9ff; }
+.day-course .btn.btn--secondary { color:white; background:#09296947; border-color:#ffffff91; }
+.day-course .btn.btn--secondary:hover:not(:disabled) { background:#092969; }
+.day-course .btn.btn--secondary:disabled { opacity:.78; }
+.day-course .btn:focus-visible { outline-color:white; }
+.student-day :is(.day-speaking,.notebook-shortcut,.learn-next-class,.learn-feedback) {
+  min-width:0; padding:clamp(18px,2.25cqi,26px);
+  border-radius:20px; border:1px solid var(--day-line); background:var(--day-paper);
+}
+.student-day :is(.day-speaking,.notebook-shortcut,.learn-class-heading,.learn-feedback,.learn-section-heading) h2 {
+  display:flex; align-items:center; gap:10px; margin:0;
+  font-size:19px; font-weight:630; line-height:1.4;
+}
+.student-day .day-speaking { background:var(--day-sea); border-color:transparent; }
+.day-speaking h2 span {
+  display:grid; place-items:center; width:36px; height:36px;
+  border-radius:12px; color:white; background:#08736c;
+}
+.student-day .day-question {
+  font:600 clamp(21px,2.35cqi,26px)/1.25 'ST Outfit',sans-serif;
+  margin:16px 0 5px; text-wrap:pretty;
+}
+.student-day .day-instruction,.student-day .notebook-shortcut p { margin:4px 0; font-size:14px; line-height:1.6; color:var(--ui-text); }
+.day-reply {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px; cursor:pointer;
+  font-size:14px; font-weight:650; margin-top:12px; min-height:44px;
+  padding:8px 16px; background:#08675f; color:white; border:0; border-radius:12px;
+}
+.day-reply:hover { background:#06524c; }
+#day-example {
+  margin:auto; width:min(440px,92vw); max-height:80dvh; overflow:auto; overscroll-behavior:contain;
+  background:var(--day-paper); color:var(--ui-ink); border:1px solid var(--day-line);
+  border-radius:22px; padding:clamp(20px,4vw,32px); box-shadow:0 24px 72px #071d4d33;
+}
+#day-example::backdrop { background:#071d4d75; }
+#day-example h3 { margin:0; font:620 24px/1.35 'ST Outfit',sans-serif; }
+#day-example p { font-size:14px; color:var(--ui-muted); margin:20px 0 6px; }
+#day-example blockquote { margin:0; padding:14px; border-radius:14px; background:var(--day-sea); font-size:17px; }
+#day-example strong { display:block; font-size:17px; }
+#day-example button { margin-top:24px; width:100%; min-height:44px; font-size:14px; }
+@supports not selector(:popover-open) {
+  .day-reply, #day-example button { display:none; }
+  #day-example { width:auto; padding:14px; margin-top:12px; }
+  #day-example h3 { display:none; }
+}
+.student-day .notebook-shortcut { grid-template-columns:auto minmax(0,1fr); align-items:start; gap:8px 12px; }
+.student-day .notebook-shortcut .saved-moments__icon { background:var(--ui-warning-bg); color:var(--ui-warning); }
+.student-day .notebook-shortcut > .btn { grid-column:2; justify-self:start; }
+.student-day .learn-class-slot { padding:0; border:0; gap:5px; }
+.student-day .learn-class-detail { gap:10px; font-size:14px; }
+.student-day .learn-class-detail > div { display:flex; gap:0 12px; flex-wrap:wrap; }
+.student-day .learn-class-empty { font-size:14px; }
+.student-day .learn-feedback-open { max-width:none; white-space:nowrap; }
+.student-day .learn-feedback { container-type:inline-size; }
+@container (max-width:325px) {
+  .student-day .learn-feedback-link { grid-template-columns:auto minmax(0,1fr); }
+  .student-day .learn-feedback-open { grid-column:2; }
+}
+.student-day :is(.learn-next-class,.notebook-shortcut,.learn-section-heading) .btn {
+  color:var(--ui-link); background:var(--ui-raised); font-size:13px;
+  border-color:transparent; box-shadow:none; min-height:44px;
+}
+.student-day :is(.learn-next-class,.notebook-shortcut,.learn-section-heading) .btn:hover { background:var(--ui-soft); }
+.student-day .learn-activity-empty {
+  display:flex; align-items:center; gap:10px; background:var(--day-paper);
+  font-size:14px; border-color:var(--day-line);
+}
+.student-day .learn-activity-empty svg { color:var(--ui-success); flex:none; }
+.student-day .learn-home-activities { margin-top:22px; }
+.student-day .learn-activity-card--compact h3 { font-size:15px; }
+@container (min-width:900px) {
+  .student-day .notebook-shortcut { grid-template-columns:auto minmax(0,1fr) auto; align-items:center; }
+  .student-day .notebook-shortcut > .btn { grid-column:auto; }
+}
+@container (max-width:719px) {
+  .day-heading { margin-bottom:14px; }
+  .day-heading time { font-size:13px; }
+  .day-course { margin-bottom:16px; border-radius:21px; }
+  .day-course-copy { width:62%; }
+  .day-course .day-course-copy .btn { font-size:13px; padding:10px 13px; }
+  .day-course-copy h2 { font-size:26px; }
+  .student-day .learn-home-column { gap:14px; }
+}
+@container (max-width:575px) {
+  .student-day .day-heading:has(.day-guide-tools) {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; margin-block-end:14px;
+  }
+  .student-day .day-heading p { font-size:clamp(19px,5.6cqi,24px); }
+  .student-day .day-guide-tools { display:contents; }
+  .student-day .day-guide-tools time { grid-row:2; font-size:12px; }
+  .student-day .day-guide-tools button { grid-row:1/3; grid-column:2; padding-inline:10px; font-size:12px; }
+  .student-day .day-course { padding:18px; background:#123e9d; }
+  .day-course-copy { width:100%; }
+  .day-course-context,.day-unit { font-size:13px; }
+  .day-course .learn-progress { max-width:60%; }
+  .day-course .learn-course-actions { flex-direction:column; align-items:start; gap:8px; margin-top:14px; }
+  .day-course .day-course-copy .btn { max-width:61%; }
+  .day-course-copy:has(.learn-course-actions > :only-child) { padding-bottom:14px; }
+  .day-course .btn.btn--secondary { background:#103384; }
+  .student-day .notebook-shortcut { gap:8px; }
+  .student-day .notebook-shortcut .saved-moments__icon { height:36px; width:36px; }
+}
+@container (max-width:340px) {
+  .student-day .day-heading:has(.day-guide-tools) { grid-template-columns:1fr; }
+  .student-day .day-guide-tools { display:flex; gap:4px; }
+  .student-day .day-guide-tools time { min-width:0; }
+  .student-day .day-course { padding:16px; }
+  .day-course .day-course-copy .btn { padding-inline:10px; }
+  .day-course .btn svg { display:none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes day-example-enter { from { opacity:0; translate:0 8px; } }
+  #day-example:popover-open { animation:day-example-enter .36s ease-out; }
+}
+@media (forced-colors:active) {
+  .day-reply,.day-course { border:1px solid CanvasText; }
+  .day-course .learn-progress-fill { background:Highlight; }
+}

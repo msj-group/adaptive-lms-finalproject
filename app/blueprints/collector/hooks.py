@@ -205,6 +205,9 @@ def flush_outcomes(response):
     outcomes = request.environ.pop("research.outcomes", None)
     if not outcomes:
         return response
+    if request.endpoint == "student.words" and not session.get(SESSION_REF_KEY):
+        # The private JSON endpoint must not initiate collection.
+        return response
     try:
         user_id = authenticated_user_id()
         if user_id is None or cached_context(user_id) is None:

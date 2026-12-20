@@ -413,6 +413,14 @@ CLIENT_EVENTS = (
 )
 
 SERVER_EVENTS = (
+    EventSpec("word_added", SOURCE_SERVER, "learning", "Notebook entry added.",
+              detail=REQUIRED, details=("saved",)),
+    EventSpec("word_edited", SOURCE_SERVER, "learning", "Notebook edit saved.",
+              detail=REQUIRED, details=("saved",)),
+    EventSpec("word_removed", SOURCE_SERVER, "learning", "Notebook entry removed.",
+              detail=REQUIRED, details=("saved",)),
+    EventSpec("word_reviewed", SOURCE_SERVER, "learning", "Daily review step saved.",
+              detail=REQUIRED, details=("saved",)),
     EventSpec(
         "lesson_completion", SOURCE_SERVER, "learning",
         "Server-confirmed result of marking a lesson complete or undoing it.",

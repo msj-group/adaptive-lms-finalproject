@@ -331,7 +331,13 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
           if (!child.hidden) { count++; if (day) day.hidden = false; }
         }
       });
-      threadStatus.textContent = query ? t("%(count)s matching messages on this page", {count:count}) : t("Search the loaded page");
+      var result = "";
+      if (query) {
+        if (!count) result = t("No matches");
+        else if (count === 1) result = t("One matching message on this page");
+        else result = t("%(count)s matching messages on this page", {count:count});
+      }
+      if (threadStatus.textContent !== result) threadStatus.textContent = result;
       updateBottomButton();
     }
     searchToggle.hidden = false;

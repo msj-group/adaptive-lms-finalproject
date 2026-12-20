@@ -2,15 +2,16 @@
 <section id="teacher-feedback" data-live-part="teacher-feedback" data-live-url="{{ request.full_path.rstrip('?') }}">
   <h2>Teacher Feedback</h2>
   {% if feedback and feedback.state == "present" %}
-  <div class="alert alert--info" style="margin-bottom: var(--space-4)">
-    Written by {{ feedback.reviewer_name }} on {{ feedback.updated_local.strftime("%Y-%m-%d %H:%M") }}.
-    This is your teacher's written comment on your answer &mdash; it is not a grade or a pass mark.
-  </div>
+  <p class="feedback-author">
+    <bdi>{{ feedback.reviewer_name }}</bdi>
+    <time datetime="{{ feedback.updated_local.isoformat() }}">{{ ui_date(feedback.updated_local.strftime('%d %b %Y')) }} · <bdi dir="ltr">{{ feedback.updated_local.strftime('%H:%M') }}</bdi></time>
+  </p>
   <div class="st-panel">
     {# Plain text, autoescaped, line breaks preserved by CSS. Never |safe --
        feedback is Teacher-typed text, never stored HTML or Markdown. #}
     <div dir="auto" style="white-space: pre-wrap; word-break: break-word;">{{ feedback.text }}</div>
   </div>
+  <p class="feedback-context">{{ _('Your teacher’s comment on your answer does not count as a grade or a pass mark.') }}</p>
   {% if not g.preview_exit_url %}{{ moments.bookmark_feedback(assignment, request.path) }}{% endif %}
 
   {% elif feedback and feedback.state == "invalid" %}

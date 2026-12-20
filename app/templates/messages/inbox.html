@@ -10,8 +10,8 @@
   </div>
   <section class="messenger-welcome" aria-labelledby="message-welcome-title">
     <div class="messenger-welcome__art" aria-hidden="true">{{ msg.icon('message', 30) }}</div>
-    <h2 id="message-welcome-title">Your conversations</h2>
-    <p>Select a conversation to read your messages.</p>
+    <h2 id="message-welcome-title">{{ _('Messages' if current_user.role == 'student' else 'Your conversations') }}</h2>
+    {% if conversations or current_user.role != 'student' %}<p>Select a conversation to read your messages.</p>{% endif %}
     {% if current_user.role != 'administrator' %}<a class="messenger-primary" href="{{ url_for('messages.new_thread') }}">{{ msg.icon('message', 18) }} Start a conversation</a>{% endif %}
     <div class="messenger-welcome__note">{{ msg.icon('lock', 16) }} Only the two participants can access a conversation.</div>
   </section>

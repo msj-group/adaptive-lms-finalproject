@@ -6,17 +6,21 @@
 {% import 'curriculum/_book_notes.html' as notes with context %}
 {% import 'curriculum/_reader_header.html' as reader_header with context %}
 {% import 'student/_saved_moments.html' as moments %}
+{% import 'student/_feature_guide.html' as guide %}
+{% import 'student/_empower.html' as empower %}
 {% set reader_lesson_endpoint = reader_lesson_endpoint|default('student.lesson_detail') %}
 {% set save_moments = course_document and not g.preview_exit_url %}
+{% set needs_course_media = true %}
 {% set save_book = save_moments and book_device_plan and unit_page_numbers %}
 {% block title %}{{ unit_title }} — {{ course_title }}{% endblock %}
 {% block body_class %}{{ super() }} sf-focused{% endblock %}
+{% block student_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/reader.css', v='coast-5') }}">{% endblock %}
 {% block protected_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/curriculum_editor.css', v='focus-reader-1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/student_focus.css', v='book-device-1') }}">{% if course_document %}<link rel="stylesheet" href="{{ url_for('static', filename='css/book_notes.css', v='shared-book-pen-1') }}">{% endif %}
-{% if save_moments %}{{ moments.styles() }}{% endif %}{% endblock %}
+{% if save_moments %}{{ moments.styles() }}{% endif %}{% if save_book %}{{ guide.styles() }}{% endif %}{{ empower.styles() }}{% endblock %}
 {% block body_scripts %}{{ super() }}{{ custom_media.assets() }}<script src="{{ url_for('static', filename='js/curriculum_editor.js', v='reader-saved-media-1') }}" defer></script>
-{% if save_book %}<script src="{{ url_for('static', filename='js/student_book_storage.js', v='2') }}" defer></script>{% endif %}
-<script src="{{ url_for('static', filename='js/student_reader.js', v='reader-device-1') }}" defer></script>{% if course_document %}<script src="{{ url_for('static', filename='js/book_notes.js', v='notes-on-demand-1') }}" defer></script>{% endif %}
-{% if save_moments %}{{ moments.script() }}{% endif %}{% endblock %}
+{% if save_book %}<script src="{{ url_for('static', filename='js/student_book_storage.js', v='5') }}" defer></script>{% endif %}
+<script src="{{ url_for('static', filename='js/student_reader.js', v='reader-visible-2') }}" defer></script>{% if course_document %}<script src="{{ url_for('static', filename='js/book_notes.js', v='notes-on-demand-1') }}" defer></script>{% endif %}
+{% if save_moments %}{{ moments.script() }}{% endif %}{% if save_book %}{{ guide.script() }}{% endif %}{% endblock %}
 {% block content %}
 <a class="figma-skip-link" href="#workspace-content">{{ _('Skip to content') }}</a>
 <div class="sf-reader" data-student-reader data-reader-group="{{ group_public_id }}"
@@ -32,16 +36,29 @@
      {% endif %}
      data-reader-entry-page="{{ reader_entry_page if reader_entry_page is not none else '' }}" data-reader-entry-material="{{ reader_entry_material or '' }}" data-workspace-history='{{ workspace_navigation()|tojson }}'>
   {% set course_context %}<bdi>{{ course_title }}</bdi>{% if teacher_names %} · {{ teacher_label(teacher_names) }}{% endif %}{% endset %}
-  {% call reader_header.bar(url_for('student.dashboard'),url_for('workspace.student_courses'),_('My courses'),unit_title,course_document,subtitle=course_context,workspace_heading=true) %}
+  {% set reader_title = _('Workbook') ~ ' · ' ~ unit_title if reader_book|default('main') == 'workbook' else unit_title %}
+  {% call reader_header.bar(url_for('student.dashboard'),url_for('workspace.student_courses'),_('My courses'),reader_title,course_document,subtitle=course_context,workspace_heading=true) %}
     {% if save_moments %}<button class="sf-fullscreen sf-moment-save" type="button" data-moment-save-page data-research-action="save" data-research-learning hidden aria-haspopup="dialog" aria-label="{{ _('Save this page') }}" title="{{ _('Save this page') }}">{{ ui.icon('bookmark', 18) }}<span>{{ _('Save page') }}</span></button>{% endif %}
     <details class="sf-outline" data-focus-outline><summary aria-label="{{ _('Course contents') }}">{{ ui.icon('book',18) }}<span class="sf-header-label">{{ _('Course contents') }}</span></summary>
         <aside class="sf-outline-panel"><header><h2>{{ _('Course contents') }}</h2><button type="button" data-close-outline aria-label="{{ _('Close') }}">{{ ui.icon('close',18) }}</button></header><div class="sf-unit-list">
+          {% set slug = course_title|empower_cover(level_name) if reader_book|default('main') == 'main' else none %}
+          {% if slug %}<div class="emp-reader">{{ empower.single(slug, small=true) }}<strong dir="auto">{{ course_title }}</strong></div>{% endif %}
+          {% if save_moments %}<a class="sf-notebook-link" href="{{ url_for('student.notebook') }}">{{ ui.icon('bookmark', 17) }} {{ _('My notebook') }}</a>{% endif %}
+          {% for unit in lesson_units %}
+          <details class="sf-outline-unit"{% if unit.public_id == unit_public_id %} open{% endif %}>
+            <summary><span dir="auto">{{ unit.title }}</span>{{ ui.icon('chevron-down',16) }}</summary>
+            <ol>{% for lesson in unit.lessons %}<li><a data-reader-next href="{{ url_for(reader_lesson_endpoint, group_public_id=group_public_id, unit_public_id=unit.public_id, lesson_public_id=lesson.public_id) }}"{% if unit.public_id == unit_public_id and lesson.public_id == lesson_public_id %} aria-current="page"{% endif %}><span dir="auto">{{ lesson.title }}</span>{% if lesson.is_completed %}<span aria-label="{{ _('Completed') }}">{{ ui.icon('check',16) }}</span>{% endif %}</a></li>{% endfor %}</ol>
+          </details>
+          {% endfor %}
           {% if save_book %}
           <section class="sf-book-device" data-book-device data-reader-owner="{{ current_user.public_id }}.{{ current_user.auth_version }}"
                    data-book-group="{{ group_public_id }}" data-book-kind="{{ reader_book|default('main') }}"
                    data-book-version="{{ course_document.uploaded_file.sha256 }}" aria-labelledby="book-device-title" hidden>
             <div class="sf-book-device__heading"><span>{{ ui.icon('download', 19) }}</span><div>
-              <h3 id="book-device-title">{{ _('Book on this device') }}</h3>
+              <div class="learn-tip-heading">
+                <h3 id="book-device-title">{{ _('Book on this device') }}</h3>
+                {{ guide.trigger('book', _('How to save book pages')) }}
+              </div>
               <p>{{ _('Save available book pages for faster reading. Open the platform while connected.') }}</p>
             </div></div>
             <progress data-book-device-progress aria-label="{{ _('Book pages saved') }}" hidden></progress>
@@ -53,19 +70,16 @@
             <div class="sf-book-device__actions">
               <button class="btn btn--primary" type="button" data-book-device-save data-research-action="download" data-research-learning>{{ _('Save book pages') }}</button>
               <button class="btn btn--secondary" type="button" data-book-device-pause data-research-action="pause" data-research-learning hidden>{{ _('Pause download') }}</button>
-              <button class="btn btn--text" type="button" data-book-device-remove hidden>{{ _('Remove saved pages') }}</button>
+              <button class="btn btn--text" type="button" data-book-device-remove hidden
+                      data-remove-prompt="{{ _('Remove the saved pages of this book from this browser? You can save them again while connected.') }}">{{ _('Remove saved pages') }}</button>
             </div>
             <script type="application/json" data-book-device-plan>{{ book_device_plan|tojson }}</script>
           </section>
           {% endif %}
-          {% if save_moments %}<a class="sf-notebook-link" href="{{ url_for('student.notebook') }}">{{ ui.icon('bookmark', 17) }} {{ _('My notebook') }}</a>{% endif %}
-          {% for unit in lesson_units %}
-          <details class="sf-outline-unit"{% if unit.public_id == unit_public_id %} open{% endif %}>
-            <summary><span dir="auto">{{ unit.title }}</span>{{ ui.icon('chevron-down',16) }}</summary>
-            <ol>{% for lesson in unit.lessons %}<li><a data-reader-next href="{{ url_for(reader_lesson_endpoint, group_public_id=group_public_id, unit_public_id=unit.public_id, lesson_public_id=lesson.public_id) }}"{% if unit.public_id == unit_public_id and lesson.public_id == lesson_public_id %} aria-current="page"{% endif %}><span dir="auto">{{ lesson.title }}</span>{% if lesson.is_completed %}<span aria-label="{{ _('Completed') }}">{{ ui.icon('check',16) }}</span>{% endif %}</a></li>{% endfor %}</ol>
-          </details>
-          {% endfor %}
-        </div></aside>
+        </div>
+        {% include 'layouts/_device_header_actions.html' %}
+        {% if save_book %}{{ guide.dialog(current_user.public_id, reader=true) }}{% endif %}
+        </aside>
       </details>
     {% endcall %}
   {% if save_moments %}{{ moments.save_dialog() }}{% endif %}

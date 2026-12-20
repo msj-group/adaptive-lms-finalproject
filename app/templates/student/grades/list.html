@@ -1,6 +1,7 @@
 {% extends 'layouts/student_atlas_base.html' %}
 {% import "_figma_ui.html" as ui %}
 {% block title %}Grades{% endblock %}
+{% block student_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/organiser.css', v='coast-6') }}">{% endblock %}
 {% block portal_nav %}{% set active_nav = 'grades' %}{% include "student/_portal_nav.html" %}{% endblock %}
 {% block product_styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/records.css', v='records-all-20261015') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/student/grades.css', v='grades-directory-20261015') }}">{% endblock %}
 {% block portal_content %}
@@ -28,7 +29,7 @@
     </form>
   </details>
 </div>
-<p class="ds-section__desc grade-intro">Released results only.</p>
+{% if groups %}<p class="ds-section__desc grade-intro">Released results only.</p>{% endif %}
 
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
@@ -36,12 +37,14 @@
   {% endfor %}
 {% endwith %}
 
+{% if groups or filters_active or has_prev %}
 <form method="get" action="{{ url_for('student.grades_list') }}" class="grade-search">
   {{ ui.icon('search', 18) }}
   <input type="search" name="q" value="{{ filters.q }}" maxlength="120" aria-label="Search courses or groups" placeholder="Search courses or groups" data-grade-search>
   {% for name in ('course', 'term', 'group') %}<input type="hidden" name="{{ name }}" value="{{ filters[name] }}">{% endfor %}
   <button type="submit" class="btn">Search</button>
 </form>
+{% endif %}
 {% if filters_active %}
 <div class="grade-filter-context">
   {% if filters.q %}<span class="badge badge--neutral"><bdi>{{ filters.q }}</bdi></span>{% endif %}
@@ -74,9 +77,10 @@
 {% endif %}
 
 {% else %}
-<div class="empty-state">
+<div class="empty-state study-blank">
+  <span class="study-sketch" aria-hidden="true">{{ ui.icon('graduation',34) }}</span>
   <div class="empty-state__title">{% if filters_active %}No released grades match your filters.{% else %}No released grades yet{% endif %}</div>
-  {% if filters_active %}<a href="{{ url_for('student.grades_list') }}">Clear filters</a>{% endif %}
+  {% if not filters_active %}<p>Only results released to you are shown here.</p>{% endif %}
 
 </div>
 {% endif %}

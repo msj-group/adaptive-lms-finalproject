@@ -2,7 +2,9 @@
 {% import "_notification_macros.html" as notice %}
 {% import "_figma_ui.html" as ui %}
 <span hidden data-query-count="{{ notifications|length }}"></span>
-    <div class="notif-list-heading"><h2>{{ 'Unread updates' if filter_name == 'unread' else 'Recent updates' }}</h2><p>{{ _('Showing %(count)s on this page.', count=notifications|length) }}</p></div>
+    {% if notifications or current_user.role != 'student' %}
+    <div class="notif-list-heading"><h2>{{ _('Unread updates' if filter_name == 'unread' else 'Recent updates') }}</h2><p>{{ _('Showing %(count)s on this page.', count=notifications|length) }}</p></div>
+    {% endif %}
     {% if unread_total %}<p class="notif-scope-note">Unread count and Mark all cover every type and page.</p>{% endif %}
     {% if notifications %}
     <ul class="notif-list">

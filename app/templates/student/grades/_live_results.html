@@ -30,7 +30,7 @@
   <div class="grade-items">
       {% for item in category.grade_items %}
       <article class="grade-item">
-        <div class="grade-item-heading"><h3 dir="auto">{{ item.item_title }}</h3><span class="grade-item-kind">{{ _(item.source_label) }}</span></div>
+        <div class="grade-item-heading"><h3 dir="auto">{{ item.item_title }}</h3><span class="grade-item-kind">{{ _(item.source_label|replace(' (no linked item)', '')) }}</span></div>
         <dl class="grade-item-result"><div><dt>Score</dt><dd dir="ltr">{{ gr.points(item.score_display) }} <span class="grade-item-max"><span aria-label="{{ _('Out of') }}">/</span> {{ gr.points(item.max_points_display) }}</span></dd></div><div><dt>Percent</dt><dd dir="ltr">{{ gr.percentage(item.percentage_display) }}</dd></div></dl>
         {% if item.comment %}<details class="grade-comment" data-live-disclosure="comment-{{ category_index }}-{{ loop.index0 }}-{{ item.item_title }}"><summary>{{ ui.icon('message', 15) }}<span>Your teacher's comment</span>{{ ui.icon('chevron-down', 14) }}</summary><div dir="auto">{{ gr.comment_block(item.comment) }}</div></details>{% endif %}
       </article>

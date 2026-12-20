@@ -1,19 +1,45 @@
 {% extends 'layouts/research_base.html' %}
 {% import 'research/_ui.html' as rs %}
-{% block title %}جمع بيانات البحث{% endblock %}
+{% block title %}{{ _('Research data collection') }}{% endblock %}
 {% block research_content %}
-<div lang="ar" dir="rtl">
-  {{ rs.heading('جمع بيانات البحث') }}
-  <section class="rs-card">
-    <h2>{{ 'الجمع نشط' if collecting else 'الجمع متوقف' }}</h2>
-    <p>يُسجَّل استخدام الطلبة عبر أقسام المنصة. تظهر أسئلة قصيرة مرتبطة بالتجربة بعد اكتمالها.</p>
-  </section>
-  <div class="rs-metrics">
-    {{ rs.metric('جلسات فيها استخدام مسجّل', visits[0], '', 'activity') }}
-    {{ rs.metric('أحداث استخدام', visits[1], '', 'layers') }}
-    {{ rs.metric('إجابات الاستبيان', responses, '', 'message') }}
-    {{ rs.metric('Answers in export scope', included_answers, 'Training eligibility is checked separately.', 'file') }}
-  </div>
-  {% include 'research/_live.html' %}
+{% call rs.heading('Research data collection', 'Collection active' if collecting else 'Collection stopped') %}
+  <a class="btn btn--primary" href="{{ url_for('research.exports') }}">{{ _('Export data') }}</a>
+{% endcall %}
+<div class="rs-metrics">
+  {{ rs.metric('All stored sessions', summary.stored, _('%(count)s outside the current collection', count=summary.stored - summary.current), 'layers') }}
+  {{ rs.metric('Current collection', summary.current, _('%(count)s without recorded usage', count=summary.current - summary.used), 'activity') }}
+  {{ rs.metric('Sessions with recorded usage', summary.used, _('%(count)s usage events', count=summary.events), 'chart') }}
+  {{ rs.metric('Sessions in export scope', summary.included, 'Training and future monitoring groups only', 'file') }}
 </div>
+<section class="rs-card">
+  <header class="rs-card-head">
+    <h2>{{ _('Survey answers') }}</h2>
+    <a href="{{ url_for('research.manage', section='groups') }}">{{ _('Evaluation groups') }}</a>
+  </header>
+  <p><strong>{{ _('The export currently includes %(included)s of %(total)s answers.', included=included_answers, total=responses) }}</strong>
+    {{ _('Training eligibility is checked separately.') }}</p>
+  <p class="workspace-meta">{{ _('Export scope depends on the evaluation group. Sessions without usage events can also be included.') }}</p>
+</section>
+<section class="rs-card">
+  <h2>{{ _('Session retention') }}</h2>
+  {% if active %}
+    <p>{{ _('Current sessions expire %(days)s days after their last activity.', days=active.retention_days) }}
+    {{ _('Exporting does not extend retention.') }}</p>
+  {% endif %}
+  {% if summary.first_expiry is not none %}
+    {% if summary.due %}
+      <p class="alert alert--warning" role="status">{{ _('%(count)s stored sessions have reached their retention deadline.', count=summary.due) }}</p>
+    {% else %}
+      <p>{{ _('First expiry across all stored sessions') }}
+        <strong><bdi dir="ltr">{{ to_local(summary.first_expiry).strftime('%Y-%m-%d %H:%M') }} · {{ tz_name }}</bdi></strong>
+      </p>
+    {% endif %}
+    {% if summary.soon %}
+      <p class="alert alert--warning" role="status">{{ _('%(count)s sessions will expire in the next 7 days if there is no further activity.', count=summary.soon) }}</p>
+    {% endif %}
+  {% else %}
+    <p>{{ _('No stored sessions yet.') }}</p>
+  {% endif %}
+</section>
+{% include 'research/_live.html' %}
 {% endblock %}

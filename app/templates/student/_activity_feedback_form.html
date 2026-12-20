@@ -1,22 +1,41 @@
 <section class="ds-section ds-section--card activity-research-feedback" lang="ar" dir="rtl" data-research-exclude>
-  {% if request.endpoint != 'exit_feedback.activity' %}<h2>تقييم التجربة</h2>{% endif %}
+  {% if request.endpoint != 'exit_feedback.activity' %}
+    <h2>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M8 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-5l-6 4zM7 8h10M7 13h6"/>
+      </svg>
+      تقييم التجربة
+    </h2>
+  {% endif %}
   <form method="post" action="{{ url_for('exit_feedback.activity', public_id=feedback.attempt_ref) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <fieldset>
       <legend>
-        {%- if feedback.kind == 'assignment' -%}كيف كان شعورك وأنت تحل واجب «{{ feedback.title }}» وتسليمه؟
-        {%- elif feedback.kind == 'quiz' -%}كيف كان شعورك وأنت تجيب عن أسئلة اختبار «{{ feedback.title }}»؟
-        {%- elif feedback.kind == 'listening' -%}كيف كان شعورك وأنت تستمع إلى المقطع الصوتي في نشاط «{{ feedback.title }}»؟
-        {%- elif feedback.kind == 'speaking' -%}كيف كان شعورك وأنت تسجّل إجابتك في نشاط «{{ feedback.title }}»؟
-        {%- elif feedback.kind == 'navigation' -%}كيف كان شعورك وأنت تتنقّل للوصول إلى قسم «{{ feedback.title }}»؟
-        {%- elif feedback.kind == 'reading' -%}كيف كان شعورك وأنت تقرأ صفحات «{{ feedback.title }}»؟
+        {%- if feedback.kind == 'assignment' -%}كيف كان شعورك وأنت تحلّ واجب «<bdi dir="auto">{{ feedback.title }}</bdi>» وتسلّمه؟
+        {%- elif feedback.kind == 'quiz' -%}كيف كان شعورك وأنت تجيب عن أسئلة اختبار «<bdi dir="auto">{{ feedback.title }}</bdi>»؟
+        {%- elif feedback.kind == 'listening' -%}كيف كان شعورك وأنت تستمع إلى المقطع الصوتي في نشاط «<bdi dir="auto">{{ feedback.title }}</bdi>»؟
+        {%- elif feedback.kind == 'speaking' -%}كيف كان شعورك وأنت تسجّل إجابتك في نشاط «<bdi dir="auto">{{ feedback.title }}</bdi>»؟
+        {%- elif feedback.kind == 'navigation' -%}
+          {# Keep previously recorded navigation titles intact and match the student menu. #}
+          {%- set menu_names = {'كورساتي': 'دوراتي', 'الكورس': 'الدورة', 'دفتر التعلّم': 'دفتري'} -%}
+          كيف كان شعورك وأنت تتنقّل للوصول إلى قسم «<bdi dir="auto">{{ menu_names.get(feedback.title, feedback.title) }}</bdi>»؟
+        {%- elif feedback.kind == 'reading' -%}كيف كان شعورك وأنت تقرأ صفحات «<bdi dir="auto">{{ feedback.title }}</bdi>»؟
         {%- elif feedback.kind == 'messaging' -%}كيف كان شعورك وأنت ترسل رسالتك؟
         {%- endif -%}
       </legend>
       <div class="activity-research-options">
-        {% for rating, label in [(5, 'إحباط شديد جدًا'), (4, 'إحباط كبير'), (3, 'إحباط متوسط'), (2, 'إحباط قليل'), (1, 'لم أشعر بالإحباط')] %}
+        {% for rating, label, mouth in [(5, 'إحباط شديد جدًا', 'M10 23Q16 12 22 23'), (4, 'إحباط كبير', 'M10 22Q16 15 22 22'), (3, 'إحباط متوسط', 'M10 21Q16 17 22 21'), (2, 'إحباط قليل', 'M11 20H21'), (1, 'لم أشعر بالإحباط', 'M10 19Q16 25 22 19')] %}
         <label class="activity-research-choice" data-rating="{{ rating }}">
           <input type="radio" name="rating" value="{{ rating }}" required>
+          <svg class="activity-research-face" aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="16" cy="16" r="14" fill="currentColor" fill-opacity=".1"/>
+            {% if rating == 5 %}<path d="m9 11 4 2-4 2m14-4-4 2 4 2"/>
+            {% else %}
+              {% if rating == 4 %}<path d="m9 10 4-1.5m6 0 4 1.5"/>{% endif %}
+              <path d="M11 13v1m10-1v1" stroke-width="3"/>
+            {% endif %}
+            <path d="{{ mouth }}"/>
+          </svg>
           <span>{{ label }}</span>
         </label>
         {% endfor %}
@@ -24,9 +43,12 @@
     </fieldset>
     <div class="field activity-research-note">
       <label for="activity-feedback-note">ملاحظة اختيارية</label>
-      <textarea class="field__input" id="activity-feedback-note" name="note" rows="3" maxlength="500" dir="auto"
+      <textarea class="field__input" id="activity-feedback-note" name="note" rows="2" maxlength="500" dir="auto"
                 placeholder="أضف ما تودّ قوله عن تجربتك"></textarea>
     </div>
-    <button class="btn btn--primary activity-research-submit" type="submit">تم</button>
+    <button class="btn btn--primary activity-research-submit" type="submit">
+      إرسال التقييم
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M21 4 3 12l18 8-3-8zM18 12H4"/></svg>
+    </button>
   </form>
 </section>

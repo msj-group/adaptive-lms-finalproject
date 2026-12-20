@@ -76,6 +76,7 @@ from app.services.student_lessons import (
     student_lesson_detail,
     student_outline_group,
 )
+from app.services.workbook_access import workbook_access
 
 _STUDENT = UserRole.STUDENT.value
 
@@ -119,6 +120,17 @@ def lesson_detail(group_public_id, unit_public_id, lesson_public_id):
     from app.blueprints.student.unit_reader import unit_reader_context
     student_id = current_user.id
     page, context = unit_reader_context(student_id, group_public_id, unit_public_id, lesson_public_id, actor_public_id=current_user.public_id)
+    if context["page_start"] is None and not context["materials"]:
+        # An older main-reader link can target a Workbook-only Unit. Reuse
+        # the current Workbook publication and shared-page authorization.
+        group = student_outline_group(student_id, group_public_id)
+        workbook = workbook_access(student_id, group) if group is not None else None
+        if workbook and workbook[2].get(lesson_public_id):
+            response = redirect(url_for("student.workbook_lesson", group_public_id=group_public_id,
+                                        unit_public_id=unit_public_id, lesson_public_id=lesson_public_id))
+            response.headers["Cache-Control"] = "private, no-store"
+            response.vary.add("Cookie")
+            return response
     progress = page.progress
     response = private_no_store("student/learning/lesson.html", **context)
     # Recorded only after the page above was authorized and fully rendered,

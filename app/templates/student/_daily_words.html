@@ -1,0 +1,84 @@
+{% import '_figma_ui.html' as ui %}
+<div class="word-sync" data-word-loading role="status" hidden>
+  <p>{{ _('Daily word review') }} · {{ _('Loading…') }}</p>
+</div>
+<div class="word-sync" data-word-sync data-research-exclude hidden
+     data-reload="{{ _('Reload page') }}"
+     data-unavailable="{{ _('Could not sync your words. Check your connection and try again.') }}"
+     data-session="{{ _('Your session changed. Reload the page to access your words.') }}">
+  <p role="alert"></p>
+  <button class="btn btn--secondary" type="button">{{ _('Try again') }}</button>
+</div>
+<div class="word-sync" data-word-import data-research-exclude hidden
+     data-invalid="{{ _('Could not read some saved words. Your browser copy is still here.') }}"
+     data-full="{{ _('Your account can hold 500 words. Free up space and try again. Your browser copy is safe.') }}"
+     data-failure="{{ _('Could not transfer your words. Your browser copy is safe. Try again.') }}"
+     data-success="{{ _('Your earlier words and review dates are now in your account.') }}">
+  <div>
+    <strong>{{ _('Words saved in this browser') }}</strong>
+    <p role="status">{{ _('Add your earlier words and review dates to your account to use them on all your devices.') }}</p>
+  </div>
+  <button class="btn btn--secondary" type="button">{{ _('Add to my account') }}</button>
+</div>
+<section class="word-day" data-word-day="{{ current_user.public_id }}" aria-labelledby="word-day-title" hidden
+         data-words-url="{{ url_for('student.words', view='notebook' if inside_notebook|default(false) else 'daily') }}"
+         data-count="{{ _('Today’s words · %(done)s of %(total)s reviewed') }}"
+         data-done="{{ _('Daily review complete') }}"
+         data-wait="{{ _('You’re up to date') }}"
+         data-return="{{ _('Next review · %(date)s') }}"
+         data-tomorrow="{{ _('Tomorrow') }}"
+         data-conflict="{{ _('Your review changed. Start again to see the latest words.') }}"
+         data-save-error="{{ _('Could not save your review. Check your connection and try again.') }}">
+  <div class="word-day__summary">
+    <div class="word-day__symbol" aria-hidden="true">{{ ui.icon('layers', 25) }}</div>
+    <div class="word-day__copy">
+      <h2 id="word-day-title">{{ _('Daily word review') }}</h2>
+      <p role="status" data-day-hint>{{ _('Save a word in your notebook to start a daily review.') }}</p>
+    </div>
+    {% if not inside_notebook|default(false) %}
+      <a class="word-day__link" data-day-add href="{{ url_for('student.notebook', _anchor='my-words') }}">{{ _('My words') }} {{ ui.icon('arrow-up', 16) }}</a>
+    {% endif %}
+    <button type="button" data-day-start aria-haspopup="dialog" hidden data-research-action="start" data-research-v2-action="start" data-research-learning
+            data-start="{{ _('Review today’s words') }}" data-resume="{{ _('Resume review') }}"></button>
+    <span class="word-day__check" data-day-check hidden>{{ ui.icon('check', 20) }}</span>
+  </div>
+  <dialog class="word-day__dialog" aria-labelledby="daily-review-title">
+    <header>
+      <h2 id="daily-review-title">{{ _('Daily word review') }}</h2>
+      <button type="button" data-day-close aria-label="{{ _('Close') }}" data-research-action="close" data-research-v2-action="close" data-research-learning>{{ ui.icon('close', 20) }}</button>
+    </header>
+    <div data-day-content>
+      <div class="word-day__step">
+        <span data-day-step id="daily-review-step" data-pattern="{{ _('Card %(current)s of %(total)s') }}"></span>
+        <div data-day-markers aria-hidden="true"></div>
+      </div>
+      <div class="word-day__paper">
+        <h3 data-day-term dir="auto" lang="en" tabindex="-1" aria-describedby="daily-review-step"></h3>
+        <p data-day-prompt>{{ _('Try to remember the meaning before you reveal it.') }}</p>
+        <div data-day-answer hidden>
+          <p data-day-meaning dir="auto" tabindex="-1"></p>
+          <p data-day-example dir="auto"></p>
+        </div>
+      </div>
+      <button type="button" data-day-reveal data-research-action="open" data-research-v2-action="open">{{ ui.icon('eye', 18) }} {{ _('Show meaning') }}</button>
+      <div data-day-options hidden>
+        <p id="daily-recall-prompt">{{ _('How well did you remember it?') }}</p>
+        <div class="word-day__ratings" role="group" aria-labelledby="daily-recall-prompt">
+          {% for code, label in [('again', _('Forgot')), ('hard', _('With effort')), ('easy', _('Easily'))] %}
+          <button type="button" data-rating="{{ code }}" data-research-action="answer" data-research-v2-action="answer" data-research-learning>
+            <strong>{{ label }}</strong><span></span>
+          </button>
+          {% endfor %}
+        </div>
+        <p class="word-day__note">{{ _('Your choice sets the next review date. No grades are recorded.') }}</p>
+      </div>
+    </div>
+    <div class="word-day__finish" data-day-finish hidden>
+      <div aria-hidden="true">{{ ui.icon('check', 34) }}</div>
+      <h3 tabindex="-1" data-day-result></h3>
+      <p data-day-next></p>
+      <button type="button" data-day-dismiss data-research-action="close" data-research-v2-action="close" data-research-learning>{{ _('Done') }}</button>
+    </div>
+    <p role="alert" data-day-error></p>
+  </dialog>
+</section>

@@ -17,10 +17,22 @@ def section_code(code, context_ref, session_ref):
     return code
 
 
+WORD_OUTCOMES = {
+    "word_added": "save", "word_edited": "revise",
+    "word_removed": "unknown",  # No remove action in the installed v2 enum.
+    "word_reviewed": "answer",
+}
+_WORD_LABELS = {action: name for name, action in WORD_OUTCOMES.items()}
+
+
 def learning_action(event, section):
-    """Resolve explicit Student controls. A click is an intent, never proof of completion."""
+    """Resolve marked controls and server-only outcomes without using card data."""
+    if event.event_type == "workflow_outcome" and event.detail_code == "committed" and section == "notebook":
+        return _WORD_LABELS.get(event.action_code)
     if event.event_type != "action_intent" or event.detail_code != "started":
         return None
+    if event.action_code == "help":
+        return "open_feature_guide"
     if section in {"reader", "lesson", "speaking", "assignment"}:
         follow_up = {"submit": "confirm_bookmark", "open": "open_notebook",
                      "start": "start_review"}.get(event.action_code)
@@ -35,6 +47,7 @@ def learning_action(event, section):
         return "save_example"
     if section in {"notebook", "dashboard"}:
         return {"open": "open_saved_item", "start": "start_review", "next": "next_review",
+                "answer": "rate_word_recall",
                 "complete": "mark_reviewed", "close": "leave_review"}.get(event.action_code)
     return None
 

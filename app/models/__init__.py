@@ -1,4 +1,5 @@
 from app.models.user import User, UserRole, UserStatus
+from app.models.student_word import StudentWord
 from app.models.account_revision import AccountRevision
 from app.models.room import Room
 from app.models.scheduling_revision import SchedulingRevision
@@ -212,6 +213,7 @@ from app.models.research_export_archive import MAX_EXPORT_ARCHIVE_BYTES, Researc
 from app.models.research_audit_event import ResearchAuditEvent
 
 __all__ = [
+    "StudentWord",
     "User",
     "AccountRevision",
     "Room",

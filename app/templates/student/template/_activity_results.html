@@ -8,5 +8,11 @@
   {{ learning.activity_card(item) }}
   {% endfor %}
 </div>
-{% else %}<div class="student-activity-empty">{{ ui.icon('layers',26) }}<h3>No activities in this view</h3></div>{% endif %}
+{% else %}
+<div class="empty-state student-activity-empty study-blank">
+  <span class="study-sketch" aria-hidden="true">{{ ui.icon('layers',34) }}</span>
+  <h3>No activities in this view</h3>
+  {% if selected_type or selected_state or selected_course %}<a class="btn btn--secondary" href="{{ url_for('student.activities', group=selected_group or none) }}">Clear filters</a>{% endif %}
+</div>
+{% endif %}
 {% if page > 1 or has_next %}<nav class="activity-hub-pager student-activity-pager" aria-label="Activity pages">{% if page > 1 %}<a class="btn btn--secondary" href="{{ url_for('student.activities',page=page-1,type=selected_type,state=selected_state,course=selected_course,group=selected_group) }}">Previous</a>{% endif %}{% if has_next %}<a class="btn btn--secondary" href="{{ url_for('student.activities',page=page+1,type=selected_type,state=selected_state,course=selected_course,group=selected_group) }}">Next</a>{% endif %}</nav>{% endif %}

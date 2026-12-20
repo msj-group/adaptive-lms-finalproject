@@ -1,0 +1,166 @@
+/* The journal and course records use the same type scale and date rhythm. */
+.figma-student .st-content :is(.record-summary,.attendance-summary,.grade-overall) {
+  background:linear-gradient(112deg,var(--study-tint),var(--study-mint));
+  border:1px solid var(--study-line); border-radius:20px; padding:clamp(18px,2.4vw,30px);
+  box-shadow:none; color:var(--ui-ink);
+}
+.figma-student .record-summary .record-summary-icon {
+  background:var(--study-paper); color:var(--ui-success); border-radius:16px; box-shadow:var(--study-shadow);
+}
+.figma-student .record-summary .record-summary-count strong { font:650 34px/1.1 var(--st-display); color:var(--ui-ink); }
+.figma-student .record-summary .record-summary-count span { color:var(--ui-text); font-size:14px; }
+.figma-student .record-summary .record-summary-breakdown li { padding:7px 12px; font-size:13px; border:0; border-radius:10px; background:var(--study-paper); }
+.figma-student .st-content :is(.record-history-heading,.attendance-records-heading,.grade-category) h2 {
+  color:var(--ui-ink); font:620 19px/1.5 var(--st-display);
+}
+.figma-student .record-other summary { background:var(--study-paper); border-color:var(--study-line); min-height:44px; border-radius:12px; }
+.figma-student .record-other nav { border-color:var(--study-line); border-radius:16px; background:var(--study-paper); }
+.figma-student .record-other nav a { min-height:44px; }
+.figma-student .st-content .record-card { padding:clamp(16px,1.8vw,24px); gap:12px; }
+.figma-student .record-timeline :is(.record-date,.record-card-meta,.record-enrollment-meta) { font-size:13px; color:var(--ui-muted); }
+.figma-student .record-timeline .record-card-heading h3 { color:var(--ui-ink); font-size:17px; line-height:1.5; }
+.figma-student .record-card .record-score { font:650 22px/1.3 var(--st-display); color:var(--ui-link); }
+.figma-student .record-card :is(.record-receipt,.record-corrections) { border-color:var(--study-line); }
+.figma-student .record-card .record-receipt summary { min-height:44px; color:var(--ui-link); }
+.figma-student .record-card .record-text { font-size:15px; line-height:1.8; overflow-wrap:anywhere; }
+.figma-student .record-card .record-progress-note {
+  display:flex; align-items:baseline; gap:8px; margin:0; border-top:1px solid var(--study-line);
+  padding-top:10px; font-size:13px; line-height:1.6; color:var(--ui-muted);
+}
+.figma-student .record-progress-note svg { align-self:start; margin-block-start:2px; color:var(--ui-link); }
+.figma-student .record-summary .record-summary-icon { border:0; }
+.figma-student .record-card .record-card-result { min-width:0; }
+.figma-student .record-history-heading .record-other summary { padding-inline:12px; border:1px solid var(--study-line); }
+.figma-student .record-timeline :is(time,.record-score) { font-variant-numeric:tabular-nums; }
+@media (max-width:639px) {
+  .figma-student .record-workspace .record-summary { gap:10px; padding:16px; }
+  .figma-student .record-summary .record-summary-breakdown { gap:5px; }
+  .figma-student .record-summary .record-summary-breakdown li { padding:6px 8px; }
+  .figma-student .record-workspace .record-history-heading { gap:4px; margin-block:18px 12px; }
+  .figma-student .record-workspace .record-history-heading h2 { margin:0; }
+  .figma-student .record-workspace .record-card { grid-template-columns:minmax(0,1fr); padding:15px; gap:10px; }
+  .figma-student .record-workspace .record-card-result { flex-flow:row wrap; max-width:100%; align-items:center; }
+  .figma-student .record-card .record-card-result:not(:has(>*)) { display:none; }
+  .figma-student .record-card .record-card-heading { flex-flow:row wrap; align-items:center; }
+  .figma-student .record-card .record-enrollment-meta { font-size:12px; line-height:1.6; }
+}
+.figma-student .st-content :is(.attendance-class-card,.attendance-desktop-records,.grade-search,.grade-item) {
+  background:var(--study-paper); border:1px solid var(--study-line); border-radius:17px; box-shadow:var(--study-shadow);
+}
+.figma-student .grade-directory .grade-directory-list { padding-block-end:14px; }
+.figma-student .attendance-summary .attendance-stat { background:transparent; }
+.figma-student .attendance-summary .attendance-breakdown { gap:16px 24px; }
+.figma-student .attendance-summary :is(.attendance-stat-label,.attendance-stat-count) { font-size:13px; }
+.figma-student .attendance-summary .attendance-stat-count { color:var(--ui-ink); font-weight:650; }
+.figma-student .attendance-summary .attendance-bar { margin-block-start:7px; }
+.figma-student .attendance-desktop-records .dash-table td { background:var(--study-paper); font-size:14px; }
+.figma-student .attendance-desktop-records .dash-table th { font-size:12px; }
+.figma-student .attendance-class-card .badge { font-size:12px; }
+.figma-student .grade-workspace .grade-directory-row { padding:14px; gap:14px; }
+.figma-student .grade-workspace .grade-directory-head { padding-inline:14px; gap:14px; }
+@container workspace (min-width:801px) {
+  .figma-student .grade-workspace :is(.grade-directory-row,.grade-directory-head) {
+    grid-template-columns:minmax(0,1.7fr) minmax(100px,.85fr) minmax(134px,.7fr) 126px;
+  }
+}
+.figma-student .grade-workspace .grade-directory-link { justify-content:center; font-weight:600; }
+.figma-student .grade-workspace .grade-search input::placeholder { font-size:14px; }
+.figma-student .st-content .grade-category .grade-item {
+  gap:14px; border:0; padding:16px; margin-block-end:16px; background:var(--study-canvas);
+  box-shadow:none; align-items:center;
+}
+.figma-student .grade-category .grade-item-result { background:none; gap:20px; }
+.figma-student .grade-category .grade-item-heading h3 { font-size:16px; line-height:1.5; }
+.figma-student .grade-category .grade-item .grade-comment { border-top:1px solid var(--ui-line); border-radius:0; }
+.figma-student .grade-category .grade-comment summary { min-height:44px; font-size:14px; }
+.figma-student .grade-category .grade-comment > div { font-size:15px; line-height:1.7; margin-top:0; }
+@container workspace (max-width:600px) {
+  .figma-student .grade-workspace .grade-directory-row { gap:6px 12px; padding:14px; }
+  .figma-student .grade-directory .grade-directory-course { grid-column:1/-1; }
+  .figma-student .grade-directory .grade-directory-course h2 { font-size:17px; }
+  .figma-student .grade-directory .grade-directory-term { grid-column:1/-1; padding:0; font-size:13px; }
+  .figma-student .grade-directory .grade-directory-count { grid-row:3; grid-column:1; max-width:none; text-align:start; font-size:13px; }
+  .figma-student .grade-directory .grade-directory-link {
+    grid-row:3; grid-column:2; font-size:13px; padding:8px 10px; border-radius:12px; background:var(--study-tint);
+  }
+  .figma-student .st-content .grade-category .grade-item { grid-template-columns:minmax(0,1fr); padding:14px 14px 4px; }
+  .figma-student .grade-category .grade-item-result { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); text-align:start; gap:10px; }
+  .figma-student .grade-category .grade-item-result dd { font-size:18px; font-variant-numeric:tabular-nums; }
+  .figma-student .attendance-summary .attendance-breakdown { gap:12px 14px; }
+  .figma-student .attendance-summary :is(.attendance-stat-label,.attendance-stat-count) { font-size:12px; }
+}
+@container workspace (max-width:410px) {
+  .figma-student .attendance-summary .attendance-summary-body { grid-template-columns:1fr; gap:14px; }
+  .figma-student .attendance-summary .attendance-ring { justify-self:center; }
+  .figma-student .attendance-summary .attendance-breakdown { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.figma-student .grade-directory .grade-course-icon { color:var(--ui-link); background:var(--study-tint); }
+.figma-student .grade-directory :is(.grade-directory-head,.grade-directory-row:hover) { background:var(--study-canvas); }
+.figma-student .grade-directory .grade-directory-row { border-color:var(--study-line); }
+.figma-student .st-content :is(.grade-directory-link,.grade-search input) { min-height:44px; }
+.figma-student .grade-item .grade-comment { line-height:1.8; background:var(--study-canvas); }
+
+.figma-student .st-journal { min-width:0; }
+/* Preserve the calendar's distinct today, selected, historical and unavailable states. */
+.figma-student .calendar-workspace :is(.calendar-icon-control,.calendar-today) {
+  min-height:44px; min-width:44px; border-radius:13px; border:1px solid var(--study-line);
+  background:var(--study-paper); color:var(--ui-link); box-shadow:none;
+}
+.figma-student .calendar-period-navigation strong { font:620 clamp(16px,1.8vw,22px)/1.4 var(--st-display); }
+.figma-student .calendar-workspace [data-cal-view-controls] {
+  background:var(--study-canvas); border:1px solid var(--study-line); border-radius:15px; padding:4px;
+}
+.figma-student .calendar-workspace [data-cal-view] {
+  min-height:40px; border-radius:11px; font-weight:600; color:var(--ui-text); box-shadow:none;
+}
+.figma-student .calendar-workspace [data-cal-view][aria-pressed=true] { color:white; background:var(--color-brand-blue); }
+.figma-student .calendar-workspace :is(.calendar-date-grid,.calendar-agenda,.calendar-entry) {
+  border-color:var(--study-line); border-radius:18px; background:var(--study-paper); box-shadow:var(--study-shadow);
+}
+.figma-student .calendar-weekday-labels { margin-bottom:6px; }
+.figma-student .calendar-weekday-labels > span { font-size:12px; font-weight:600; padding-block:8px; }
+.figma-student .calendar-week .calendar-date { border-color:transparent; }
+.figma-student .calendar-week .calendar-date strong { display:grid; place-items:center; min-width:26px; min-height:26px; font-weight:600; }
+.figma-student .calendar-workspace .calendar-week .calendar-mini-entry {
+  font-size:11px; line-height:1.35; font-weight:550; padding:3px 4px; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal;
+}
+.figma-student .calendar-workspace .calendar-entry-details > summary,
+.figma-student .calendar-workspace .calendar-entry-action { min-height:44px; font-size:13px; }
+.figma-student .calendar-workspace .calendar-entry h3 { font-size:17px; font-weight:600; }
+.figma-student .calendar-workspace .calendar-agenda { background:transparent; box-shadow:none; }
+.figma-student .calendar-workspace .calendar-agenda-heading p { font-size:13px; }
+.figma-student .calendar-workspace .calendar-empty { background:var(--study-paper); text-wrap:balance; }
+.figma-student .calendar-workspace .calendar-empty p { font-size:14px; line-height:1.65; }
+.figma-student .calendar-workspace [data-cal-view-controls] button { min-height:42px; font-size:13px; }
+.figma-student .calendar-week a.calendar-date:hover { background:var(--study-tint); }
+.figma-student .calendar-week .calendar-date[aria-current=date] {
+  color:var(--ui-link); background:var(--study-tint); box-shadow:inset 0 0 0 2px var(--ui-link); border-radius:12px;
+}
+.figma-student .calendar-week .calendar-date--today strong { background:var(--color-brand-blue); color:white; border-radius:50%; }
+.figma-student .calendar-week .calendar-date[aria-current=date] :is(.calendar-date-weekday,.calendar-date-dot),
+.figma-student .calendar-week .calendar-date[aria-current=date]:not(.calendar-date--today) strong { color:var(--ui-link); }
+.figma-student .calendar-week .calendar-date--today:not([aria-current=date]) { border-color:var(--ui-line); }
+@media (min-width:768px) {
+  .figma-student .calendar-workspace .calendar-desktop-views { width:fit-content; }
+  .figma-student .calendar-workspace .calendar-week + .calendar-week { border-top:1px solid var(--study-line); }
+  .figma-student .calendar-workspace .calendar-period-navigation { gap:12px; }
+  .figma-student .calendar-workspace .calendar-date strong { font-size:14px; }
+}
+@media (max-width:767px) {
+  .figma-student .calendar-workspace .calendar-date-grid { padding:6px 3px; border:1px solid var(--study-line); }
+  .figma-student .calendar-week .calendar-date-dot { color:var(--ui-link); width:6px; height:6px; }
+  .figma-student .calendar-workspace .calendar-agenda-heading { flex-wrap:wrap; }
+}
+@media (max-width:354px) {
+  .figma-student .calendar-workspace .calendar-agenda-heading { gap:10px; }
+  .figma-student .calendar-workspace .calendar-mobile-views { width:100%; }
+  .figma-student .calendar-workspace .calendar-mobile-views button { flex:1; }
+}
+.figma-student .calendar-agenda .calendar-agenda-heading h2 { font-family:var(--st-display); color:var(--ui-ink); }
+.figma-student .calendar-agenda .calendar-empty { padding:28px 16px; color:var(--ui-muted); }
+@media (max-width:480px) {
+  .figma-student .calendar-workspace .calendar-period-navigation { gap:6px; }
+  .figma-student .calendar-workspace .calendar-today { padding-inline:9px; }
+  .figma-student .record-summary .record-summary-breakdown li { font-size:12px; }
+}

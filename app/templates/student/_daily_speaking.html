@@ -1,0 +1,45 @@
+{# Unassessed English practice. Use the dashboard's existing local day, even across New Year. #}
+{% set prompts = [
+  ('What do you do before breakfast?', 'I drink water and open the windows.', 'What do you do differently at weekends?'),
+  ('Where do you go to relax?', 'I walk by the sea after class.', 'What can you hear there?'),
+  ('What did you eat yesterday?', 'I had rice and fish for lunch.', 'How would you describe the taste?'),
+  ('What makes you laugh?', 'My friend tells funny stories.', 'Can you tell one in English?'),
+  ('How do you get to class?', 'I take the bus with my brother.', 'What do you see on the way?'),
+  ('What can you cook?', 'I can make soup with fresh vegetables.', 'What is the first step?'),
+  ('What are you doing tomorrow?', 'I’m playing football after school.', 'What if it rains?'),
+  ('What is in your bag today?', 'I have a book and a blue pen.', 'Which item do you use the most?'),
+  ('Where would you take a visitor in Tripoli?', 'I’d take them to the old city.', 'What should they try there?'),
+  ('What was the last thing you bought?', 'I bought a notebook yesterday.', 'Why did you choose that one?'),
+  ('What do you like about your street?', 'There’s a small bakery near my house.', 'What would you change?'),
+  ('What are you good at?', 'I’m good at drawing faces.', 'How did you learn to do that?'),
+  ('Which season do you like best?', 'I like spring because it’s warm.', 'How do you spend a sunny day?'),
+  ('What do you do when you feel tired?', 'I put my phone away and take a break.', 'What helps you feel better?'),
+  ('What would you like to learn?', 'I’d like to learn how to swim.', 'Who could help you get started?'),
+  ('How do you practise English at home?', 'I listen to a song and repeat one line.', 'Which word did you learn recently?'),
+  ('What is your favourite room at home?', 'I love the kitchen. It smells like coffee.', 'What can you see from the window?'),
+  ('What did you do after your last class?', 'I went home and made tea.', 'What will you do after your next class?'),
+  ('What do you like to do with friends?', 'We play cards on Friday evenings.', 'How would you invite a new friend?'),
+  ('What is the weather like today?', 'It’s windy but the sky is clear.', 'What clothes would you wear outside?'),
+  ('What made you smile this week?', 'A classmate helped me with a new word.', 'How could you thank them?')
+] %}
+{% set question, example, follow_up = prompts[now.date().toordinal() % (prompts|length)] %}
+<section class="day-speaking" aria-labelledby="speaking-title">
+  <div class="learn-tip-heading">
+    <h2 id="speaking-title"><span>{{ ui.icon('message',20) }}</span> {{ _('Daily conversation') }}</h2>
+    {% if not g.preview_exit_url %}{{ guide.trigger('speaking', _('How to practise a reply')) }}{% endif %}
+  </div>
+  <p class="day-question" lang="en" dir="ltr" translate="no">{{ question }}</p>
+  <p class="day-instruction">{{ _('Say your answer out loud. A new question appears tomorrow.') }}</p>
+  {# Ordinary start intent. The dashboard's marked learning start is reserved for notebook review. #}
+  <button type="button" class="day-reply" popovertarget="day-example" popovertargetaction="show" aria-haspopup="dialog" data-research-action="start">
+    {{ _('Practise a reply') }} {{ ui.icon('arrow',18) }}
+  </button>
+  <div id="day-example" popover role="dialog" aria-labelledby="day-question">
+    <h3 id="day-question" lang="en" dir="ltr" translate="no">{{ question }}</h3>
+    <p>{{ _('One possible reply') }}</p>
+    <blockquote lang="en" dir="ltr" translate="no">{{ example }}</blockquote>
+    <p>{{ _('Now use your own words and answer one more question.') }}</p>
+    <strong lang="en" dir="ltr" translate="no">{{ follow_up }}</strong>
+    <button type="button" class="btn btn--primary" popovertarget="day-example" popovertargetaction="hide" data-research-action="close">{{ _('Close') }}</button>
+  </div>
+</section>

@@ -37,7 +37,9 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   var policy = config.policy || {};
   var BATCH_SIZE = bounded(policy.batch_size, 1, 50, 30);
   var MAX_BUFFER = bounded(policy.max_buffer, BATCH_SIZE, 200, 200);
-  var MAX_BATCHES = 4, MAX_ATTEMPTS = 4, MAX_AGE_MS = 1800000;
+  var MAX_ATTEMPTS = 4, MAX_AGE_MS = 1800000, REQUEST_MS = 15000;
+  var RETRY_MS = [3000, 12000, 30000], DRAIN_MS = 750;
+  var drainTimer = 0, resumeAt = 0;
   var stopped = false, sequence = 0, buffer = [], dropped = 0;
   var sending = false, memoryOutbox = [], storageAvailable = true;
   var inFlightBatches = new Set();
@@ -88,11 +90,12 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   }
   function ownEntry(entry) {
     return entry && entry.scope === config.scope_token && UUID.test(entry.batch_ref) &&
-      Array.isArray(entry.events) && entry.events.length <= BATCH_SIZE &&
-      Number.isInteger(entry.created_at_ms) && Number.isInteger(entry.attempts);
+      Array.isArray(entry.events) && entry.events.length > 0 && entry.events.length <= BATCH_SIZE &&
+      Number.isInteger(entry.created_at_ms) && Number.isInteger(entry.attempts) && entry.attempts >= 0;
   }
   function stop() {
     stopped = true; buffer = []; dropped = 0;
+    pageScope.clearTimeout(drainTimer);
     // Late responses must never erase a newer login/configuration's outbox.
     writeOutbox(readOutbox().filter(function (entry) { return !ownEntry(entry); }));
   }
@@ -105,8 +108,11 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
   }
   function post(url, body, keepalive) {
     if (!sameOriginPath(url)) return Promise.reject(new Error("invalid_endpoint"));
-    var controller = window.AbortController ? new AbortController() : null;
-    var timer = controller ? pageScope.setTimeout(function () { controller.abort(); }, 15000) : null;
+    // Older mobile browsers can cancel a page but cannot combine two signals.
+    // Let pageScope supply its own signal there, so calibration cannot abort setup.
+    var canCombine = window.AbortSignal && typeof window.AbortSignal.any === "function";
+    var controller = window.AbortController && (keepalive || canCombine) ? new AbortController() : null;
+    var timer = controller ? pageScope.setTimeout(function () { controller.abort(); }, REQUEST_MS) : null;
     return pageScope.fetch(url, {method: "POST", credentials: "same-origin", keepalive: !!keepalive,
       signal: controller ? controller.signal : undefined,
       headers: {"Content-Type": "application/json", "X-CSRFToken": config.csrf}, body: JSON.stringify(body)})
@@ -131,7 +137,9 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     if (clockBusy || stopped || !config.clock_url) return;
     clockBusy = true;
     var before = Date.now(), started = window.performance.now();
-    jsonPost(config.clock_url, {client_at_ms: before}).then(function (data) {
+    Promise.resolve().then(function () {
+      return jsonPost(config.clock_url, {client_at_ms: before});
+    }).then(function (data) {
       var elapsed = window.performance.now() - started, after = Date.now();
       if (Number.isInteger(data.server_now_ms) && elapsed < 10000 && Math.abs(after - before - elapsed) <= 100) {
         clockFields();
@@ -142,6 +150,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
           // Fresh measurements after recovery; never rewrite a previously queued batch's clock.
           declareMeasurementSupport();
           record("context_enter", {detail_code: "visible"});
+          if (!pageScope.signal.aborted) flush(false);
         }
       } else { clock = null; }
     }).catch(function () { clock = null; }).then(function () { clockBusy = false; });
@@ -184,14 +193,43 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
     // A narrow desktop window can report phone; never use this as a fingerprint.
     declareViewport(true);
   }
-  function rememberBatch() {
-    if (!buffer.length) return;
-    var list = readOutbox().filter(ownEntry);
-    list.push({scope: config.scope_token, batch_ref: uuid(), events: buffer.splice(0, BATCH_SIZE),
-      created_at_ms: Date.now(), attempts: 0, dropped: Math.min(dropped, 100000), clock: clockFields()});
-    dropped = 0;
-    while (list.length > MAX_BATCHES) dropped += list.shift().events.length;
+  // Keep the existing tab/session boundary and immutable timestamps on every retry.
+  // Count queued events, so a few small page transitions cannot evict a full batch.
+  function pendingBatches(now) {
+    var size = 0;
+    var list = readOutbox().filter(function (entry) {
+      if (!ownEntry(entry)) return false;
+      if (now - entry.created_at_ms > MAX_AGE_MS ||
+          (entry.attempts >= MAX_ATTEMPTS && !inFlightBatches.has(entry.batch_ref) && !(entry.nextAt > now))) {
+        dropped += entry.events.length;
+        return false;
+      }
+      size += entry.events.length;
+      return true;
+    });
+    while (buffer.length) {
+      var events = buffer.splice(0, BATCH_SIZE);
+      size += events.length;
+      while (size > MAX_BUFFER && list.length) {
+        // Prefer an expired retry over a request still awaiting its first response.
+        var oldest = list.findIndex(function (item) {
+          return !inFlightBatches.has(item.batch_ref) && !(item.nextAt > now);
+        });
+        var removed = list.splice(Math.max(0, oldest), 1)[0];
+        size -= removed.events.length;
+        dropped += removed.events.length;
+      }
+      list.push({scope: config.scope_token, batch_ref: uuid(), events: events,
+        created_at_ms: now, attempts: 0, dropped: Math.min(dropped, 100000), clock: clockFields()});
+      dropped = 0;
+    }
     writeOutbox(list);
+    return list;
+  }
+  function scheduleDrain(delay) {
+    if (stopped || pageScope.signal.aborted || !ownScope()) return;
+    pageScope.clearTimeout(drainTimer);
+    drainTimer = pageScope.setTimeout(guard(function () { drain(false); }), Math.max(0, delay));
   }
   function settleEntry(batchRef, data) {
     var acknowledged = [];
@@ -204,48 +242,63 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       return entry.events.length > 0;
     }));
   }
-  function deliver(entry, keepalive) {
-    if (!ownScope() || stopped) { stop(); return Promise.resolve(); }
-    if (inFlightBatches.has(entry.batch_ref)) return Promise.resolve();
+  function deliver(entry, list) {
     inFlightBatches.add(entry.batch_ref);
     entry.attempts += 1;
-    var list = readOutbox();
-    list.forEach(function (stored) { if (ownEntry(stored) && stored.batch_ref === entry.batch_ref) stored.attempts = entry.attempts; });
+    // The next page in this tab must allow time for an outstanding acknowledgement.
+    entry.nextAt = Date.now() + REQUEST_MS;
     writeOutbox(list);
+    var attempt = entry.attempts;
     var body = envelope(Object.assign({batch_ref: entry.batch_ref, attempt_ref: uuid(), client_now_ms: Date.now(),
       events: entry.events, dropped_client: entry.dropped}, entry.clock || {}));
-    return post(config.batch_url, body, keepalive).then(function (response) {
+    // These small, bounded batches can complete across a workspace page change.
+    return post(config.batch_url, body, true).then(function (response) {
+      if (response.status === 429) {
+        var seconds = Number(response.headers.get("Retry-After")) || 60;
+        resumeAt = Date.now() + Math.min(MAX_AGE_MS, Math.max(1000, seconds * 1000));
+      }
       return response.json().then(function (data) {
+        if (!ownScope() || stopped) return;
         if (data.scope_valid === false || data.collecting === false) { stop(); return; }
-        if (response.ok && ownScope()) {
-          settleEntry(entry.batch_ref, data);
-        }
+        if (response.ok) settleEntry(entry.batch_ref, data);
       });
-    }).catch(function () { /* Retain unacknowledged events; bounded retries only. */ }).finally(function () {
+    }).catch(function () { /* Missing acknowledgements stay queued. */ }).finally(function () {
       inFlightBatches.delete(entry.batch_ref);
+      if (!ownScope() || stopped) return;
+      var pending = readOutbox();
+      var remaining = pending.find(function (item) { return ownEntry(item) && item.batch_ref === entry.batch_ref; });
+      if (remaining && remaining.attempts === attempt) {
+        remaining.nextAt = Math.max(resumeAt, Date.now() + (RETRY_MS[attempt - 1] || 0));
+        writeOutbox(pending);
+      }
+      if (pending.length) scheduleDrain(DRAIN_MS);
     });
   }
-  function flush(keepalive) {
-    if (stopped || !ownScope()) return Promise.resolve();
-    while (buffer.length) rememberBatch();
-    if (sending && !keepalive) return Promise.resolve();
-    var list = readOutbox().filter(function (entry) {
-      if (!ownEntry(entry)) return false;
-      if (entry.attempts >= MAX_ATTEMPTS || Date.now() - entry.created_at_ms > MAX_AGE_MS) {
-        dropped += entry.events.length; return false;
-      }
-      return true;
+  function drain(urgent, list) {
+    if (stopped || !ownScope() || pageScope.signal.aborted || navigator.onLine === false) return;
+    var now = Date.now();
+    if (resumeAt > now) { scheduleDrain(resumeAt - now); return; }
+    if (sending && !urgent) return;
+    list = list || pendingBatches(now);
+    var next = Infinity;
+    var eligible = list.filter(function (entry) {
+      if (inFlightBatches.has(entry.batch_ref)) return false;
+      if (entry.nextAt > now) { next = Math.min(next, entry.nextAt); return false; }
+      return entry.attempts < MAX_ATTEMPTS;
     });
-    writeOutbox(list);
-    if (!list.length) return Promise.resolve();
-    if (keepalive) {
-      // The final batch contains the departure even if another send is in flight.
-      return deliver(list[list.length - 1], true);
+    if (!eligible.length) {
+      if (next < Infinity) scheduleDrain(next - now);
+      return;
     }
+    if (urgent) return deliver(eligible[eligible.length - 1], list);
     sending = true;
-    return deliver(list[0], false).then(function () {
+    return deliver(eligible[0], list).finally(function () {
       sending = false;
     });
+  }
+  function flush(urgent) {
+    if (stopped || !ownScope() || pageScope.signal.aborted) return;
+    drain(urgent, pendingBatches(Date.now()));
   }
 
   function insideResearch(node) { return !!(node && node.closest && node.closest("[data-research-exclude],[data-required-device-setup]")); }
@@ -500,7 +553,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       if (UUID.test(existingTab)) tabRef = existingTab;
       else window.sessionStorage.setItem(TAB, tabRef);
     } catch (_) { storageAvailable = false; }
-    writeOutbox(readOutbox().filter(ownEntry));
+    if (pendingBatches(Date.now()).length) scheduleDrain(DRAIN_MS);
     declareMeasurementSupport();
     record("context_enter", {detail_code: "started"});
     if (page === 'notifications' && UUID.test(config.device_launch_ref)) {
@@ -523,9 +576,10 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
         viewportTimer = null; declareViewport(false);
       }), 250);
     }));
+    pageScope.listen(window, "online", guard(function () { calibrateClock(); flush(false); }));
     pageScope.listen(document, "visibilitychange", guard(function () {
       closeVisibleInterval(); mediaTick();
-      if (document.visibilityState === "visible") { visibleStart = Date.now(); calibrateClock(); }
+      if (document.visibilityState === "visible") { visibleStart = Date.now(); calibrateClock(); flush(false); }
       else { visibleStart = null; record('observation_gap', {detail_code:'background'}); flush(true); }
     }));
     var leavePage = guard(function () {
@@ -545,7 +599,7 @@ window.aelmsModules.register(document.currentScript, function (pageScope, pageSc
       if (navigationRequest) { finishRequest(navigationRequest, "unknown"); navigationRequest = null; flush(true); }
     }));
     pageScope.listen(window, "pageshow", guard(function (event) {
-      if (event.persisted) { visibleStart = Date.now(); record("context_enter", {detail_code: "started"}); calibrateClock(); }
+      if (event.persisted) { visibleStart = Date.now(); record("context_enter", {detail_code: "started"}); calibrateClock(); flush(false); }
     }));
     bindMedia(); detectContext(); bindReaderPages(); calibrateClock();
     if (window.MutationObserver) {

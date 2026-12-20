@@ -48,7 +48,6 @@ html[dir='rtl'] .record-filter-form { direction:rtl; }
 .record-card-meta>span { overflow-wrap:anywhere; }
 .record-card-result { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
 .record-score { padding:4px 12px; border-radius:var(--st-control-radius); background:var(--st-wash); color:var(--st-blue); font:600 18px/1.5 var(--st-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.st-workspace .record-receipt-label { margin:6px 0 0; color:var(--st-muted); font-size:12px; }
 .record-audio,.record-receipt,.record-text,.record-corrections { grid-column:1/-1; min-width:0; }
 .record-audio { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; color:var(--st-muted); font-size:12px; }
 .record-audio audio { width:min(100%,300px); height:40px; }

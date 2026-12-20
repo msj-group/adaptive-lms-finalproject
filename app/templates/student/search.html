@@ -1,9 +1,6 @@
 {% extends "layouts/portal_base.html" %}
 {% block title %}Search{% endblock %}
-{% block extra_head %}
-  {{ super() }}
-
-{% endblock %}
+{% import '_figma_ui.html' as ui %}
 {% block portal_nav %}{% set active_nav = 'search' %}{% include "student/_portal_nav.html" %}{% endblock %}
 {% block portal_content %}
 
@@ -18,19 +15,27 @@
   {% endfor %}
 {% endwith %}
 
-<form class="st-search-form" method="get" action="{{ url_for('student.search') }}" role="search" data-research-form="search_submit" data-query-form data-query-results="query-results" data-query-min="2">
-  <div class="st-search-query">{% import '_figma_ui.html' as ui %}{{ ui.icon('search',22) }}  <div class="field">
-    <label class="field__label" for="search-q">Search</label><span class="search-match-hint">Every word must match.</span>
+<form class="st-search-form" method="get" action="{{ url_for('student.search') }}" role="search"
+      data-research-form="search_submit" data-query-form data-query-results="query-results"
+      data-query-min="{{ min_query_length }}" data-query-quiet-success>
+  <div class="learning-search-label">
+    <label class="field__label" for="search-q">Search</label>
+    <span class="search-match-hint" id="search-match-hint">Every word must match.</span>
+  </div>
+  <div class="st-search-query">
+    {{ ui.icon('search',22) }}
     <input class="field__input" type="search" id="search-q" name="q" value="{{ q }}"
-           maxlength="100" autocomplete="off" placeholder="e.g. ENG101, present perfect, homework">
-  </div><button data-query-submit type="submit" class="btn btn--primary" data-research-id="search_submit">Search</button></div>
+           maxlength="100" autocomplete="off" placeholder="{{ _('Search learning content') }}"
+           aria-describedby="search-match-hint" aria-controls="query-results">
+    <button data-query-submit type="submit" class="btn btn--primary" data-research-id="search_submit">Search</button>
+  </div>
 
   <div class="search-form__filters">
     <div class="field">
       <label class="field__label" for="search-type">Type</label>
       <select class="field__input" id="search-type" name="type" data-research-id="search_filter">
         {% for value, label in content_type_choices %}
-        <option value="{{ value }}" {{ 'selected' if content_type == value else '' }}>{{ label }}</option>
+        <option value="{{ value }}" {{ 'selected' if content_type == value else '' }}>{{ _(label) }}</option>
         {% endfor %}
       </select>
     </div>
@@ -52,21 +57,12 @@
       <label class="field__label" for="search-kind">Material kind</label>
       <select class="field__input" id="search-kind" name="kind" data-research-id="search_filter">
         {% for value, label in material_kind_choices %}
-        <option value="{{ value }}" {{ 'selected' if material_kind == value else '' }}>{{ label }}</option>
+        <option value="{{ value }}" {{ 'selected' if material_kind == value else '' }}>{{ _(label) }}</option>
         {% endfor %}
       </select>
     </div>
   </div>
 
-  <div class="ds-row search-form__actions">
-
-    {% if content_type != 'all' or group_param or material_kind != 'all' %}
-    <a class="btn btn--secondary" data-query-clear-filters href="{{ url_for('student.search', q=q) }}">Clear filters</a>
-    {% endif %}
-    {% if has_query %}
-    <a class="btn btn--secondary" href="{{ url_for('student.search') }}">Clear search</a>
-    {% endif %}
-  </div>
 </form>
 
 <div id="query-results">{% include "student/_search_results.html" %}</div>

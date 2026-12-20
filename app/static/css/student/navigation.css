@@ -1,0 +1,262 @@
+/* Shared surfaces, reading rhythm and navigation for the student workspace. */
+body.figma-student.yc-workspace {
+  --study-canvas:color-mix(in srgb,var(--ui-surface) 62%,var(--ui-page));
+  --study-line:color-mix(in srgb,var(--ui-line) 56%,var(--ui-surface));
+  --study-paper:var(--ui-surface);
+  --study-tint:color-mix(in srgb,var(--ui-primary) 8%,var(--ui-surface));
+  --study-mint:color-mix(in srgb,#1dbda5 13%,var(--ui-surface));
+  --study-shadow:0 4px 16px #10284806;
+  --st-border:var(--study-line);
+  --st-divider:var(--study-line);
+  --st-control:var(--study-paper);
+  --st-glass:var(--study-paper);
+  --st-shadow:var(--study-shadow);
+  --st-ink:var(--ui-ink);
+  --st-muted:var(--ui-muted);
+  --st-blue:var(--ui-link);
+  --st-display:'ST Outfit','ST Arabic',sans-serif;
+  --st-panel-radius:18px;
+  background:var(--study-canvas);
+  color:var(--ui-ink);
+}
+html[dir=rtl] body.figma-student.yc-workspace { --st-display:'ST Arabic','ST Outfit',sans-serif; }
+.figma-student.yc-workspace .st-header { color:var(--ui-ink); gap:12px; }
+.figma-student .st-header .workspace-header-title {
+  font:620 clamp(19px,2.1vw,27px)/1.4 var(--st-display);
+  letter-spacing:-.025em;
+}
+.figma-student .st-header :is(.st-icon-button,.workspace-header-filter,.workspace-device-action,.workspace-page-back) {
+  background:var(--study-paper); color:var(--ui-text); border:1px solid var(--study-line);
+  box-shadow:none; backdrop-filter:none; border-radius:13px; min-height:44px;
+}
+.figma-student .st-header :is(.st-icon-button,.workspace-header-filter,.workspace-device-action,.workspace-page-back):hover {
+  color:var(--ui-link); background:var(--study-tint); border-color:var(--ui-line);
+}
+.figma-student .st-content :is(h2,h3) { text-wrap:pretty; }
+.figma-student .st-content :is(.st-panel,.empty-state,.yc-panel) {
+  background:var(--study-paper); border:1px solid var(--study-line);
+  border-radius:18px; box-shadow:var(--study-shadow); backdrop-filter:none;
+}
+.figma-student .st-content .st-panel::before { content:none; }
+.figma-student.yc-workspace .workspace-search-dialog {
+  background:var(--study-paper); color:var(--ui-ink); border-radius:22px;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.figma-student .workspace-search-dialog::backdrop { background:#0b193966; backdrop-filter:none; }
+.figma-student.yc-workspace dialog:is(.workspace-confirmation,.activity-about-dialog) {
+  width:min(480px,calc(100% - 32px)); max-height:calc(100dvh - 32px);
+  overflow:auto; overscroll-behavior:contain; border-radius:18px;
+  background:var(--study-paper); color:var(--ui-text);
+}
+.figma-student.yc-workspace dialog:is(.workspace-confirmation,.activity-about-dialog)::backdrop {
+  background:#0b19397a; backdrop-filter:none;
+}
+.figma-student .workspace-confirmation > h2 { margin:0; font-size:21px; line-height:1.4; }
+.figma-student .workspace-confirmation > p { margin:10px 0 20px; font-size:15px; line-height:1.65; overflow-wrap:anywhere; }
+.figma-student .workspace-confirmation form { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin:0; }
+.figma-student .workspace-confirmation form .btn,
+.figma-student .activity-about-dialog .activity-about-close {
+  min-height:44px; min-width:44px; font-size:14px; white-space:normal; overflow-wrap:anywhere;
+}
+.figma-student .activity-about-dialog .activity-about-close { font-size:22px; }
+.figma-student .workspace-confirmation .btn:focus-visible { outline:3px solid var(--ui-focus); outline-offset:2px; }
+@media (max-height: 360px) {
+  .figma-student.yc-workspace dialog.workspace-confirmation { max-height:calc(100dvh - 16px); padding:12px; }
+  .figma-student .workspace-confirmation > h2 { font-size:18px; }
+  .figma-student .workspace-confirmation > p { margin:4px 0 10px; font-size:14px; line-height:1.5; }
+  .figma-student .workspace-confirmation form .btn { width:auto; padding:6px 10px; }
+}
+.figma-student .workspace-search-summary bdi {
+  display:inline-block; padding:2px 9px; margin-inline-start:4px; border-radius:9px;
+  background:var(--study-tint); color:var(--ui-link); font-weight:600; font-variant-numeric:tabular-nums;
+}
+.figma-student.yc-workspace .workspace-search-result {
+  border-color:var(--study-line); background:var(--study-canvas); border-radius:14px;
+}
+.figma-student.yc-workspace .workspace-search-result:is(:hover,:focus-visible) {
+  border-color:var(--ui-link); background:var(--study-tint);
+}
+.figma-student.yc-workspace .workspace-search-section h3 { font-size:14px; margin-inline:0; }
+.figma-student .workspace-search-dialog .workspace-search-copy { overflow-wrap:anywhere; }
+/* Retain the shared wait status without repainting a blurred full viewport. */
+.figma-student .app-wait:not(.app-wait--region):not([hidden]) {
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+  background:color-mix(in srgb,var(--study-canvas) 30%,transparent);
+}
+.figma-student .app-wait:not(.app-wait--region) .app-wait__emblem {
+  border-radius:50%; background:var(--study-paper); box-shadow:0 0 0 8px var(--study-paper),0 4px 26px #071d4d33;
+}
+.figma-student .st-content .study-blank {
+  display:flex; align-items:center; justify-content:center; flex-direction:column; gap:9px;
+  min-height:clamp(242px,42vh,410px); padding:40px 20px; text-align:center; color:var(--ui-text);
+}
+.figma-student .study-blank :is(h2,h3,.empty-state__title) {
+  margin:0; font:630 clamp(18px,2vw,23px)/1.5 var(--st-display); color:var(--ui-ink);
+}
+.figma-student .study-blank p { margin:0; max-width:44ch; font-size:14px; line-height:1.7; color:var(--ui-muted); text-wrap:balance; }
+.figma-student .st-content .study-sketch {
+  position:relative; isolation:isolate; display:grid; place-items:center; width:72px; height:68px;
+  margin:0 0 18px; transform:rotate(-8deg); border-radius:18px; background:#a2e8d5; color:#fff;
+}
+.figma-student .study-sketch::before {
+  content:''; position:absolute; inset:0; border-radius:inherit; z-index:-1;
+  transform:translate(6px,3px) rotate(16deg); background:#2054cd; box-shadow:inset 0 -5px #123d9f;
+}
+.figma-student .study-sketch::after {
+  content:''; position:absolute; width:19px; aspect-ratio:1; top:-10px; right:-25px;
+  background:#ffb738; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+}
+.figma-student .st-content .study-sketch .figma-icon { max-width:none; max-height:none; transform:translate(6px,3px) rotate(16deg); }
+.figma-student .learn-activity-meta time { display:inline-flex; align-items:center; flex-wrap:wrap; gap:3px 7px; }
+/* Only dates with a localized month follow the page direction. Numeric times stay LTR. */
+html[dir=rtl] .figma-student :is(.learn-activity-meta,.feedback-author,.study-history,.record-date,.record-enrollment-meta,.messenger-date,.messenger-conversation,.attendance-card-meta) time { direction:rtl; }
+.figma-student [data-message-count] { direction:ltr; unicode-bidi:isolate; }
+.figma-student :is(input,textarea)::placeholder { color:var(--ui-muted); opacity:1; }
+html[dir=rtl] .figma-student .grade-item-heading h3 { text-align:right; }
+.figma-student .learn-activity-card { position:relative; }
+.figma-student .learn-activity-card .learn-activity-action.btn { position:static; transform:none; }
+.figma-student .learn-activity-action::after { content:''; position:absolute; inset:0; border-radius:16px; }
+.figma-student .learn-activity-card:has(:focus-visible) { outline:2px solid var(--ui-focus); outline-offset:3px; }
+.figma-student .st-content :where(.btn:not(.day-course .btn)) { min-height:44px; }
+.figma-student .st-shell :is(a,button,summary,input,textarea,select):focus-visible {
+  outline:3px solid var(--ui-focus); outline-offset:3px;
+}
+.figma-student .st-navigation .st-nav-link[aria-current=page]:focus-visible,
+.figma-student .day-course .btn:focus-visible { outline-color:var(--ui-focus); box-shadow:0 0 0 2px white; }
+.figma-student.yc-workspace .st-content :is(a,button,summary,label) { touch-action:manipulation; }
+.figma-student.yc-workspace .st-content .btn:not(:disabled):hover { transform:none; }
+.figma-student .st-shell [data-header-filter-panel] {
+  border:1px solid var(--study-line); border-radius:18px; background:var(--study-paper);
+  box-shadow:0 16px 54px #051e4924; overscroll-behavior:contain;
+}
+.figma-student .st-shell [data-header-filter-panel] :is(input,select,button,.btn) { min-height:44px; }
+.figma-student.yc-workspace .workspace-header-filter > [class*="count"] {
+  display:grid;
+  place-items:center;
+  min-width:18px;
+  height:18px;
+  padding:0 3px;
+  background:var(--color-brand-blue);
+  color:white;
+  font-size:11px;
+}
+@media (max-width:639px) {
+  .figma-student.yc-workspace[data-workspace-header-titles] .st-shell .record-filter-form[data-header-filter-panel] {
+    padding:12px;
+    gap:10px;
+    scroll-padding-block:12px;
+  }
+  .figma-student .record-filter-form[data-header-filter-panel] .field { gap:3px; }
+  .figma-student .record-filter-form[data-header-filter-panel] label { margin:0; }
+  .figma-student .record-filter-form[data-header-filter-panel] .record-filter-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .figma-student .record-filter-form[data-header-filter-panel] .record-filter-actions .btn {
+    grid-column:auto;
+    padding-inline:6px;
+    white-space:normal;
+    text-align:center;
+  }
+}
+@media screen and (min-width:1024px) {
+  .figma-student.yc-workspace:not(.yc-messages) .st-shell :is(.st-header,.st-content) { max-width:1216px; }
+  .figma-student .st-header .st-header-actions { gap:10px; }
+  .figma-student.yc-workspace:not(.yc-messages) .st-header { padding-block:22px; }
+}
+@media screen and (max-width:1023px) {
+  /* Reserve the fixed bars on the scrolling viewport, including keyboard navigation. */
+  html:has(> body.figma-student.yc-workspace) {
+    scroll-padding-block:calc(82px + env(safe-area-inset-top)) calc(100px + env(safe-area-inset-bottom));
+  }
+  @supports not selector(:has(*)) {
+    .figma-student .st-content :is(a,button,input,select,textarea,summary) {
+      scroll-margin-block:calc(82px + env(safe-area-inset-top)) calc(100px + env(safe-area-inset-bottom));
+    }
+  }
+  .figma-student.yc-workspace[data-scroll-header=true] .st-header { background:var(--study-canvas); backdrop-filter:none; }
+  .figma-student.yc-workspace[data-header-scrolled=true] .st-header { border-bottom:1px solid var(--study-line); }
+  .figma-student .st-header .workspace-header-title { font-size:17px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .figma-student .st-shell :is(a,button,summary) { transition:none; }
+}
+/* On narrow headers keep Install accessible through the existing account menu. */
+@media screen and (max-width:1279px) {
+  .figma-student .st-header:has([data-student-install]:not([hidden])) > .workspace-device-actions { display:none; }
+}
+@media screen and (min-width:1280px) {
+  .figma-student .st-header .workspace-account-links [data-student-install] { display:none; }
+}
+@media screen and (min-width:1024px) {
+  .figma-student.yc-workspace .st-sidebar {
+    inset-block:0;
+    inset-inline-start:0;
+    width:clamp(226px,19vw,268px);
+    border:0;
+    border-inline-end:1px solid color-mix(in srgb,var(--ui-line) 60%,transparent);
+    border-radius:0;
+    background:var(--ui-surface);
+    box-shadow:none;
+    backdrop-filter:none;
+  }
+  .figma-student.yc-workspace .st-body { margin-inline-start:clamp(226px,19vw,268px); }
+  .figma-student.yc-workspace .st-brand { padding:20px; gap:10px; }
+  .figma-student.yc-workspace .st-brand img { width:42px; height:48px; }
+  .figma-student.yc-workspace .st-brand strong { font-size:20px; }
+  .figma-student .st-navigation .st-nav-label {
+    margin:17px 0 4px;
+    font-size:12px;
+    text-transform:none;
+    letter-spacing:normal;
+    color:var(--ui-muted);
+  }
+  .figma-student .st-navigation .st-nav-link {
+    margin:1px 0;
+    font-size:14px;
+    font-weight:550;
+    color:var(--ui-text);
+    border-radius:12px;
+  }
+  .figma-student .st-navigation .st-nav-link:hover { background:var(--ui-raised); }
+  .figma-student .st-navigation .st-nav-link[aria-current=page] {
+    background:var(--color-brand-blue);
+    box-shadow:none;
+    color:white;
+    font-weight:700;
+  }
+  .figma-student .st-navigation .st-nav-link:focus-visible { outline:3px solid var(--ui-focus); outline-offset:2px; }
+}
+@media screen and (max-width:1023px) {
+  .figma-workspace.figma-student .workspace-mobile-nav {
+    --mobile-wash:var(--ui-soft);
+    --mobile-blue:var(--ui-link);
+    --mobile-muted:var(--ui-muted);
+    --mobile-icon-size:20px;
+    background:var(--ui-surface);
+    border-color:color-mix(in srgb,var(--ui-line) 60%,transparent);
+    border-radius:21px;
+    box-shadow:0 6px 25px #0b2b5421;
+  }
+  .figma-student .workspace-mobile-nav .workspace-mobile-indicator { border-radius:15px; box-shadow:none; }
+  .figma-workspace.figma-student .workspace-mobile-nav :is(a,button) { font-size:clamp(10px,2.8vw,12px); min-height:50px; font-weight:600; gap:4px; }
+  .figma-workspace.figma-student .workspace-more-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .figma-workspace.figma-student .workspace-more-grid .st-nav-link {
+    background:var(--ui-raised); color:var(--ui-text); font-size:12px;
+    flex-direction:column; gap:6px; padding:8px 3px; text-align:center;
+  }
+  .figma-workspace.figma-student .workspace-more-grid .st-nav-link > span { flex:auto; }
+  .figma-workspace.figma-student .workspace-more-grid .st-nav-link:is(:hover,[aria-current=page]) { background:var(--ui-soft); color:var(--ui-link); }
+}
+@media screen and (max-width:374px) {
+  .figma-workspace.figma-student .workspace-more-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media screen and (min-width:1024px) and (max-height:780px) {
+  .figma-student.yc-workspace .st-brand { padding-block:12px; }
+  .figma-student .st-navigation .st-nav-label { margin-block:9px 3px; }
+  .figma-student .st-navigation .st-nav-link { padding-block:8px; min-height:40px; }
+}
+@media (forced-colors:active) {
+  .figma-student :is(.st-nav-link,.workspace-mobile-nav a,.workspace-mobile-nav button)[aria-current=page] { outline:2px solid Highlight; outline-offset:-3px; }
+}

@@ -33,26 +33,45 @@ window.aelmsModules.register(document.currentScript, function (scope) {
   let running = false;
   let paused = false;
   try { disabled = localStorage.getItem(disabledKey) === '1'; } catch (_) { /* Storage can be restricted. */ }
-  const initial = readSavedPages();
+  const initial = readSavedPages(true);
+  const outline = panel.closest('[data-focus-outline]');
+  if (outline) scope.listen(outline, 'toggle', async () => {
+    await initial;
+    if (outline.open && available && !scope.signal.aborted && !running && !remove.disabled) {
+      await readSavedPages(false);
+    }
+  });
 
-  async function readSavedPages() {
+  async function readSavedPages(firstOpen) {
     try {
       const names = await caches.keys();
-      for (const name of names) {
-        if (name.startsWith(prefix) && name !== cacheName) await caches.delete(name);
-      }
-      if (names.includes(cacheName) && !disabled) {
-        const cache = await caches.open(cacheName);
-        for (const item of await cache.keys()) {
-          const number = Number(item.url.slice(keyRoot.length));
-          if (item.url.startsWith(keyRoot) && sources.has(number)) saved.add(number);
+      if (firstOpen) {
+        for (const name of names) {
+          if (name.startsWith(prefix) && name !== cacheName) await caches.delete(name);
         }
       }
-      if (scope.signal.aborted) return;
+      // Other tabs may have saved or removed pages since the reader opened.
+      const cache = !disabled && names.includes(cacheName) ? await caches.open(cacheName) : null;
+      const keys = cache ? await cache.keys() : [];
+      if (scope.signal.aborted || running || remove.disabled || (cache && disabled)) return;
+      saved.clear();
+      for (const item of keys) {
+        const number = Number(item.url.slice(keyRoot.length));
+        if (item.url.startsWith(keyRoot) && sources.has(number)) saved.add(number);
+      }
       panel.hidden = false;
-      update();
-    } catch (_) { available = false; }
+      update(paused ? status.dataset.paused : null);
+    } catch (_) { if (firstOpen) available = false; }
   }
+  scope.listen(window, 'storage', event => {
+    if (event.key !== disabledKey) return;
+    disabled = event.newValue === '1';
+    if (disabled) {
+      saved.clear();
+      paused = false;
+      update(status.dataset.removed);
+    }
+  });
   function update(message) {
     const complete = saved.size === sources.size;
     progress.max = sources.size;
@@ -62,8 +81,10 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     pause.hidden = !running;
     pause.setAttribute('aria-disabled', paused && running ? 'true' : 'false');
     remove.hidden = running || !saved.size;
-    status.textContent = message || (complete ? status.dataset.ready : status.dataset.count
-      .replace('%(saved)s', saved.size).replace('%(total)s', sources.size));
+    const count = status.dataset.count.replace('%(saved)s', saved.size).replace('%(total)s', sources.size);
+    status.textContent = message === status.dataset.paused && !complete
+      ? message + ' ' + count
+      : message || (complete ? status.dataset.ready : count);
   }
   function setDisabled(value) {
     disabled = value;
@@ -158,7 +179,7 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     running = false;
     if (!scope.signal.aborted) {
       const returnFocus = document.activeElement === pause;
-      update(paused ? status.dataset.paused : saved.size === sources.size ? null : status.dataset.incomplete);
+      update(saved.size === sources.size ? null : paused ? status.dataset.paused : status.dataset.incomplete);
       if (returnFocus) (save.hidden ? remove : save).focus({preventScroll:true});
     }
   });
@@ -168,11 +189,17 @@ window.aelmsModules.register(document.currentScript, function (scope) {
     update(status.dataset.paused);
   });
   scope.listen(remove, 'click', async () => {
+    const prompt = remove.dataset.removePrompt;
+    const confirmed = window.aelmsConfirm
+      ? await window.aelmsConfirm(prompt, remove.textContent.trim(), 'Cancel')
+      : window.confirm(prompt);
+    if (!confirmed || scope.signal.aborted || running || remove.disabled) return;
     setDisabled(true);
     remove.disabled = true;
     try {
       await caches.delete(cacheName);
       saved.clear();
+      paused = false;
       update(status.dataset.removed);
       save.focus({preventScroll:true});
     } catch (_) { update(status.dataset.incomplete); }

@@ -1,15 +1,27 @@
 {% extends 'layouts/portal_base.html' %}
 {% import 'student/_saved_moments.html' as moments %}
+{% import 'student/_feature_guide.html' as guide %}
 {% block title %}{{ _('My notebook') }}{% endblock %}
+{% block student_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student/study.css', v='coast-1') }}">{% endblock %}
 {% block protected_styles %}
   {{ super() }}
   {{ moments.styles() }}
+  {{ guide.styles() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/student/daily_words.css', v='account-2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/student/word_notebook.css', v='6') }}">
 {% endblock %}
 {% block body_scripts %}
   {{ super() }}
   {{ moments.script() }}
+  {{ guide.script() }}
+  <script src="{{ url_for('static', filename='js/word_account.js', v='account-3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/daily_words.js', v='account-2') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/word_notebook.js', v='account-3') }}" defer></script>
 {% endblock %}
 {% block portal_content %}
+  {% set inside_notebook = true %}
+  {% include 'student/_daily_words.html' %}
+  {% include 'student/_word_notebook.html' %}
   {{ moments.notebook(current_user.public_id) }}
   {{ moments.practice_cards() }}
 {% endblock %}

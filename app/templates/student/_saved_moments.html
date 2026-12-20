@@ -1,6 +1,6 @@
 {% import '_figma_ui.html' as ui %}
 {% macro save_dialog(account=none) -%}
-<dialog class="moment-dialog" data-moment-dialog aria-labelledby="moment-dialog-title" aria-describedby="moment-dialog-description">
+<dialog class="moment-dialog" data-moment-dialog data-workbook-label="{{ _('Workbook') }}" aria-labelledby="moment-dialog-title" aria-describedby="moment-dialog-description">
   {% if account %}<span data-moment-feedback-account="{{ account }}" hidden></span>{% endif %}
   <header class="moment-dialog__top" data-research-exclude>
     <span class="moment-dialog__symbol" data-moment-symbol="bookmark">{{ ui.icon('bookmark', 23) }}</span>
@@ -42,7 +42,7 @@
   </form>
   <div class="moment-dialog__actions" data-moment-finished hidden>
     <button class="btn btn--secondary" type="button" data-moment-close data-research-exclude>{{ _('Back to teacher feedback') if account else _('Continue reading') }}</button>
-    <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-open-notebook data-research-action="open" data-research-learning>{{ _('Open notebook') }} {{ ui.icon('arrow-up', 15) }}</a>
+    <a class="btn btn--primary" href="{{ url_for('student.notebook', _anchor='saved-moments-title') }}" data-moment-open-notebook data-research-action="open" data-research-learning>{{ _('Open notebook') }} {{ ui.icon('arrow-up', 15) }}</a>
     <a class="btn btn--primary" href="{{ url_for('student.notebook') }}" data-moment-start-practice data-research-action="start" data-research-learning hidden>
       <span data-start-practice-label data-feedback="{{ _('Practise this correction') }}" data-clip="{{ _('Practise this clip') }}"></span> {{ ui.icon('pen', 16) }}
     </a>
@@ -59,14 +59,14 @@
 {%- endmacro %}
 
 {% macro styles() -%}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/saved_moments.css', v='notebook-review-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/saved_moments.css', v='notebook-review-3') }}">
 {%- endmacro %}
 {% macro script() -%}
-<script src="{{ url_for('static', filename='js/saved_moments.js', v='notebook-review-2') }}" defer></script>
+<script src="{{ url_for('static', filename='js/saved_moments.js', v='notebook-review-3') }}" defer></script>
 {%- endmacro %}
 
 {% macro notebook(account) -%}
-<section class="saved-moments" id="saved-moments" data-saved-notebook="{{ account }}"
+<section class="saved-moments" id="saved-moments" data-saved-notebook="{{ account }}" data-workbook-label="{{ _('Workbook') }}"
          data-page-label="{{ _('Page %(page)s') }}"
          data-limit="{{ _('Your notebook is full. Remove a moment and try again.') }}"
          data-failed="{{ _('This browser could not save the change.') }}"
@@ -79,8 +79,11 @@
       <p>{{ _('Pages, clips and teacher comments you saved on this device.') }}</p></div>
     </div>
     <details class="saved-moments__help">
-      <summary>{{ ui.icon('help', 18) }} {{ _('How to use your notebook') }}</summary>
+      <summary>{{ ui.icon('help', 18) }} {{ _('How to use your notebook') }}
+        <span class="learn-tip-badge" data-guide-notebook hidden>{{ ui.icon('spark', 14) }} {{ _('New') }}</span>
+      </summary>
       <ol>
+        <li>{{ _('In My words, add a word and its meaning. Choose the daily review or search for specific words to practise.') }}</li>
         <li>{{ _('In a book, use the bookmark button to save the page you’re reading.') }}</li>
         <li>{{ _('In the player, save a clip at the part you want to hear again.') }}</li>
         <li>{{ _('Save teacher feedback from a submitted assignment or recording to practise it later.') }}</li>
@@ -122,9 +125,9 @@
     </label>
   </div>
   <div class="saved-moments__empty" data-moment-empty>
-    <span class="saved-moments__icon">{{ ui.icon('bookmark', 23) }}</span>
+    <img src="{{ url_for('static', filename='images/student-notebook.svg') }}" alt="" width="208" height="148" loading="lazy">
     <p>{{ _('Save a page, a clip or a teacher comment to find it here.') }}</p>
-    <a class="btn btn--secondary" href="{{ url_for('workspace.student_courses') }}">{{ _('Open my courses') }}</a>
+    <a class="btn btn--primary" href="{{ url_for('workspace.student_courses') }}">{{ ui.icon('book',18) }} {{ _('Open my courses') }}</a>
   </div>
   <p class="saved-moments__no-results" data-moment-no-results role="status" hidden>{{ _('No saved moments match your filters.') }}</p>
   <ul class="saved-moments__list" data-moment-list></ul>
