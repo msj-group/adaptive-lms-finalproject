@@ -1,5 +1,5 @@
 id,lane,task,needs,deliverable,acceptance,state,owner
-A01,A,Validate the export manifest,-,manifest.py,Check Study scope and activity protocol plus feature versions and file hashes. Reject missing or duplicate members without extracting the ZIP.,active,AhmedMlitan
+A01,A,Validate the export manifest,-,manifest.py,Check Study scope and activity protocol plus feature versions and file hashes. Reject missing or duplicate members without extracting the ZIP.,done,AhmedMlitan
 B01,B,Specify the comparison,-,protocol.md,Name the activity target and baseline and candidates. Fix the split rule and metrics and threshold policy and insufficient evidence stops before viewing rows.,open,
 A02,A,Validate activity responses,A01,feedback.py,Parse True and False explicitly. Keep the exported eligibility flag and binary target. Reject contradictions and separate activity from context.,open,
 B02,B,Plan participant folds,B01,splits.py,Return deterministic Fold indices by subject_code. Check disjoint groups and class support on both sides. Never fall back to a row split.,open,
