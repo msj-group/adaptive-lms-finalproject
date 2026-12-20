@@ -39,11 +39,32 @@ before exposing two binary streams from the same snapshot. No extraction is
 needed. The caller must still respect the archive's retention deadline.
 
 Inside the context manager, A02 reads `export.feedback` and A03 reads
-`export.features`. Wrap each in a UTF-8 text reader with `newline=""` for CSV.
-The streams close when the context ends. Keep `archive_sha256`,
+`export.features`. The streams close when the context ends. Keep `archive_sha256`,
 `manifest_sha256` and `cutoff_ms` in the private run record. Stop on
 `ExportError`. The reader checks file integrity and versions only. A04 must
 still filter eligible development examples and enforce target separation.
+
+## A02 response reader
+
+[read_feedback](feedback.py) consumes the verified feedback stream once.
+During the authorized data phase, use it inside the A01 context.
+
+```python
+from ml.training.feedback import read_feedback
+from ml.training.manifest import open_verified_export
+
+with open_verified_export(path, expected_manifest_sha256=digest) as export:
+    responses = read_feedback(export)
+    # The feature stream remains available for A03 here.
+```
+
+`responses.activity` and `responses.context` hold separate development outcomes.
+Each includes ineligible rows for exclusion counts. A missing label stays
+`None`, while an eligible low rating has the label `0`. Timely answers can
+still be ineligible. Never turn them into training examples based on timing.
+`responses.monitoring_refs` contains only the feedback references needed to
+exclude monitoring snapshots from the join. A malformed record stops the
+whole read with `ExportError`. No row contents appear in the error.
 
 ## Reserve a task
 
