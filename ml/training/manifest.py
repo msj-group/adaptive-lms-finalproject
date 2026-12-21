@@ -29,6 +29,7 @@ _PAYLOADS = frozenset({
     "sessions.csv", "events.csv", "delivery.csv", "data_dictionary.csv",
     FEEDBACK_FILE, FEATURE_FILE, "decision_windows.csv", "activity_feedback_notes.json",
 })
+_ACTIONS = "learning_actions.csv"
 _VERSIONS = {
     "format": EXPORT_FORMAT,
     "protocol_version": PROTOCOL_VERSION,
@@ -68,7 +69,9 @@ def _invalid_constant(_value):
 def _verify_manifest(archive: ZipFile, expected_digest: str) -> dict:
     members = archive.infolist()
     names = {info.filename for info in members}
-    if len(names) != len(members) or names != _PAYLOADS | {_MANIFEST}:
+    payloads = names - {_MANIFEST}
+    if (len(names) != len(members) or _MANIFEST not in names
+            or payloads not in (_PAYLOADS, _PAYLOADS | {_ACTIONS})):
         raise ExportError("Missing, unexpected or duplicate activity export members.")
     for info in members:
         if (info.orig_filename != info.filename or info.flag_bits & 1
@@ -92,13 +95,23 @@ def _verify_manifest(archive: ZipFile, expected_digest: str) -> dict:
     contract = manifest.get("activity_contract")
     if not isinstance(contract, dict) or not {FEEDBACK_FILE, FEATURE_FILE} <= contract.keys():
         raise ExportError("Missing activity feedback contract.")
+    # The newer exporter adds a descriptive subset of events. Authenticate
+    # it with the rest of the archive, but never expose it as training input.
+    if _ACTIONS in payloads:
+        actions = manifest.get("learning_actions")
+        if (not isinstance(actions, dict) or actions.get("file") != _ACTIONS
+                or actions.get("version") != "learning-actions.v1"
+                or actions.get("join") != ["session_ref", "event_uid"]):
+            raise ExportError("Invalid learning actions contract.")
+    elif "learning_actions" in manifest:
+        raise ExportError("Missing declared learning actions file.")
     cutoff = manifest.get("cutoff_ms")
     if type(cutoff) is not int or cutoff <= 0:
         raise ExportError("Invalid snapshot cutoff.")
     hashes = manifest.get("files")
-    if not isinstance(hashes, dict) or hashes.keys() != _PAYLOADS:
+    if not isinstance(hashes, dict) or hashes.keys() != payloads:
         raise ExportError("Incomplete or unexpected manifest file list.")
-    for name in sorted(_PAYLOADS):
+    for name in sorted(payloads):
         digest = sha256()
         with archive.open(name) as source:
             while chunk := source.read(64 * 1024):
