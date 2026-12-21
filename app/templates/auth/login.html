@@ -75,6 +75,7 @@
         <button class="ec-action ec-primary" type="submit" name="{{ form.submit.name }}" data-login-submit><span data-login-label>{{ _('Sign in') }}</span><span class="ec-arrow">{{ ui.icon('arrow', 21) }}</span><span class="ec-loading" aria-hidden="true" data-login-spinner hidden></span></button>
         <a class="ec-action ec-secondary" href="{{ url_for('auth.placement', next=request.args.get('next')) }}">{{ ui.icon('graduation', 22) }}<span>{{ _('Placement test') }}</span></a>
       </form>
+      {% if not g.preview_exit_url %}{% include 'pwa/_update.html' %}{% endif %}
       <p id="email-format-status" class="sr-only" role="status" aria-live="polite" data-email-status></p>
       <p class="sr-only" role="status" aria-live="polite" data-login-status></p>
     </section>

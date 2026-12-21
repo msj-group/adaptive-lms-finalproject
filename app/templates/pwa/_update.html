@@ -1,0 +1,16 @@
+<aside class="pwa-update" data-pwa-update data-research-exclude hidden>
+  <img src="{{ url_for('static', filename='pwa/learn-192.png') }}" alt="" width="40" height="40" loading="lazy">
+  <div>
+    <strong role="status">
+      <span data-pwa-updated hidden>{{ _('The app updated automatically') }}</span>
+      <span data-pwa-launch hidden>{{ _('New launch screen for Android') }}</span>
+    </strong>
+    <details data-pwa-android hidden>
+      <summary>{{ _('Still seeing the old logo?') }}</summary>
+      <p>{{ _('Connect to Wi-Fi, plug in your phone and leave the app closed. Chrome can take a day or two to update the launch screen.') }}</p>
+    </details>
+  </div>
+  <button type="button" data-pwa-dismiss aria-label="{{ _('Close') }}">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  </button>
+</aside>

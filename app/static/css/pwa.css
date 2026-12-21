@@ -10,6 +10,29 @@
 .pwa-install-dialog .pwa-install-note { color:var(--ui-muted); font-size:12px; margin-bottom:22px; }
 .pwa-install-dialog [hidden] { display:none!important; }
 [data-pwa-install][hidden] { display:none!important; }
+.pwa-update[hidden], .pwa-update [hidden] { display:none!important; }
+.pwa-update {
+  display:grid; grid-template-columns:40px minmax(0,1fr) 44px; gap:12px;
+  align-items:start; margin-block:0 16px; padding:14px 12px;
+  background:var(--ui-surface); color:var(--ui-text);
+  border:1px solid var(--ui-line); border-radius:18px;
+  font-size:.94rem; line-height:1.55; overflow-wrap:anywhere; text-align:start;
+}
+.ec-card .pwa-update { margin-block:18px 0; }
+.pwa-update img { margin-block-start:2px; border-radius:12px; }
+.pwa-update strong { display:block; font-weight:700; }
+.pwa-update summary { color:var(--ui-link, #2357bb); cursor:pointer; font-weight:650; padding-block:5px; }
+.pwa-update details p { margin:6px 0 0; font-size:.9rem; line-height:1.65; }
+.pwa-update button {
+  display:grid; place-items:center; inline-size:44px; block-size:44px;
+  color:inherit; background:transparent; border:0; border-radius:50%; cursor:pointer;
+}
+.pwa-update button:hover { background:var(--ui-soft); }
+.pwa-update :is(button,summary):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+@media (max-width:420px) {
+  .pwa-update { grid-template-columns:32px minmax(0,1fr) 44px; gap:8px; padding:12px 8px; }
+  .pwa-update img { inline-size:32px; block-size:32px; }
+}
 @media (display-mode:standalone),(display-mode:fullscreen) { [data-pwa-install] { display:none!important; } }
 
 /* Paint the cutout with the app canvas; keep interactive controls in safe bounds. */

@@ -14,7 +14,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='pwa/learn-touch-180.png') }}">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='pwa/icon-clear-192.png') }}">
   {% include 'pwa/_startup.html' %}
-  <script src="{{ url_for('static', filename='js/pwa.js', v='student-setup-2') }}" data-worker-url="{{ url_for('pwa.service_worker') }}" data-app-runtime defer></script>
+  <meta name="youth-ui" content="{{ ui_revision }}"{% if request.method == 'GET' and request.endpoint in ('auth.login','student.dashboard','teacher.dashboard','admin.dashboard','research.dashboard') %} data-refresh-home{% endif %}>
+  <script src="{{ url_for('static', filename='js/pwa.js', v='auto-1') }}" data-worker-url="{{ url_for('pwa.service_worker') }}" data-version-url="{{ url_for('pwa.app_version') }}" data-app-runtime defer></script>
   <script src="{{ url_for('static', filename='js/device_push.js', v='device-check-3') }}" data-status-url="{{ url_for('device_push.status') }}" data-restore-url="{{ url_for('device_push.restore') }}" data-renew-url="{{ url_for('device_push.renew') }}" data-subscribe-url="{{ url_for('device_push.subscribe') }}" data-language-url="{{ url_for('device_push.language') }}" data-remember-url="{{ url_for('auth.remember_device') }}" data-app-runtime defer></script>
   {% set require_device_setup = config.get('DEVICE_PUSH_ENABLED') and current_user.is_authenticated and current_user.role in ('student','teacher') %}
   {% if require_device_setup %}
@@ -56,7 +57,7 @@
   {% if current_user.is_authenticated %}<link rel="stylesheet" href="{{ url_for('static', filename='css/mobile_workspace.css', v='mobile-workspace-1') }}">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/platform_scroll.css', v='native-scroll-1') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/notices.css', v='quiet-notices-1') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pwa.css', v='reader-expanded-3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pwa.css', v='launch-guide-1') }}">
   {% if media_assets or request.endpoint == 'student.material_open' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/course_media.css', v='student-audio-14') }}">
   {% endif %}

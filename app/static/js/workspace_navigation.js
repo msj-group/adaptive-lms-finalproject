@@ -311,6 +311,9 @@
     if (bypass) { bypass = false; return; }
     if (!ready || !event.canIntercept || event.hashChange || event.navigationType === "reload" ||
         event.downloadRequest !== null) return;
+    // Use a normal document load for the next user navigation after an
+    // upgrade. Keep submissions on their original path without replaying.
+    if (!event.formData && !event.destination.sameDocument && window.aelmsInstallApp?.hasUpdate?.()) return;
     const target = new URL(event.destination.url);
     if (target.origin !== location.origin || !document.querySelector(scopeSelector)?.content ||
         /\.(pdf|csv|zip|mp3|mp4|wav|webm|xlsx|docx)$/i.test(target.pathname) ||

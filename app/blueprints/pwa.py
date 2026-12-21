@@ -1,7 +1,45 @@
 """Public install metadata; private application content is never offline-cached."""
+from hashlib import sha256
+from pathlib import Path
+
 from flask import Blueprint, jsonify, send_from_directory, current_app, request, url_for
 
 pwa_bp = Blueprint("pwa", __name__)
+
+
+@pwa_bp.record_once
+def prepare_ui_revision(state):
+    """Compute the marker once per app, not at the expense of each request."""
+    app = state.app
+    root = Path(app.root_path)
+    digest = sha256()
+    marker = root.parent / "release-commit.txt"
+    if marker.is_file():
+        digest.update(marker.read_bytes())
+    else:
+        # The local workstation has no deployment marker.
+        for folder in ("templates", "locales", "static"):
+            for path in sorted((root / folder).rglob("*")):
+                if path.suffix in {".html", ".js", ".css", ".json"} and path.is_file():
+                    digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+                    digest.update(path.read_bytes())
+    revision = digest.hexdigest()[:20]
+    app.extensions["ui_revision"] = revision
+    app.jinja_env.globals["ui_revision"] = revision
+
+
+@pwa_bp.app_url_defaults
+def version_ui_assets(endpoint, values):
+    # Keep manifest, start URL and worker scope stable across installations.
+    if endpoint == "static" and str(values.get("filename", "")).endswith((".css", ".js")):
+        values.setdefault("rev", current_app.extensions["ui_revision"])
+
+
+@pwa_bp.get("/app-version")
+def app_version():
+    response = jsonify(revision=current_app.extensions["ui_revision"])
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @pwa_bp.get("/favicon.ico")

@@ -6158,5 +6158,9 @@
   "Could not read some saved words. Your browser copy is still here.": "تعذّرت قراءة بعض الكلمات. ما زالت نسختك محفوظة في هذا المتصفح.",
   "Your account can hold 500 words. Free up space and try again. Your browser copy is safe.": "يتّسع حسابك لخمسمئة كلمة. احذف بعض الكلمات وحاول مجددًا. تبقى نسختك محفوظة في المتصفح.",
   "Could not transfer your words. Your browser copy is safe. Try again.": "تعذّر نقل الكلمات. تبقى نسختك محفوظة في هذا المتصفح. حاول مجددًا.",
-  "Could not save your review. Check your connection and try again.": "تعذّر حفظ المراجعة. تحقّق من اتصالك وحاول مجددًا."
+  "Could not save your review. Check your connection and try again.": "تعذّر حفظ المراجعة. تحقّق من اتصالك وحاول مجددًا.",
+  "The app updated automatically": "تحدّث التطبيق تلقائيًا",
+  "New launch screen for Android": "شاشة بداية جديدة لأندرويد",
+  "Still seeing the old logo?": "هل ما زال الشعار القديم يظهر؟",
+  "Connect to Wi-Fi, plug in your phone and leave the app closed. Chrome can take a day or two to update the launch screen.": "اتصل بشبكة واي فاي، وصِل الهاتف بالشاحن واترك التطبيق مغلقًا. قد يستغرق كروم يومًا أو يومين لتحديث شاشة البداية."
 }

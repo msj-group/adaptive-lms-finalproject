@@ -1,7 +1,7 @@
 /* Only public static UI assets enter CacheStorage. No private/offline lessons. */
 'use strict';
 const CACHE_PREFIX = 'youth-public-shell-';
-const CACHE = CACHE_PREFIX + 'v8';
+const CACHE = CACHE_PREFIX + 'v9';
 const OFFLINE = '/static/pwa/offline.html';
 const CORE = [OFFLINE, '/static/pwa/learn-192.png', '/static/pwa/icon-clear-192.png'];
 const MAX_ASSETS = 80;
@@ -13,8 +13,9 @@ function safePushTarget(value) {
 }
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
-  // Let an existing worker finish its open sessions. Never force a quiz reload.
+  // This worker only handles public assets and network-first navigations.
+  // Activation does not reload a document, claim other tabs or touch drafts.
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

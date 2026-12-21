@@ -21,6 +21,9 @@
       {% if research and research.feedback and request.blueprint != 'messages' %}
         {% with feedback=research.feedback %}{% include 'student/_activity_feedback_form.html' %}{% endwith %}
       {% endif %}
+      {% if request.endpoint == home_endpoint and not g.preview_exit_url %}
+        {% include 'pwa/_update.html' %}
+      {% endif %}
       {{ page_content }}
       {% if request.blueprint != 'messages' %}{% include '_workspace_navigation.html' %}{% endif %}
     </div>
