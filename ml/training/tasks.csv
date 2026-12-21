@@ -8,7 +8,7 @@ B03,B,Build Explainable Boosting Machine (EBM),B01,ebm_model.py,Implement Classi
 A04,A,Join eligible examples,A02 A03,examples.py,Check unique feedback_ref pairs and matching completion and cutoff times. Admit development only and emit one target per run as Example records.,done,AhmedMlitan
 B04,B,Build XGBoost,B01,xgb_model.py,"Implement Classifier with fixed tree depth, regularization and seed. Return positive-class probabilities. Exclude outer validation from early stopping.",done,AhmedMlitan
 A05,A,Design the feasibility report,A04,coverage.py,Count eligible and excluded rows by reason and target plus development people per class. Flag mixed partitions or overlapping duplicate exports.,done,AhmedMlitan
-B05,B,Build Random Forest,B01,forest.py,"Implement Classifier with fixed depth, minimum leaf size and seed. Return positive-class probabilities on the same features and participant folds as EBM and XGBoost.",active,AhmedMlitan
+B05,B,Build Random Forest,B01,forest.py,"Implement Classifier with fixed depth, minimum leaf size and seed. Return positive-class probabilities on the same features and participant folds as EBM and XGBoost.",done,AhmedMlitan
 A06,A,Prepare fold preprocessing,A03,preprocess.py,Implement Transformer. Learn medians and scaling and categories on training only. Retain missing indicators and handle unsupported values and unseen categories.,done,AhmedMlitan
 B06,B,Score probabilities and report prevalence,B01,metrics.py,"Use prevalence as a reference for average precision. Report Brier score, calibration counts and unsupported folds.",open,
 A07,A,Run one fold,A04 A06 B02 B03,fold_runner.py,Create fresh transformer and classifier instances. Fit on train indices only and return held-out Prediction records in validation order.,open,
