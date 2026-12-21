@@ -5,6 +5,7 @@ or identifier in this module is a predictor. No LMS or database imports.
 """
 
 import csv
+from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from io import TextIOWrapper
 import re
@@ -122,8 +123,10 @@ def _parse(row: dict[str, str], cutoff_ms: int) -> Feedback:
     )
 
 
-def read_feedback(export: VerifiedExport) -> FeedbackBatch:
-    """Consume the feedback stream once. Return no partial batch on a malformed row."""
+def read_feedback(
+    export: VerifiedExport, *, snapshot_cutoffs: Mapping[str, int] | None = None
+) -> FeedbackBatch:
+    """Optionally verify all completion times before discarding monitoring metadata."""
     activity: list[Feedback] = []
     context: list[Feedback] = []
     monitoring_refs: set[str] = set()
@@ -142,6 +145,9 @@ def read_feedback(export: VerifiedExport) -> FeedbackBatch:
                 item = _parse(dict(zip(_HEADER, values)), export.cutoff_ms)
                 if item.feedback_ref in seen:
                     raise ExportError("Duplicate feedback reference.")
+                if (snapshot_cutoffs is not None
+                        and snapshot_cutoffs.get(item.feedback_ref) != item.completed_at_ms):
+                    raise ExportError("Missing snapshot or mismatched completion time.")
                 seen.add(item.feedback_ref)
                 if partitions.setdefault(item.subject_code, item.analysis_partition) != item.analysis_partition:
                     raise ExportError("Participant crosses analysis partitions.")
