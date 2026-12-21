@@ -3,7 +3,7 @@ A01,A,Validate the export manifest,-,manifest.py,Check Study scope and activity 
 B01,B,Specify the three-model comparison,-,protocol.md,"Predefine the end-of-activity comparison of EBM, XGBoost and Random Forest. Fix participant splits, metrics, threshold selection and stopping rules. Keep early prediction separate.",open,
 A02,A,Validate activity responses,A01,feedback.py,Parse True and False explicitly. Keep the exported eligibility flag and binary target. Reject contradictions and separate activity from context.,done,AhmedMlitan
 B02,B,Plan participant folds,B01,splits.py,Return deterministic Fold indices by subject_code. Check disjoint groups and class support on both sides. Never fall back to a row split.,open,
-A03,A,Check feature snapshots,A01,snapshots.py,Validate payload version and types and cutoff. Allow only named values and their missingness and support and denominators. Reject unknown predictors.,open,
+A03,A,Check feature snapshots,A01,snapshots.py,Validate payload version and types and cutoff. Allow only named values and their missingness and support and denominators. Reject unknown predictors.,active,AhmedMlitan
 B03,B,Build Explainable Boosting Machine (EBM),B01,ebm_model.py,Implement Classifier with fixed interaction settings and seed. Return positive-class probabilities. Explain feature contributions without inferring causality.,open,
 A04,A,Join eligible examples,A02 A03,examples.py,Check unique feedback_ref pairs and matching completion and cutoff times. Admit development only and emit one target per run as Example records.,open,
 B04,B,Build XGBoost,B01,xgb_model.py,"Implement Classifier with fixed tree depth, regularization and seed. Return positive-class probabilities. Exclude outer validation from early stopping.",open,
