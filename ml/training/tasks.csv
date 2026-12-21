@@ -1,6 +1,6 @@
 id,lane,task,needs,deliverable,acceptance,state,owner
 A01,A,Validate the export manifest,-,manifest.py,Check Study scope and activity protocol plus feature versions and file hashes. Reject missing or duplicate members without extracting the ZIP.,done,AhmedMlitan
-B01,B,Specify the three-model comparison,-,protocol.md,"Predefine the end-of-activity comparison of EBM, XGBoost and Random Forest. Fix participant splits, metrics, threshold selection and stopping rules. Keep early prediction separate.",open,
+B01,B,Specify the three-model comparison,-,protocol.md,"Predefine the end-of-activity comparison of EBM, XGBoost and Random Forest. Fix participant splits, metrics, threshold selection and stopping rules. Keep early prediction separate.",active,AhmedMlitan
 A02,A,Validate activity responses,A01,feedback.py,Parse True and False explicitly. Keep the exported eligibility flag and binary target. Reject contradictions and separate activity from context.,done,AhmedMlitan
 B02,B,Plan participant folds,B01,splits.py,Return deterministic Fold indices by subject_code. Check disjoint groups and class support on both sides. Never fall back to a row split.,open,
 A03,A,Check feature snapshots,A01,snapshots.py,Validate payload version and types and cutoff. Allow only named values and their missingness and support and denominators. Reject unknown predictors.,done,AhmedMlitan
