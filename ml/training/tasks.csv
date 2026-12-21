@@ -14,7 +14,7 @@ B06,B,Score probabilities and report prevalence,B01,metrics.py,"Use prevalence a
 A07,A,Run one fold,A04 A06 B02 B03,fold_runner.py,Create fresh transformer and classifier instances. Fit on train indices only and return held-out Prediction records in validation order.,done,AhmedMlitan
 B07,B,Select an operating point,B02 B06,threshold.py,Select the threshold inside grouped inner development folds. Report precision and recall on untouched outer predictions. Stop if inner support fails.,done,AhmedMlitan
 A08,A,Define a private run record,A05 A07,run_record.py,Record versions and seed and configuration and fold checksums privately. Exclude identifiers and raw rows from aggregate reports.,open,
-B08,B,Describe uncertainty,B06,uncertainty.py,Resample whole participants with a fixed seed. Report usable resamples and uncertainty or explain why it is unavailable.,active,AhmedMlitan
+B08,B,Describe uncertainty,B06,uncertainty.py,Resample whole participants with a fixed seed. Report usable resamples and uncertainty or explain why it is unavailable.,done,AhmedMlitan
 C01,A,Connect the offline runner,A08 B03 B04 B05 B07 B08,run.py,"Run EBM, XGBoost and Random Forest under one grouped evaluation per target. Require explicit private paths. Provide a plan mode that reads no dataset.",open,
 C02,B,Review and freeze the plan,C01,freeze.md,Review both lanes against the exporter. Record approved settings and dependency versions and feasibility stops. Keep monitoring and final test closed.,open,
 D01,A,Obtain the authorized archive,C02,Private archive receipt,After separate data authorization verify one current Researcher Study activity ZIP privately. Record its digest and cutoff and expiry. Never commit the archive.,open,
