@@ -44,13 +44,39 @@ class ExportError(ValueError):
     """The supplied archive cannot be used as a verified activity export."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class VerifiedExport:
     archive_sha256: str
     manifest_sha256: str
     cutoff_ms: int
     feedback: BinaryIO = field(repr=False)
     features: BinaryIO = field(repr=False)
+    configuration_version: int
+    expiry_at_ms: int
+    feedback_rows: int
+
+
+def _scope(manifest: dict) -> tuple[int, int, int]:
+    """Reproduce the exporter's oldest-session retention limit from verified metadata."""
+    counts = manifest.get("counts")
+    version = manifest.get("configuration_version")
+    days = manifest.get("retention_days")
+    if (not isinstance(counts, dict) or type(version) is not int or version <= 0
+            or type(days) is not int or days <= 0):
+        raise ExportError("Missing collection or retention metadata.")
+    sessions = counts.get("sessions")
+    responses = counts.get("experience_feedback")
+    oldest = counts.get("oldest_last_seen_ms")
+    if (type(sessions) is not int or sessions < 0 or type(responses) is not int
+            or not 0 <= responses <= 5000):
+        raise ExportError("Invalid session or response count.")
+    if sessions == 0:
+        if oldest is not None or responses:
+            raise ExportError("Inconsistent empty export.")
+        oldest = manifest["cutoff_ms"]
+    if type(oldest) is not int or not 0 < oldest <= manifest["cutoff_ms"]:
+        raise ExportError("Invalid archive retention anchor.")
+    return version, oldest + days * 86_400_000, responses
 
 
 def _unique_object(pairs):
@@ -139,12 +165,16 @@ def open_verified_export(
                 raise ExportError("Archive size is outside the LMS export limits.")
             archive = stack.enter_context(ZipFile(BytesIO(snapshot)))
             manifest = _verify_manifest(archive, expected)
+            version, expiry, responses = _scope(manifest)
             verified = VerifiedExport(
                 archive_sha256=sha256(snapshot).hexdigest(),
                 manifest_sha256=expected,
                 cutoff_ms=manifest["cutoff_ms"],
                 feedback=stack.enter_context(archive.open(FEEDBACK_FILE)),
                 features=stack.enter_context(archive.open(FEATURE_FILE)),
+                configuration_version=version,
+                expiry_at_ms=expiry,
+                feedback_rows=responses,
             )
         except ExportError:
             raise
